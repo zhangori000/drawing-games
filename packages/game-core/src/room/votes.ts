@@ -89,14 +89,18 @@ function openHintRound(state: RoomState, team: TeamId): TeamRoundState | null {
 /* Surrender                                                                */
 /* ------------------------------------------------------------------------ */
 
+/**
+ * Whether `team` may vote to forfeit now: any team, at any point of a
+ * running match (`SURRENDER_PHASES`: draft, drawing, results, Showdown).
+ */
 export function surrenderEligible(state: RoomState, team: TeamId): boolean {
   const match = state.match
-  if (match === null) return false
+  if (match === null || match.endedAtMs !== null) return false
   return getSurrenderEligibility({
     team,
     scores: match.scores,
     completedRounds: match.completedRounds,
-    phase: state.phase === 'round-results' ? 'round-results' : 'drawing',
+    phase: state.phase,
     settings: SURRENDER_RULES,
   }).eligible
 }
@@ -112,45 +116,62 @@ export function surrenderElectorate(
   )
 }
 
-/** The round a surrender vote cast now belongs to. */
+/**
+ * The round a surrender vote cast now belongs to: a vote lasts for its
+ * round's draft, drawing and results, and the Showdown (which keeps the
+ * last round as `match.round`) continues the last round's vote.
+ */
 export function surrenderRoundNumber(state: RoomState): number {
   const match = state.match
   return match?.round?.number ?? match?.completedRounds ?? 0
 }
 
-/** `team`'s surrender vote for the current results phase, if any. */
+/**
+ * `team`'s stored vote: from `surrenderVotes`, or a room stored before both
+ * teams could vote at once (`surrender`).
+ */
+function storedSurrenderVote(
+  state: RoomState,
+  team: TeamId,
+): SurrenderVoteState | null {
+  const match = state.match
+  if (match === null) return null
+  const vote = match.surrenderVotes?.[team]
+  if (vote !== undefined) return vote
+  return match.surrender?.team === team ? match.surrender : null
+}
+
+/** `team`'s surrender vote for the current round, if any. */
 export function currentSurrenderVote(
   state: RoomState,
   team: TeamId,
 ): SurrenderVoteState | null {
-  const vote = state.match?.surrender ?? null
-  return vote !== null &&
-    vote.team === team &&
-    vote.roundNumber === surrenderRoundNumber(state)
+  const vote = storedSurrenderVote(state, team)
+  return vote !== null && vote.roundNumber === surrenderRoundNumber(state)
     ? vote
     : null
 }
 
-/** `team`'s surrender votes for the current results phase ({} if none). */
+/** `team`'s surrender votes for the current round ({} if none). */
 export function currentSurrenderVotes(state: RoomState, team: TeamId): Votes {
   return currentSurrenderVote(state, team)?.votes ?? {}
 }
 
 /**
- * `team`'s surrender vote is still open: the team may surrender, some voter
- * in its electorate has not voted yet, and enough of them could still say
- * yes for it to pass. Skipping the results waits while this holds.
+ * `team`'s forfeit vote is under way: someone voted to forfeit, some voter
+ * in its electorate has not answered, and enough of them could still say
+ * yes for it to pass. Teammates see the prompt while this holds.
  */
-export function surrenderVoteOpen(
+export function surrenderVoteInProgress(
   state: RoomState,
   team: TeamId,
   now: number,
 ): boolean {
-  if (state.phase !== 'round-results') return false
   if (!surrenderEligible(state, team)) return false
+  const votes = currentSurrenderVotes(state, team)
+  if (!hasYesVote(votes)) return false
   const electorate = surrenderElectorate(state, team, now)
   if (electorate.length === 0) return false
-  const votes = currentSurrenderVotes(state, team)
   const undecided = electorate.filter(
     (member) => votes[member.id] === undefined,
   ).length
@@ -161,14 +182,29 @@ export function surrenderVoteOpen(
   )
 }
 
+/**
+ * `team`'s forfeit vote holds the results: skipping ahead waits for a vote
+ * under way during round-results (see `surrenderVoteInProgress`).
+ */
+export function surrenderVoteOpen(
+  state: RoomState,
+  team: TeamId,
+  now: number,
+): boolean {
+  return (
+    state.phase === 'round-results' && surrenderVoteInProgress(state, team, now)
+  )
+}
+
 /** The team whose open surrender vote holds `round.continue`, if any. */
 export function continueHeldBy(state: RoomState, now: number): TeamId | null {
   return TEAM_IDS.find((team) => surrenderVoteOpen(state, team, now)) ?? null
 }
 
 /**
- * The results deadline with `team`'s surrender window applied: the first
- * yes vote leaves at least `SURRENDER_VOTE_WINDOW_MS` on the clock.
+ * The results deadline with a surrender window applied: the first yes vote
+ * of a results phase leaves at least `SURRENDER_VOTE_WINDOW_MS` on the
+ * clock.
  */
 export function resultsDeadlineAtMs(
   baseDeadlineAtMs: number,
@@ -178,6 +214,18 @@ export function resultsDeadlineAtMs(
   return windowEndsAt === undefined
     ? baseDeadlineAtMs
     : Math.max(baseDeadlineAtMs, windowEndsAt)
+}
+
+/** The results deadline with both teams' current surrender windows applied. */
+export function resultsDeadlineWithVotes(
+  state: RoomState,
+  baseDeadlineAtMs: number,
+): number {
+  return TEAM_IDS.reduce(
+    (deadline, team) =>
+      resultsDeadlineAtMs(deadline, currentSurrenderVote(state, team)),
+    baseDeadlineAtMs,
+  )
 }
 
 /** Two thirds (rounded up) of the surrender electorate approves `votes`. */
@@ -251,7 +299,7 @@ function surrenderResolution(
   state: RoomState,
   team: TeamId,
 ): VoteResolution | null {
-  if (state.phase !== 'round-results') return null
+  // Any phase a team may forfeit in, not only the results.
   if (!surrenderEligible(state, team)) return null
   const votes = currentSurrenderVotes(state, team)
   if (!hasYesVote(votes)) return null

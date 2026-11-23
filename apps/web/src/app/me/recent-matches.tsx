@@ -69,7 +69,7 @@ export function RecentMatches({
                 <p className="line-clamp-2 break-words text-xs text-black/50">
                   {match.roundsPlayed} rounds
                   {match.withBots ? ' · with bots' : ''}
-                  {match.endedReason === 'surrender' ? ' · surrender' : ''}
+                  {match.endedReason === 'surrender' ? ' · forfeit' : ''}
                   {now > 0
                     ? ` · ${formatRelativeTime(match.endedAtMs, now)}`
                     : ''}

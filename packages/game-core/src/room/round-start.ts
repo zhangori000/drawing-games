@@ -152,7 +152,13 @@ export function startRound(ctx: RoomContext): void {
     shutdownBonus: 0,
   }
 
-  updateMatch(ctx, (current) => ({ ...current, round, surrender: null }))
+  // Each round starts with no forfeit vote (a vote lasts one round).
+  updateMatch(ctx, (current) => ({
+    ...current,
+    round,
+    surrender: null,
+    surrenderVotes: {},
+  }))
   patchState(ctx, {
     phase: 'word-draft',
     phaseStartedAtMs: ctx.now,

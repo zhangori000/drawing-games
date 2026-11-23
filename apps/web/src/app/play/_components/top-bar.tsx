@@ -19,6 +19,7 @@ import {
   shortPhaseLabel,
   timerLabel,
 } from '../_lib/format'
+import { ForfeitButton, ForfeitDialog, useCanForfeit } from './forfeit'
 import { useTypingOnShortLandscape } from './play/play-layout'
 import { useRoomSession } from './room-session'
 
@@ -35,8 +36,8 @@ export function useInviteLink(roomCode: string): string {
 }
 
 /**
- * Persistent match header: leave, room code (tap to copy the invite link),
- * round or phase, the countdown, and both scores. While the device keyboard
+ * Persistent match header: leave, forfeit (during a match), room code (tap
+ * to copy the invite link), round or phase, the countdown, and both scores. While the device keyboard
  * is open it slims from 56 to 44 px so the drawing keeps more of the screen.
  * A landscape phone typing a guess has only about 150 px, so there it steps
  * aside until the keyboard closes; the clue banner shows the clock.
@@ -44,6 +45,7 @@ export function useInviteLink(roomCode: string): string {
 export function TopBar() {
   const { view, roomCode, serverNow } = useRoomSession()
   const [confirmLeave, setConfirmLeave] = useState(false)
+  const [confirmForfeit, setConfirmForfeit] = useState(false)
   const slim = useGameViewport().keyboardOpen
   const typingOnShortLandscape = useTypingOnShortLandscape()
   const hidden =
@@ -54,7 +56,8 @@ export function TopBar() {
     <header
       data-testid="top-bar"
       className={cx(
-        'relative z-10 flex shrink-0 items-center gap-1.5 border-b-2 border-[#181713] bg-[#fffdf7] px-2 sm:gap-3 sm:px-4',
+        // Narrow phones tighten up so the forfeit button still fits.
+        'relative z-10 flex shrink-0 items-center gap-1.5 border-b-2 border-[#181713] bg-[#fffdf7] px-2 max-[389px]:gap-1 sm:gap-3 sm:px-4',
         slim ? 'h-11' : 'h-14',
         hidden && 'hidden',
       )}
@@ -62,12 +65,13 @@ export function TopBar() {
       <IconButton
         label="Leave room"
         onClick={() => setConfirmLeave(true)}
-        className={slim ? 'size-9!' : undefined}
+        className={slim ? 'size-9!' : 'max-[389px]:size-9'}
       >
         <span aria-hidden="true" className="text-xl font-black leading-none">
           ←
         </span>
       </IconButton>
+      <ForfeitButton slim={slim} onClick={() => setConfirmForfeit(true)} />
       <InviteChip roomCode={roomCode} slim={slim} />
       <p className="min-w-0 truncate text-xs font-black sm:text-sm">
         <span className="sm:hidden">{shortPhaseLabel(view)}</span>
@@ -83,7 +87,18 @@ export function TopBar() {
         />
         <Scores />
       </div>
-      <LeaveDialog open={confirmLeave} onClose={() => setConfirmLeave(false)} />
+      <LeaveDialog
+        open={confirmLeave}
+        onClose={() => setConfirmLeave(false)}
+        onForfeit={() => {
+          setConfirmLeave(false)
+          setConfirmForfeit(true)
+        }}
+      />
+      <ForfeitDialog
+        open={confirmForfeit}
+        onClose={() => setConfirmForfeit(false)}
+      />
     </header>
   )
 }
@@ -178,7 +193,7 @@ function InviteChip({
       aria-label={`Room ${roomCode}. Copy invite link`}
       title="Copy invite link"
       className={cx(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-[#181713] px-2.5 font-mono text-sm font-black tracking-[0.12em] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 sm:px-3',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-[#181713] px-2.5 font-mono text-sm font-black tracking-[0.12em] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 max-[389px]:px-1.5 max-[389px]:tracking-[0.04em] sm:px-3',
         slim ? 'min-h-9' : 'min-h-11',
         state === 'copied'
           ? 'bg-[#1f9d72] text-white'
@@ -205,12 +220,16 @@ function InviteChip({
 function LeaveDialog({
   open,
   onClose,
+  onForfeit,
 }: {
   readonly open: boolean
   readonly onClose: () => void
+  /** Opens the forfeit dialog instead (offered while a match runs). */
+  readonly onForfeit: () => void
 }) {
   const { view, actions, pending } = useRoomSession()
   const router = useRouter()
+  const canForfeit = useCanForfeit()
 
   const leave = () =>
     pending.run('leave', async () => {
@@ -229,6 +248,15 @@ function LeaveDialog({
           <Button variant="secondary" onClick={onClose}>
             Stay
           </Button>
+          {canForfeit ? (
+            <Button
+              variant="secondary"
+              onClick={onForfeit}
+              data-testid="leave-forfeit"
+            >
+              Forfeit match
+            </Button>
+          ) : null}
           <Button
             variant="accent"
             loading={pending.has('leave')}

@@ -374,18 +374,30 @@ increments per team draft. `canvas.reset` is emitted for both team canvases
   `seen-report`, `unknown-report`). Every member's in-room `memory.soft`
   gains both words; each drawer's `memory.avoid` gains their own word.
 - Results last `roundResultsSeconds`; the host may `round.continue` early,
-  except while a surrender vote is open (`surrenderVoteOpen`: the team is
-  eligible, some voter in its electorate has not voted, and yes votes plus
-  undecided voters still reach the threshold). The projection then sets
-  `results.canContinue` false and `results.continueHeldBy` to that team, and
-  the command is refused with `NOT_ALLOWED`.
-- `surrender.vote` during results: eligibility via `getSurrenderEligibility`
-  (≥3 completed rounds, ≥100 behind). Two thirds (rounded up) of the team's
-  human members within reconnect grace must approve. Success ends the match
-  for the opponent. The first yes vote of a results phase sets
-  `surrender.windowEndsAtMs` to 15 s later (`SURRENDER_VOTE_WINDOW_MS`),
-  once, and the results deadline becomes the later of the normal deadline
-  and that time (`resultsDeadlineAtMs`, also checked by the invariants).
+  except while a surrender (forfeit) vote is under way during the results
+  (`surrenderVoteOpen`: someone on the team voted yes, some voter in its
+  electorate has not voted, and yes votes plus undecided voters still reach
+  the threshold). The projection then sets `results.canContinue` false and
+  `results.continueHeldBy` to that team, and the command is refused with
+  `NOT_ALLOWED`.
+- `surrender.vote` (the Forfeit button) in any running-match phase
+  (`SURRENDER_PHASES`: word draft, drawing, results, Showdown), by either
+  team, with no round minimum or deficit (`SURRENDER_RULES`, checked by
+  `getSurrenderEligibility`). Two thirds (rounded up) of the team's human
+  members within reconnect grace must approve; bots never vote. Success ends
+  the match for the opponent; a round it stops is not scored or added to
+  `match.history`. Each team's vote lives in `match.surrenderVotes[team]`
+  (`match.surrender` is only read, for a room stored before both teams
+  could vote), keyed by the round number, so a vote covers its round's
+  draft, drawing and results, and the Showdown continues the last round's
+  vote; `startRound` clears them. Votes never move the draft, drawing or
+  Showdown deadline. The first yes vote cast during results sets that
+  team's `windowEndsAtMs` to 15 s later (`SURRENDER_VOTE_WINDOW_MS`), once,
+  and the results deadline becomes the latest of the normal deadline and
+  both teams' windows (`resultsDeadlineWithVotes`, also checked by the
+  invariants). The projection sends each member their team's
+  `SurrenderView` in every forfeit phase, with `yesVoterIds` and `open`
+  (`surrenderVoteInProgress`) for the teammates' prompt.
 - Vote resolution (`votes.ts`): a vote is checked when it is cast, and
   `advanceRoom` also has due work (`nextVoteResolution`, part of
   `getNextWakeAtMs`) at the earliest moment the yes votes already cast meet

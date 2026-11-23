@@ -54,9 +54,10 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = Object.freeze({
     revealPolicy: 'team-majority',
     hintCost: 10,
   }),
+  // Forfeit any time, leading or trailing (a two-thirds team vote decides).
   surrender: Object.freeze({
     enabled: true,
-    minimumCompletedRounds: 3,
-    minimumPointDeficit: 100,
+    minimumCompletedRounds: 0,
+    minimumPointDeficit: 0,
   }),
 })

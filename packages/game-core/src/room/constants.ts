@@ -44,11 +44,14 @@ export const BOT_STROKE_STYLE: StrokeStyle = Object.freeze({
   opacity: 1,
 })
 
-/** Surrender rule constants (contract: ≥3 completed rounds, ≥100 behind). */
+/**
+ * Surrender (forfeit) rule constants: any team, any time in a running match
+ * (`SURRENDER_PHASES`), decided by two thirds of its human voters.
+ */
 export const SURRENDER_RULES = Object.freeze({
   enabled: true,
-  minimumCompletedRounds: 3,
-  minimumPointDeficit: 100,
+  minimumCompletedRounds: 0,
+  minimumPointDeficit: 0,
 })
 
 /**

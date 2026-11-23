@@ -283,7 +283,7 @@ function WinnerBanner({ final }: { readonly final: FinalView }) {
     : 'It’s a tie!'
   const sub =
     final.endedReason === 'surrender' && loser
-      ? `${TEAM_NAMES[loser]} surrendered.`
+      ? `${TEAM_NAMES[loser]} forfeited.`
       : winner === null
         ? 'Dead level after every round. Rematch?'
         : !playedFinishedMatch(me)

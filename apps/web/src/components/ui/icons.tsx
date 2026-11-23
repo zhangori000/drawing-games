@@ -96,6 +96,16 @@ export function SendIcon(props: IconProps) {
   )
 }
 
+/** "Forfeit": a flag on a pole. */
+export function FlagIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 21V4" />
+      <path d="M5 4h11l-2 4 2 4H5" />
+    </Icon>
+  )
+}
+
 /** "Hide keyboard": a keyboard with a down chevron under it. */
 export function KeyboardHideIcon(props: IconProps) {
   return (

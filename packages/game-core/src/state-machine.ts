@@ -173,9 +173,16 @@ export function createDrawerSchedule(
   )
 }
 
-/** Surrender votes open only between rounds so they never interrupt drawing. */
+/**
+ * A team may vote to forfeit at any point of a running match: the word
+ * draft, drawing, the results between rounds, and the Showdown. The clock
+ * never stops for the vote, except that results wait for an open vote.
+ */
 export const SURRENDER_PHASES = [
+  'word-draft',
+  'drawing',
   'round-results',
+  'showdown',
 ] as const satisfies readonly GamePhaseName[]
 
 export type SurrenderIneligibilityReason =
@@ -202,8 +209,9 @@ export interface SurrenderEligibilityInput {
 }
 
 /**
- * Either team may surrender when it is the trailing team; this helper applies
- * the same rule symmetrically to A and B.
+ * Whether a team may vote to surrender (forfeit), the same rule for A and B.
+ * With a minimum deficit only a team trailing by at least that much may;
+ * with none (the live rules, `SURRENDER_RULES`) either team may.
  */
 export function getSurrenderEligibility(
   input: SurrenderEligibilityInput,
@@ -226,7 +234,7 @@ export function getSurrenderEligibility(
     return { eligible: false, deficit, reason: 'too-early' }
   }
 
-  if (deficit === 0) {
+  if (input.settings.minimumPointDeficit > 0 && deficit === 0) {
     return { eligible: false, deficit, reason: 'not-trailing' }
   }
 
