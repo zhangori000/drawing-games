@@ -16,13 +16,16 @@ import {
 import { plural } from '../../_lib/format'
 import {
   minimumCustomWordsForOnly,
+  setPacksEnabled,
   togglePackIds,
+  type PackToggle,
 } from '../../_lib/settings-options'
 import type { SettingsDraft } from '../../_lib/use-settings-draft'
 import { useRoomSession } from '../room-session'
 import { Toggle } from '../shared/controls'
 import { Card } from '../shared/layout'
 import { LibraryImport } from './library-import'
+import { PackPicker } from './pack-picker'
 
 /**
  * Word packs, freshness, and the host's own words; `difficulty` (the word
@@ -43,21 +46,30 @@ export function WordSources({
   const lobby = view.lobby
   const onlyCustom = settings.customWordsMode === 'only'
 
-  // Why the last tap on a pack did nothing (switching off the last pack),
-  // shown while that is still the only pack on.
-  const [refusal, setRefusal] = useState<string | null>(null)
-  const packRefusal = settings.packIds.length <= 1 ? refusal : null
+  // Why the last tap on a pack or category did nothing (switching off the
+  // last packs on), shown until the packs on change.
+  const [refusal, setRefusal] = useState<{
+    readonly message: string
+    readonly packIds: readonly string[]
+  } | null>(null)
+  const packRefusal =
+    refusal !== null && sameList(refusal.packIds, settings.packIds)
+      ? refusal.message
+      : null
   const packsHintId = useId()
 
-  const togglePack = (packId: string) => {
-    const result = togglePackIds(settings, packId)
+  const applyPacks = (result: PackToggle) => {
     if ('refused' in result) {
-      setRefusal(result.refused)
+      setRefusal({ message: result.refused, packIds: settings.packIds })
       return
     }
     setRefusal(null)
     draft.update({ packIds: result.packIds })
   }
+  const togglePack = (packId: string) =>
+    applyPacks(togglePackIds(settings, packId))
+  const setCategory = (packIds: readonly string[], on: boolean) =>
+    applyPacks(setPacksEnabled(settings, packIds, on))
 
   return (
     <Card labelledBy="word-sources-heading" className="grid gap-5">
@@ -127,56 +139,13 @@ export function WordSources({
             </span>
           ) : null}
         </legend>
-        <div className="flex flex-wrap gap-2">
-          {packs.map((pack) => {
-            const on = enabled.has(pack.id)
-            return (
-              <button
-                key={pack.id}
-                type="button"
-                aria-pressed={on}
-                aria-disabled={!editable || undefined}
-                title={pack.description}
-                onClick={() => {
-                  if (editable) togglePack(pack.id)
-                }}
-                className={cx(
-                  'inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-3.5 text-sm font-black transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35',
-                  on
-                    ? 'border-[#181713] bg-[#181713] text-white'
-                    : 'border-black/15 bg-white text-black/65',
-                  editable && !on && 'hover:border-[#181713]',
-                  !editable && 'cursor-default',
-                  !editable && !on && 'opacity-55',
-                )}
-              >
-                <span aria-hidden="true">{on ? '✓' : '+'}</span>
-                {pack.name}
-                <span
-                  className={cx(
-                    'font-mono text-xs tabular-nums',
-                    on ? 'text-white/70' : 'text-black/45',
-                  )}
-                >
-                  {pack.wordCount}
-                  <span className="sr-only"> words</span>
-                </span>
-                {pack.kidFriendly ? (
-                  <span
-                    className={cx(
-                      'rounded-full px-1.5 text-[10px] font-black uppercase tracking-wider',
-                      on
-                        ? 'bg-[#f8ff80] text-[#181713]'
-                        : 'bg-[#d8f3e7] text-[#0d5c41]',
-                    )}
-                  >
-                    Kid-friendly
-                  </span>
-                ) : null}
-              </button>
-            )
-          })}
-        </div>
+        <PackPicker
+          packs={packs}
+          enabled={enabled}
+          editable={editable}
+          onToggle={togglePack}
+          onSetCategory={setCategory}
+        />
         <p
           id={packsHintId}
           role="status"
@@ -192,6 +161,13 @@ export function WordSources({
 
       <CustomWords draft={draft} editable={editable} />
     </Card>
+  )
+}
+
+function sameList(left: readonly string[], right: readonly string[]): boolean {
+  return (
+    left.length === right.length &&
+    left.every((value, index) => value === right[index])
   )
 }
 

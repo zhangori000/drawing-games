@@ -149,6 +149,144 @@ export const PLACES_PACK: WordPackData = {
         'A stop along the road where drivers pump fuel into their cars.',
     },
     {
+      term: 'tent',
+      difficulty: 'easy',
+      definition:
+        'A fabric shelter held up by poles where campers sleep outdoors.',
+    },
+    {
+      term: 'hut',
+      difficulty: 'easy',
+      definition:
+        'A small, simple shelter with a straw roof and one tiny door.',
+    },
+    {
+      term: 'farm',
+      difficulty: 'easy',
+      definition:
+        'Land with a barn, crops, and animals like cows and chickens.',
+    },
+    {
+      term: 'park',
+      difficulty: 'easy',
+      definition:
+        'A grassy public space with trees, benches, and paths for strolling.',
+    },
+    {
+      term: 'garden',
+      difficulty: 'easy',
+      definition:
+        'A patch of soil where flowers and vegetables grow in tidy rows.',
+    },
+    {
+      term: 'office',
+      difficulty: 'easy',
+      definition:
+        'A workplace full of desks, computers, and people in meetings.',
+    },
+    {
+      term: 'fountain',
+      difficulty: 'easy',
+      definition:
+        'A stone basin in a town square that sprays water into the air.',
+    },
+    {
+      term: 'gym',
+      difficulty: 'easy',
+      definition:
+        'A room full of treadmills, weights, and people working up a sweat.',
+      aliases: ['gymnasium'],
+    },
+    {
+      term: 'police station',
+      difficulty: 'easy',
+      definition:
+        'The building where officers work, with squad cars lined up out front.',
+    },
+    {
+      term: 'chimney',
+      difficulty: 'easy',
+      definition:
+        'A brick stack on a roof that lets smoke from the fireplace escape.',
+    },
+    {
+      term: 'staircase',
+      difficulty: 'easy',
+      definition:
+        'A set of steps climbing from one floor of a house to the next.',
+      aliases: ['stairs'],
+    },
+    {
+      term: 'shed',
+      difficulty: 'easy',
+      definition:
+        'A small wooden backyard hut for storing tools and the lawn mower.',
+      aliases: ['tool shed'],
+    },
+    {
+      term: 'city',
+      difficulty: 'easy',
+      definition:
+        'A busy place packed with tall buildings, traffic, and crowds of people.',
+    },
+    {
+      term: 'apartment',
+      difficulty: 'easy',
+      definition:
+        'A home that is one of many units stacked inside a big building.',
+    },
+    {
+      term: 'roof',
+      difficulty: 'easy',
+      definition:
+        'The slanted top of a house that keeps the rain off everyone inside.',
+    },
+    {
+      term: 'fence',
+      difficulty: 'easy',
+      definition: 'A row of posts and boards that marks the edge of a yard.',
+    },
+    {
+      term: 'circus',
+      difficulty: 'easy',
+      definition:
+        'A big striped tent show with clowns, acrobats, and a ringmaster.',
+    },
+    {
+      term: 'bus stop',
+      difficulty: 'easy',
+      definition:
+        'A sign and a bench at the curb where riders wait for their ride.',
+    },
+    {
+      term: 'dining room',
+      difficulty: 'easy',
+      definition:
+        'The room with the big table where the family eats dinner together.',
+    },
+    {
+      term: 'stage',
+      difficulty: 'easy',
+      definition: 'A raised platform where performers stand in the spotlight.',
+    },
+    {
+      term: 'playroom',
+      difficulty: 'easy',
+      definition: 'A room filled with toys, blocks, and games just for kids.',
+    },
+    {
+      term: 'porch',
+      difficulty: 'easy',
+      definition:
+        'A covered spot outside the front door with a rocking chair or two.',
+    },
+    {
+      term: 'ice rink',
+      difficulty: 'easy',
+      definition: 'A frozen oval where people glide around on skates.',
+      aliases: ['skating rink'],
+    },
+    {
       term: 'lighthouse',
       difficulty: 'medium',
       definition:
@@ -316,6 +454,210 @@ export const PLACES_PACK: WordPackData = {
         'The grassy space behind a home, often with a fence and a swing set.',
     },
     {
+      term: 'bowling alley',
+      difficulty: 'medium',
+      definition:
+        'A place with long shiny lanes where you roll heavy balls at pins.',
+    },
+    {
+      term: 'toy store',
+      difficulty: 'medium',
+      definition: 'A shop stacked with dolls, games, and stuffed animals.',
+      aliases: ['toy shop'],
+    },
+    {
+      term: 'candy store',
+      difficulty: 'medium',
+      definition: 'A shop lined with jars of sweets, lollipops, and gummies.',
+      aliases: ['candy shop', 'sweet shop'],
+    },
+    {
+      term: 'bookstore',
+      difficulty: 'medium',
+      definition: 'A shop with shelves of new novels and comics for sale.',
+      aliases: ['bookshop'],
+    },
+    {
+      term: 'pizzeria',
+      difficulty: 'medium',
+      definition:
+        'A restaurant with a hot brick oven where pies are tossed and sliced.',
+      aliases: ['pizza place', 'pizza parlor', 'pizza shop'],
+    },
+    {
+      term: 'hardware store',
+      difficulty: 'medium',
+      definition:
+        'A shop with aisles of hammers, nails, paint cans, and garden hoses.',
+    },
+    {
+      term: 'ticket booth',
+      difficulty: 'medium',
+      definition:
+        'A tiny window stall where you buy admission before the show.',
+      aliases: ['box office'],
+    },
+    {
+      term: 'parking lot',
+      difficulty: 'medium',
+      definition:
+        'A big paved area painted with lines where cars wait while people shop.',
+    },
+    {
+      term: 'phone booth',
+      difficulty: 'medium',
+      definition:
+        'A tall glass box on the sidewalk with a pay telephone inside.',
+      aliases: ['telephone booth'],
+    },
+    {
+      term: 'mansion',
+      difficulty: 'medium',
+      definition:
+        'A huge fancy house with columns, a long driveway, and many rooms.',
+    },
+    {
+      term: 'dungeon',
+      difficulty: 'medium',
+      definition:
+        'A dark stone cellar under a castle with chains and barred cells.',
+    },
+    {
+      term: 'water park',
+      difficulty: 'medium',
+      definition:
+        'A splashy fun spot full of twisting slides, wave pools, and sprayers.',
+    },
+    {
+      term: 'skate park',
+      difficulty: 'medium',
+      definition:
+        'A concrete space with ramps and bowls for skateboard tricks.',
+    },
+    {
+      term: 'dog park',
+      difficulty: 'medium',
+      definition:
+        'A fenced field where pups run, sniff, and chase balls off leash.',
+    },
+    {
+      term: 'harbor',
+      difficulty: 'medium',
+      definition:
+        'A sheltered stretch of water where boats and ships tie up safely.',
+      aliases: ['harbour', 'port'],
+    },
+    {
+      term: 'lifeguard tower',
+      difficulty: 'medium',
+      definition:
+        'A tall beach perch where a watcher keeps an eye on swimmers.',
+      aliases: ['lifeguard stand', 'lifeguard chair'],
+    },
+    {
+      term: 'food court',
+      difficulty: 'medium',
+      definition:
+        'A mall hall ringed with fast food counters and shared tables.',
+    },
+    {
+      term: 'locker room',
+      difficulty: 'medium',
+      definition:
+        'The changing area by the gym with metal lockers and benches.',
+    },
+    {
+      term: 'laboratory',
+      difficulty: 'medium',
+      definition:
+        'A room of beakers, test tubes, and scientists in white coats.',
+      aliases: ['lab', 'science lab'],
+    },
+    {
+      term: 'pumpkin patch',
+      difficulty: 'medium',
+      definition:
+        'A field of orange gourds on vines where families pick one for fall.',
+    },
+    {
+      term: 'orchard',
+      difficulty: 'medium',
+      definition:
+        'Rows of fruit trees where you pick apples straight off the branches.',
+    },
+    {
+      term: 'moat',
+      difficulty: 'medium',
+      definition:
+        'A water-filled ditch circling a castle to keep invaders out.',
+    },
+    {
+      term: 'drawbridge',
+      difficulty: 'medium',
+      definition:
+        'A wooden castle entrance that lowers on chains over the water.',
+    },
+    {
+      term: 'coffee shop',
+      difficulty: 'medium',
+      definition: 'A cozy cafe where people sip lattes and type on laptops.',
+      aliases: ['cafe', 'coffeehouse'],
+    },
+    {
+      term: 'gift shop',
+      difficulty: 'medium',
+      definition:
+        'A little store by the exit selling postcards, magnets, and tiny souvenirs.',
+    },
+    {
+      term: 'clubhouse',
+      difficulty: 'medium',
+      definition: "A secret kids' hideout with a keep-out sign on the door.",
+    },
+    {
+      term: 'snow fort',
+      difficulty: 'medium',
+      definition:
+        'Walls of packed snow built for hiding during a winter battle.',
+    },
+    {
+      term: 'kiddie pool',
+      difficulty: 'medium',
+      definition:
+        'A small inflatable backyard tub filled with water for toddlers to splash in.',
+      aliases: ['wading pool', 'paddling pool'],
+    },
+    {
+      term: 'bleachers',
+      difficulty: 'medium',
+      definition:
+        'Long rows of stepped benches where fans sit to watch a game.',
+    },
+    {
+      term: 'spiral staircase',
+      difficulty: 'medium',
+      definition: 'Steps that corkscrew round and round up a narrow tower.',
+    },
+    {
+      term: 'graveyard',
+      difficulty: 'medium',
+      definition:
+        'A spooky field of tombstones, especially creepy on a foggy night.',
+      aliases: ['cemetery'],
+    },
+    {
+      term: 'petting zoo',
+      difficulty: 'medium',
+      definition:
+        'A pen of friendly goats and lambs that kids can feed and pat.',
+    },
+    {
+      term: 'cat cafe',
+      difficulty: 'medium',
+      definition:
+        'A coffee spot where you sip drinks while kitties nap on every chair.',
+    },
+    {
       term: 'haunted house',
       difficulty: 'hard',
       definition: 'A spooky old home said to be full of ghosts.',
@@ -444,6 +786,185 @@ export const PLACES_PACK: WordPackData = {
       difficulty: 'hard',
       definition:
         'The room where the head of a school works and where students get sent for trouble.',
+    },
+    {
+      term: 'hall of mirrors',
+      difficulty: 'hard',
+      definition:
+        'A carnival maze of wavy glass that makes you look tall, short, or squiggly.',
+      aliases: ['house of mirrors', 'funhouse'],
+    },
+    {
+      term: 'secret passage',
+      difficulty: 'hard',
+      definition:
+        'A hidden tunnel behind a bookshelf that opens when you pull the right book.',
+    },
+    {
+      term: 'trapdoor',
+      difficulty: 'hard',
+      definition:
+        'A hidden hatch in the floor that drops open without warning.',
+    },
+    {
+      term: 'fire escape',
+      difficulty: 'hard',
+      definition:
+        'Metal stairs and landings zigzagging down the outside of a city building.',
+    },
+    {
+      term: 'revolving door',
+      difficulty: 'hard',
+      definition:
+        'A spinning glass entrance with four sections you push around in a circle.',
+    },
+    {
+      term: 'lazy river',
+      difficulty: 'hard',
+      definition:
+        'A slow, winding water park loop where you float along on an inner tube.',
+    },
+    {
+      term: 'observatory',
+      difficulty: 'hard',
+      definition:
+        'A domed building with a giant telescope poking out to study the stars.',
+    },
+    {
+      term: 'garage sale',
+      difficulty: 'hard',
+      definition:
+        'Old stuff spread on tables in a driveway with little price stickers.',
+      aliases: ['yard sale'],
+    },
+    {
+      term: 'lost and found',
+      difficulty: 'hard',
+      definition:
+        'The school bin of forgotten jackets, lunch boxes, and single mittens.',
+    },
+    {
+      term: "teachers' lounge",
+      difficulty: 'hard',
+      definition:
+        'The staff-only room where grown-ups at school sip coffee and grade papers.',
+      aliases: ['staff room'],
+    },
+    {
+      term: 'ruins',
+      difficulty: 'hard',
+      definition:
+        'Crumbling stone walls and broken columns left from an ancient city.',
+    },
+    {
+      term: 'courtroom',
+      difficulty: 'hard',
+      definition: 'The room where a judge bangs a gavel and a jury listens.',
+    },
+    {
+      term: 'city skyline',
+      difficulty: 'hard',
+      definition:
+        'The jagged outline of skyscrapers against the sky at sunset.',
+      aliases: ['skyline'],
+    },
+    {
+      term: 'gold mine',
+      difficulty: 'hard',
+      definition:
+        'A tunnel in a mountain where diggers with lanterns hunt for shiny nuggets.',
+    },
+    {
+      term: 'ski lodge',
+      difficulty: 'hard',
+      definition:
+        'A cozy mountain cabin where skiers warm up by the fire with cocoa.',
+    },
+    {
+      term: 'sauna',
+      difficulty: 'hard',
+      definition: 'A hot wooden room where people sit in towels and sweat.',
+    },
+    {
+      term: 'power plant',
+      difficulty: 'hard',
+      definition:
+        'A huge building with smoking towers that makes electricity for a whole town.',
+      aliases: ['power station'],
+    },
+    {
+      term: 'control tower',
+      difficulty: 'hard',
+      definition:
+        'The tall glass-topped airport building where staff guide planes in.',
+    },
+    {
+      term: 'drive-in',
+      difficulty: 'hard',
+      definition:
+        'An outdoor movie screen where people watch films from their parked cars.',
+      aliases: ['drive-in theater'],
+    },
+    {
+      term: 'cubicle',
+      difficulty: 'hard',
+      definition:
+        'A tiny desk space boxed in by short fabric walls in a big office.',
+    },
+    {
+      term: 'tiny house',
+      difficulty: 'hard',
+      definition:
+        'A whole home squeezed into a space about the size of a shed.',
+    },
+    {
+      term: 'airport security',
+      difficulty: 'hard',
+      definition:
+        'The checkpoint where you take off your shoes and send bags through an X-ray.',
+    },
+    {
+      term: "nurse's office",
+      difficulty: 'hard',
+      definition:
+        'A small school room with a cot and ice packs for kids who feel sick.',
+    },
+    {
+      term: 'zen garden',
+      difficulty: 'hard',
+      definition:
+        'A calm patch of raked sand with a few smooth rocks set just so.',
+    },
+    {
+      term: 'movie set',
+      difficulty: 'hard',
+      definition:
+        'The fake street where a film is shot, with bright lights and rolling cameras.',
+    },
+    {
+      term: 'art gallery',
+      difficulty: 'hard',
+      definition:
+        'A quiet white room with framed paintings hanging on every wall.',
+    },
+    {
+      term: 'boardwalk',
+      difficulty: 'hard',
+      definition:
+        'A long wooden walkway along the beach lined with game booths and snacks.',
+    },
+    {
+      term: 'bank vault',
+      difficulty: 'hard',
+      definition:
+        'A huge steel safe behind a round door with a spinning wheel handle.',
+      aliases: ['vault'],
+    },
+    {
+      term: 'fish market',
+      difficulty: 'hard',
+      definition:
+        'A smelly stall of fresh catch laid out on ice with a scale for weighing.',
     },
     {
       term: 'elevator',

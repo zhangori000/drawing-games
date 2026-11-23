@@ -44,6 +44,20 @@ export interface WordPackInfo {
   readonly defaultEnabled: boolean
   /** Suitable for younger players: concrete, gentle vocabulary. */
   readonly kidFriendly: boolean
+  /**
+   * The category this pack is a subcategory of (`science` for Chemistry),
+   * absent for a pack that stands alone. A room still switches each pack on
+   * and off by its own id; the category only groups packs in the lobby so a
+   * host can switch a whole category, or one subcategory, at a time.
+   */
+  readonly categoryId?: string
+}
+
+/** A lobby grouping of packs; each of its packs is one subcategory. */
+export interface WordPackCategory {
+  readonly id: string
+  readonly name: string
+  readonly description: string
 }
 
 export interface WordPoolOptions {

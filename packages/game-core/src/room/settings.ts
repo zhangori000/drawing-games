@@ -104,7 +104,17 @@ export const DEFAULT_ROOM_PACK_IDS: readonly string[] = Object.freeze([
   'fantasy',
   'vehicles',
   'space-science',
+  'biology',
+  'chemistry',
+  'physics',
+  'earth-science',
+  'technology',
   'body-health',
+  'silly',
+  'mishaps',
+  'law',
+  'history',
+  'money',
 ])
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = Object.freeze({

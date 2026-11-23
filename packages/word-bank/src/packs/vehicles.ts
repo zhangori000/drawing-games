@@ -180,6 +180,173 @@ export const VEHICLES_PACK: WordPackData = {
       definition:
         'A big fabric canopy on strings that lets a skydiver float down safely.',
     },
+    {
+      term: 'tow truck',
+      difficulty: 'easy',
+      definition:
+        'A truck with a hook and chain on the back that drags broken-down cars away.',
+    },
+    {
+      term: 'garbage truck',
+      difficulty: 'easy',
+      definition:
+        'A big smelly truck with a lifting arm that empties trash bins along the street.',
+    },
+    {
+      term: 'pickup truck',
+      difficulty: 'easy',
+      definition:
+        'A truck with a small cab up front and an open bed in back for hauling stuff.',
+    },
+    {
+      term: 'minivan',
+      difficulty: 'easy',
+      definition:
+        'A boxy family car with sliding side doors and three rows of seats.',
+    },
+    {
+      term: 'speedboat',
+      difficulty: 'easy',
+      definition:
+        'A small zippy motorboat that bounces over the waves, leaving a white trail of foam.',
+    },
+    {
+      term: 'rowboat',
+      difficulty: 'easy',
+      definition:
+        'A little wooden boat you move by pulling two long paddles through the water.',
+    },
+    {
+      term: 'oar',
+      difficulty: 'easy',
+      definition:
+        'A long wooden pole with a flat blade that you pull through the water to row.',
+    },
+    {
+      term: 'propeller',
+      difficulty: 'easy',
+      definition:
+        'A set of twisted spinning blades that pushes a plane or boat forward.',
+    },
+    {
+      term: 'stroller',
+      difficulty: 'easy',
+      definition:
+        'A little seat on wheels that a grown-up pushes a baby around in.',
+      aliases: ['pram', 'pushchair'],
+    },
+    {
+      term: 'paper airplane',
+      difficulty: 'easy',
+      definition:
+        'A folded sheet of notebook paper with pointy wings, tossed across the classroom.',
+      aliases: ['paper plane'],
+    },
+    {
+      term: 'life ring',
+      difficulty: 'easy',
+      definition:
+        'A round orange-and-white float thrown to someone splashing in the water.',
+      aliases: ['life buoy', 'life preserver'],
+    },
+    {
+      term: 'headlight',
+      difficulty: 'easy',
+      definition:
+        'One of the two bright lamps on the front of a car that light up the road at night.',
+    },
+    {
+      term: 'bike bell',
+      difficulty: 'easy',
+      definition:
+        'A shiny little dome on the handlebars that goes ring-ring to warn walkers.',
+      aliases: ['bicycle bell'],
+    },
+    {
+      term: 'postcard',
+      difficulty: 'easy',
+      definition:
+        'A picture card of a sunny beach with a stamp, mailed home from a trip.',
+    },
+    {
+      term: 'streetlight',
+      difficulty: 'easy',
+      definition:
+        'A tall lamp on a pole that glows over the sidewalk when it gets dark.',
+      aliases: ['lamp post', 'streetlamp'],
+    },
+    {
+      term: 'train tracks',
+      difficulty: 'easy',
+      definition:
+        'Two long steel rails laid across wooden planks that stretch for miles.',
+      aliases: ['railroad tracks'],
+    },
+    {
+      term: 'cargo ship',
+      difficulty: 'easy',
+      definition:
+        'A giant flat boat stacked high with colorful metal boxes crossing the ocean.',
+      aliases: ['container ship'],
+    },
+    {
+      term: 'car horn',
+      difficulty: 'easy',
+      definition:
+        'The button in the middle of the steering wheel that blasts a loud honk.',
+    },
+    {
+      term: 'double-decker bus',
+      difficulty: 'easy',
+      definition:
+        'A tall bus with two floors of seats, one stacked right on top of the other.',
+    },
+    {
+      term: 'ice cream truck',
+      difficulty: 'easy',
+      definition:
+        'A jingling van with a giant cone on its roof that sells frozen treats to kids.',
+      aliases: ['ice cream van'],
+    },
+    {
+      term: 'training wheels',
+      difficulty: 'easy',
+      definition:
+        "Two small extra wheels bolted beside the back wheel of a kid's first bike.",
+    },
+    {
+      term: 'sleigh',
+      difficulty: 'easy',
+      definition:
+        'A fancy curly-fronted sled pulled over the snow by reindeer or horses.',
+    },
+    {
+      term: 'excavator',
+      difficulty: 'easy',
+      definition:
+        'A big digging machine with a long bendy arm and a toothy scoop.',
+      aliases: ['digger'],
+    },
+    {
+      term: "ship's wheel",
+      difficulty: 'easy',
+      definition:
+        'A round wooden wheel with handle spokes all around, turned to steer a sailing vessel.',
+      aliases: ['helm'],
+    },
+    {
+      term: 'highway',
+      difficulty: 'easy',
+      definition:
+        'A wide road with several lanes where cars zoom between cities.',
+      aliases: ['freeway', 'motorway'],
+    },
+    {
+      term: 'signpost',
+      difficulty: 'easy',
+      definition:
+        'A wooden pole with arrow-shaped boards pointing travelers different ways.',
+    },
 
     // Medium
     {
@@ -372,6 +539,194 @@ export const VEHICLES_PACK: WordPackData = {
       definition:
         'A futuristic automobile with wings or jets that lifts off the road and soars.',
     },
+    {
+      term: 'snowmobile',
+      difficulty: 'medium',
+      definition:
+        'A motorized sled with handlebars that zooms over snowy hills.',
+    },
+    {
+      term: 'steamroller',
+      difficulty: 'medium',
+      definition:
+        'A heavy road machine with a giant metal drum that flattens fresh pavement.',
+      aliases: ['road roller'],
+    },
+    {
+      term: 'caboose',
+      difficulty: 'medium',
+      definition:
+        'The little red car hooked onto the very end of an old freight train.',
+    },
+    {
+      term: 'chariot',
+      difficulty: 'medium',
+      definition:
+        'An ancient two-wheeled cart pulled by galloping horses in a race.',
+    },
+    {
+      term: 'dog sled',
+      difficulty: 'medium',
+      definition: 'A sled pulled across the snow by a team of fluffy huskies.',
+    },
+    {
+      term: 'monorail',
+      difficulty: 'medium',
+      definition:
+        'A sleek train that glides along a single raised beam above the city.',
+    },
+    {
+      term: 'bullet train',
+      difficulty: 'medium',
+      definition:
+        'A super-fast train with a long pointy nose that zips between cities.',
+    },
+    {
+      term: 'subway',
+      difficulty: 'medium',
+      definition:
+        'An underground train that rushes through dark tunnels beneath a city.',
+      aliases: ['metro'],
+    },
+    {
+      term: 'biplane',
+      difficulty: 'medium',
+      definition:
+        'An old-timey plane with two sets of wings stacked one above the other.',
+    },
+    {
+      term: 'hovercraft',
+      difficulty: 'medium',
+      definition:
+        'A boat that floats on a puffy skirt of air and glides over water and land.',
+    },
+    {
+      term: 'viking ship',
+      difficulty: 'medium',
+      definition:
+        'A long wooden boat with a dragon-head prow, round shields and a striped sail.',
+    },
+    {
+      term: 'swan boat',
+      difficulty: 'medium',
+      definition:
+        'A pedal boat shaped like a giant white bird, gliding around a park pond.',
+    },
+    {
+      term: 'banana boat',
+      difficulty: 'medium',
+      definition:
+        'A long yellow inflatable tube towed behind a speedboat while riders hang on.',
+    },
+    {
+      term: 'speed limit',
+      difficulty: 'medium',
+      definition:
+        'A road sign with a big number telling drivers how fast they may go.',
+    },
+    {
+      term: 'runway',
+      difficulty: 'medium',
+      definition:
+        'A long striped strip of pavement where planes take off and land.',
+    },
+    {
+      term: 'cockpit',
+      difficulty: 'medium',
+      definition:
+        "The tiny front room of a plane, packed with buttons, dials and the pilot's seat.",
+    },
+    {
+      term: 'porthole',
+      difficulty: 'medium',
+      definition:
+        'A small round window on the side of a ship, sometimes with a fish peeking in.',
+    },
+    {
+      term: "crow's nest",
+      difficulty: 'medium',
+      definition:
+        "A lookout basket high up a ship's mast where a sailor spies for land.",
+    },
+    {
+      term: 'sunroof',
+      difficulty: 'medium',
+      definition:
+        'A window in the roof of a car that a happy dog can pop its head out of.',
+    },
+    {
+      term: 'fuzzy dice',
+      difficulty: 'medium',
+      definition:
+        "A pair of big soft dotted cubes dangling from a car's rearview mirror.",
+    },
+    {
+      term: 'bumper sticker',
+      difficulty: 'medium',
+      definition:
+        'A funny little sign stuck on the back of a car for everyone behind to read.',
+    },
+    {
+      term: 'roof rack',
+      difficulty: 'medium',
+      definition:
+        'Metal bars on top of a car piled high with bikes, a canoe and too many bags.',
+    },
+    {
+      term: 'gondola',
+      difficulty: 'medium',
+      definition:
+        'A long skinny black boat steered with one pole by a singing boatman along a canal.',
+    },
+    {
+      term: 'rope bridge',
+      difficulty: 'medium',
+      definition:
+        'A wobbly walkway of wooden planks and ropes swinging high over a canyon.',
+    },
+    {
+      term: 'convertible',
+      difficulty: 'medium',
+      definition:
+        'A car whose roof folds down so the wind can whip through your hair.',
+    },
+    {
+      term: 'sidecar',
+      difficulty: 'medium',
+      definition:
+        'A one-wheeled seat bolted beside a motorcycle, often carrying a dog in goggles.',
+    },
+    {
+      term: 'hot rod',
+      difficulty: 'medium',
+      definition:
+        'A souped-up old car with a huge shiny engine and flames painted on its side.',
+    },
+    {
+      term: 'semi truck',
+      difficulty: 'medium',
+      definition:
+        'A huge truck cab hauling a long trailer on eighteen wheels down the highway.',
+      aliases: ['big rig', 'eighteen-wheeler'],
+    },
+    {
+      term: 'lifeboat',
+      difficulty: 'medium',
+      definition:
+        'A small emergency boat hanging off the side of a big ship, ready to drop.',
+    },
+    {
+      term: 'stagecoach',
+      difficulty: 'medium',
+      definition:
+        'An old Wild West carriage pulled by horses, with luggage strapped on top.',
+    },
+    {
+      term: 'parking ticket',
+      difficulty: 'medium',
+      definition:
+        'A slip of paper tucked under a windshield wiper telling the driver to pay up.',
+    },
 
     // Hard
     {
@@ -499,6 +854,138 @@ export const VEHICLES_PACK: WordPackData = {
       difficulty: 'hard',
       definition:
         'Turning a vehicle completely around to head back the way you came.',
+    },
+    {
+      term: 'scenic route',
+      difficulty: 'hard',
+      definition:
+        'The slow winding road past mountains and lakes that a driver picks over the fast one.',
+    },
+    {
+      term: 'turbulence',
+      difficulty: 'hard',
+      definition:
+        'A bumpy patch of sky that makes a plane shake and drinks slosh in their cups.',
+    },
+    {
+      term: 'middle seat',
+      difficulty: 'hard',
+      definition:
+        'The squished plane spot between two snoring strangers who hog both armrests.',
+    },
+    {
+      term: 'window seat',
+      difficulty: 'hard',
+      definition:
+        'The plane spot by the little oval window, perfect for watching clouds roll by.',
+    },
+    {
+      term: 'skywriting',
+      difficulty: 'hard',
+      definition:
+        'A small plane puffing white smoke to spell giant letters high above a crowd.',
+    },
+    {
+      term: 'pit stop',
+      difficulty: 'hard',
+      definition:
+        'A race car zooming off the track while a crew swaps all four tires in seconds.',
+    },
+    {
+      term: 'carpool',
+      difficulty: 'hard',
+      definition:
+        'A bunch of neighbors squeezed into one car to share the ride to work or school.',
+    },
+    {
+      term: 'rush hour',
+      difficulty: 'hard',
+      definition:
+        'The busy time of day when everyone is crammed onto trains and roads going to work.',
+    },
+    {
+      term: 'car chase',
+      difficulty: 'hard',
+      definition:
+        'A movie scene where cars race through city streets, one trying to catch the other.',
+    },
+    {
+      term: 'dead end',
+      difficulty: 'hard',
+      definition:
+        'A road that just stops at a wall or fence, so you have to turn back.',
+    },
+    {
+      term: 'hairpin turn',
+      difficulty: 'hard',
+      definition:
+        'A road that bends sharply back on itself as it zigzags up a steep mountain.',
+    },
+    {
+      term: 'crash test dummy',
+      difficulty: 'hard',
+      definition:
+        'A life-size doll buckled into a car that slams into a wall to check safety.',
+    },
+    {
+      term: 'penny-farthing',
+      difficulty: 'hard',
+      definition:
+        'An old-fashioned bicycle with a giant front wheel and a teeny back wheel.',
+    },
+    {
+      term: 'autopilot',
+      difficulty: 'hard',
+      definition:
+        'A plane flying itself while the pilot leans back and sips coffee.',
+    },
+    {
+      term: 'driving test',
+      difficulty: 'hard',
+      definition:
+        'A nervous teen behind the wheel while an examiner with a clipboard takes notes.',
+    },
+    {
+      term: 'first class',
+      difficulty: 'hard',
+      definition:
+        'The fancy front of a plane with big comfy seats, warm towels and real plates.',
+    },
+    {
+      term: 'detour',
+      difficulty: 'hard',
+      definition:
+        'An orange sign and arrow sending cars the long way around a closed road.',
+    },
+    {
+      term: 'baggage claim',
+      difficulty: 'hard',
+      definition:
+        'The airport carousel where travelers wait for their suitcases to tumble out.',
+    },
+    {
+      term: 'overpacked suitcase',
+      difficulty: 'hard',
+      definition:
+        'A bulging travel bag so full that someone must sit on it to zip it shut.',
+    },
+    {
+      term: 'moving walkway',
+      difficulty: 'hard',
+      definition:
+        'A flat conveyor floor at the airport that carries you along while you stand still.',
+    },
+    {
+      term: 'sleeper train',
+      difficulty: 'hard',
+      definition:
+        'A train with tiny bunk beds where passengers snooze through the night ride.',
+    },
+    {
+      term: 'rest stop',
+      difficulty: 'hard',
+      definition:
+        'A roadside break where drivers stretch their legs and everyone races to the bathroom.',
     },
   ],
 }

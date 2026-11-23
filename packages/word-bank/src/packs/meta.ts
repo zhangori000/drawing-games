@@ -1,4 +1,4 @@
-import type { WordPackInfo } from '../play/types'
+import type { WordPackCategory, WordPackInfo } from '../play/types'
 
 /**
  * Static pack metadata. Kept free of word data so browsers can import it
@@ -70,11 +70,54 @@ export const WORD_PACKS: readonly WordPackInfo[] = Object.freeze([
     kidFriendly: true,
   },
   {
+    // Kept its id when science split into subcategories.
     id: 'space-science',
-    name: 'Space & Science',
-    description: 'Planets, labs, inventions, and how things work.',
+    name: 'Space',
+    description: 'Planets, stars, rockets, astronauts, and aliens.',
     defaultEnabled: true,
     kidFriendly: true,
+    categoryId: 'science',
+  },
+  {
+    id: 'biology',
+    name: 'Biology',
+    description: 'Cells, germs, life cycles, and how living things work.',
+    defaultEnabled: true,
+    kidFriendly: true,
+    categoryId: 'science',
+  },
+  {
+    id: 'chemistry',
+    name: 'Chemistry',
+    description: 'Lab glassware, atoms, and things that fizz, bubble, or pop.',
+    defaultEnabled: true,
+    kidFriendly: true,
+    categoryId: 'science',
+  },
+  {
+    id: 'physics',
+    name: 'Physics',
+    description: 'Forces, magnets, light, sound, and electricity.',
+    defaultEnabled: true,
+    kidFriendly: true,
+    categoryId: 'science',
+  },
+  {
+    id: 'earth-science',
+    name: 'Earth Science',
+    description:
+      'Rocks, fossils, weather science, oceans, and the planet inside.',
+    defaultEnabled: true,
+    kidFriendly: true,
+    categoryId: 'science',
+  },
+  {
+    id: 'technology',
+    name: 'Technology',
+    description: 'Computers, gadgets, robots, and inventions.',
+    defaultEnabled: true,
+    kidFriendly: true,
+    categoryId: 'science',
   },
   {
     id: 'body-health',
@@ -82,6 +125,44 @@ export const WORD_PACKS: readonly WordPackInfo[] = Object.freeze([
     description: 'Body parts, bumps and bruises, and getting better.',
     defaultEnabled: true,
     kidFriendly: true,
+  },
+  {
+    id: 'silly',
+    name: 'Silly Mashups',
+    description: 'Absurd mashups: ordinary things doing what they never would.',
+    defaultEnabled: true,
+    kidFriendly: true,
+  },
+  {
+    id: 'mishaps',
+    name: 'Oops & Mishaps',
+    description: 'Everyday oopsies, awkward moments, and tiny disasters.',
+    defaultEnabled: true,
+    kidFriendly: true,
+  },
+  {
+    id: 'law',
+    name: 'Law & Justice',
+    description: 'Courtrooms, detectives, rules, and getting caught.',
+    defaultEnabled: true,
+    kidFriendly: true,
+    categoryId: 'society',
+  },
+  {
+    id: 'history',
+    name: 'History',
+    description: 'Cave people, ancient worlds, explorers, and old inventions.',
+    defaultEnabled: true,
+    kidFriendly: true,
+    categoryId: 'society',
+  },
+  {
+    id: 'money',
+    name: 'Money & Business',
+    description: 'Cash, banks, shops, deals, and going broke.',
+    defaultEnabled: true,
+    kidFriendly: true,
+    categoryId: 'society',
   },
   {
     id: 'actions',
@@ -112,6 +193,35 @@ export const WORD_PACKS: readonly WordPackInfo[] = Object.freeze([
     kidFriendly: false,
   },
 ])
+
+/**
+ * Lobby groupings of packs. Each pack with a `categoryId` is one of that
+ * category's subcategories, switched on and off by its own pack id; a
+ * category's packs sit next to each other in `WORD_PACKS`.
+ */
+export const WORD_PACK_CATEGORIES: readonly WordPackCategory[] = Object.freeze([
+  {
+    id: 'science',
+    name: 'Science',
+    description: 'Space, living things, labs, forces, Earth, and technology.',
+  },
+  {
+    id: 'society',
+    name: 'Society',
+    description: 'Law, history, and money: how people live together.',
+  },
+])
+
+export function getWordPackCategory(
+  categoryId: string,
+): WordPackCategory | undefined {
+  return WORD_PACK_CATEGORIES.find((category) => category.id === categoryId)
+}
+
+/** The packs that are subcategories of `categoryId`, in display order. */
+export function packsInCategory(categoryId: string): readonly WordPackInfo[] {
+  return WORD_PACKS.filter((pack) => pack.categoryId === categoryId)
+}
 
 export const CUSTOM_PACK_ID = 'custom'
 export const CUSTOM_PACK_NAME = 'Custom'

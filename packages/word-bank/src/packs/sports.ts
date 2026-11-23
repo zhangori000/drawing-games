@@ -194,6 +194,179 @@ export const SPORTS_PACK: WordPackData = {
       difficulty: 'easy',
       definition: 'A stretchy mat on a frame for bouncing.',
     },
+    {
+      term: 'baseball bat',
+      difficulty: 'easy',
+      definition:
+        'A long wooden stick, thick at one end, that a hitter swings at the pitch.',
+    },
+    {
+      term: 'baseball glove',
+      difficulty: 'easy',
+      definition: 'A big leather mitt worn on one hand for catching fly balls.',
+      aliases: ['baseball mitt', 'mitt'],
+    },
+    {
+      term: 'golf club',
+      difficulty: 'easy',
+      definition:
+        'A long metal stick with a flat heavy head for whacking a little white ball down the fairway.',
+    },
+    {
+      term: 'snowboard',
+      difficulty: 'easy',
+      definition:
+        'A single wide board strapped to both boots for carving down snowy slopes sideways.',
+    },
+    {
+      term: 'yo-yo',
+      difficulty: 'easy',
+      definition:
+        'A spool on a string that zips down and climbs back up to your hand.',
+    },
+    {
+      term: 'spinning top',
+      difficulty: 'easy',
+      definition:
+        'A pointy toy you twist with your fingers so it whirls on its tip until it wobbles over.',
+      aliases: ['top'],
+    },
+    {
+      term: 'slide',
+      difficulty: 'easy',
+      definition:
+        'A slippery slanted chute at the playground that kids whoosh down after climbing the ladder.',
+    },
+    {
+      term: 'board game',
+      difficulty: 'easy',
+      definition:
+        'A box of cards, dice, and little pieces moved around a printed path on the kitchen table.',
+    },
+    {
+      term: 'checkers',
+      difficulty: 'easy',
+      definition:
+        'A game of red and black discs that hop diagonally over each other across a checkered board.',
+      aliases: ['draughts'],
+    },
+    {
+      term: 'maze',
+      difficulty: 'easy',
+      definition:
+        'A twisty puzzle of paths and dead ends that you trace with a pencil to find the way out.',
+    },
+    {
+      term: 'stopwatch',
+      difficulty: 'easy',
+      definition:
+        'A round handheld timer with a button on top that a coach clicks at the start of a race.',
+    },
+    {
+      term: 'snorkel',
+      difficulty: 'easy',
+      definition:
+        'A bendy tube clipped to a swim mask so you can breathe while floating face-down.',
+    },
+    {
+      term: 'flippers',
+      difficulty: 'easy',
+      definition:
+        'Long rubber fins worn on your feet that make you swim fast and walk like a duck.',
+      aliases: ['swim fins'],
+    },
+    {
+      term: 'sit-up',
+      difficulty: 'easy',
+      definition:
+        'An exercise of lying on your back with bent knees and lifting your chest up toward them.',
+    },
+    {
+      term: 'pull-up',
+      difficulty: 'easy',
+      definition:
+        'An exercise of hanging from a bar and hauling your chin up over it with your arms.',
+    },
+    {
+      term: 'goalie',
+      difficulty: 'easy',
+      definition:
+        'The player guarding the net with big padded gloves, diving to block every shot.',
+      aliases: ['goalkeeper'],
+    },
+    {
+      term: 'punching bag',
+      difficulty: 'easy',
+      definition:
+        'A heavy hanging sack that boxers hit again and again to train.',
+    },
+    {
+      term: 'crossword',
+      difficulty: 'easy',
+      definition:
+        'A grid of black and white squares that you fill in letter by letter from clues.',
+    },
+    {
+      term: 'tire swing',
+      difficulty: 'easy',
+      definition:
+        'An old rubber tire hanging from a tree branch on a rope for kids to sit in and twirl.',
+    },
+    {
+      term: 'water wings',
+      difficulty: 'easy',
+      definition:
+        'Little blow-up armbands that keep kids bobbing safely in the pool.',
+      aliases: ['floaties'],
+    },
+    {
+      term: 'bingo',
+      difficulty: 'easy',
+      definition:
+        'A game of crossing off numbers on a card as they are called and shouting the winning word.',
+    },
+    {
+      term: 'blue ribbon',
+      difficulty: 'easy',
+      definition:
+        'A rosette prize with dangling tails pinned on the winner of a county fair contest.',
+    },
+    {
+      term: 'handstand',
+      difficulty: 'easy',
+      definition:
+        'Balancing upside down on your palms with your legs pointing straight at the sky.',
+    },
+    {
+      term: 'tag',
+      difficulty: 'easy',
+      definition:
+        'A chasing game where whoever is it must touch another player to pass the job on.',
+    },
+    {
+      term: 'merry-go-round',
+      difficulty: 'easy',
+      definition:
+        'A spinning playground platform with handlebars that kids push faster and faster, then jump on.',
+    },
+    {
+      term: 'podium',
+      difficulty: 'easy',
+      definition:
+        'Three stepped blocks where the first, second, and third place winners stand to get medals.',
+    },
+    {
+      term: 'basketball hoop',
+      difficulty: 'easy',
+      definition:
+        'A metal ring with a dangling net bolted to a backboard high above the court.',
+    },
+    {
+      term: 'checkered flag',
+      difficulty: 'easy',
+      definition:
+        'A black-and-white squared banner waved when the winning race car crosses the line.',
+    },
 
     // Medium
     {
@@ -363,6 +536,180 @@ export const SPORTS_PACK: WordPackData = {
       definition:
         'A game of flicking small glass balls to knock others out of a circle.',
     },
+    {
+      term: 'kickball',
+      difficulty: 'medium',
+      definition:
+        'A playground game like baseball where you boot a big rubber ball and run the bases.',
+    },
+    {
+      term: 'tetherball',
+      difficulty: 'medium',
+      definition:
+        'A ball tied to a tall pole by a rope that two players whack around in opposite directions.',
+    },
+    {
+      term: 'four square',
+      difficulty: 'medium',
+      definition:
+        'A playground game of bouncing a ball between players standing in a chalk grid of four boxes.',
+    },
+    {
+      term: 'zip line',
+      difficulty: 'medium',
+      definition:
+        'A cable stretched between two high points that you whiz down while hanging from a pulley.',
+    },
+    {
+      term: 'pool noodle',
+      difficulty: 'medium',
+      definition:
+        'A long, bendy foam tube that swimmers float on, wear like a necklace, or bonk each other with.',
+    },
+    {
+      term: 'doggy paddle',
+      difficulty: 'medium',
+      definition:
+        'A clumsy swimming stroke of churning all four limbs with your head held high like a puppy.',
+      aliases: ['dog paddle'],
+    },
+    {
+      term: 'cannonball',
+      difficulty: 'medium',
+      definition:
+        'A jump into the pool hugging your knees to make the biggest splash possible.',
+    },
+    {
+      term: 'somersault',
+      difficulty: 'medium',
+      definition:
+        'Tucking your head and rolling forward heels over head across a gym mat.',
+      aliases: ['forward roll'],
+    },
+    {
+      term: 'backflip',
+      difficulty: 'medium',
+      definition:
+        'A jump where you spin all the way over backward in the air and land on your feet.',
+    },
+    {
+      term: 'splits',
+      difficulty: 'medium',
+      definition:
+        'Sliding your legs apart in opposite directions until they lie flat on the floor.',
+    },
+    {
+      term: 'weightlifting',
+      difficulty: 'medium',
+      definition:
+        'Hoisting a long bar loaded with heavy round plates over your head while grunting.',
+    },
+    {
+      term: 'kettlebell',
+      difficulty: 'medium',
+      definition:
+        'A heavy iron ball with a handle on top, swung between your legs at the gym.',
+    },
+    {
+      term: 'medicine ball',
+      difficulty: 'medium',
+      definition:
+        'A heavy leather exercise ball that gym partners toss back and forth with a grunt.',
+    },
+    {
+      term: 'foam finger',
+      difficulty: 'medium',
+      definition:
+        'A giant pointing hand made of spongy material that a fan waves in the stands.',
+    },
+    {
+      term: 'half-pipe',
+      difficulty: 'medium',
+      definition:
+        'A U-shaped ramp where skaters roll back and forth and launch into the air off the edges.',
+    },
+    {
+      term: 'bobsled',
+      difficulty: 'medium',
+      definition:
+        'A sleek racing sled with a team of riders crammed inside, rocketing down an icy chute.',
+      aliases: ['bobsleigh'],
+    },
+    {
+      term: 'sumo wrestling',
+      difficulty: 'medium',
+      definition:
+        'Two huge athletes in thick belts shoving each other out of a sandy ring.',
+      aliases: ['sumo'],
+    },
+    {
+      term: 'black belt',
+      difficulty: 'medium',
+      definition:
+        "The dark strip tied around a karate expert's waist, showing the highest rank.",
+    },
+    {
+      term: 'claw machine',
+      difficulty: 'medium',
+      definition:
+        'An arcade box full of stuffed toys where a wobbly metal grabber always drops the prize.',
+      aliases: ['claw game', 'crane game'],
+    },
+    {
+      term: 'pinball',
+      difficulty: 'medium',
+      definition:
+        'An arcade game of flipping a silver ball around bumpers and lights on a slanted table.',
+    },
+    {
+      term: 'foosball',
+      difficulty: 'medium',
+      definition:
+        'A table game of spinning rods lined with little plastic players that kick a tiny ball.',
+      aliases: ['table football', 'table soccer'],
+    },
+    {
+      term: 'ring toss',
+      difficulty: 'medium',
+      definition:
+        'A fair game of throwing hoops to land them around the necks of glass bottles.',
+    },
+    {
+      term: 'egg toss',
+      difficulty: 'medium',
+      definition:
+        'A picnic game where partners lob a raw egg back and forth, stepping farther apart each time.',
+    },
+    {
+      term: 'snakes and ladders',
+      difficulty: 'medium',
+      definition:
+        'A board game where climbing rungs speeds you ahead and sliding down a serpent sends you back.',
+    },
+    {
+      term: 'rodeo',
+      difficulty: 'medium',
+      definition:
+        'A show where cowboys try to stay on a bucking bronco or rope a running calf.',
+    },
+    {
+      term: 'red card',
+      difficulty: 'medium',
+      definition:
+        'The colored card a soccer referee holds up high to send a player off the field.',
+    },
+    {
+      term: 'high jump',
+      difficulty: 'medium',
+      definition:
+        'Leaping backward over a raised bar and flopping onto a big cushy mat.',
+    },
+    {
+      term: 'shoulder pads',
+      difficulty: 'medium',
+      definition:
+        'Bulky padded armor worn under a football jersey that makes players look huge.',
+    },
 
     // Hard
     {
@@ -482,6 +829,156 @@ export const SPORTS_PACK: WordPackData = {
       difficulty: 'hard',
       definition:
         'Two knights on horses charging at each other with long lances.',
+    },
+    {
+      term: 'belly flop',
+      difficulty: 'hard',
+      definition:
+        'A painful dive where you smack the water tummy-first with a giant slap.',
+    },
+    {
+      term: 'photo finish',
+      difficulty: 'hard',
+      definition:
+        'A race so close that judges need a snapshot to see whose nose crossed the line first.',
+    },
+    {
+      term: 'victory lap',
+      difficulty: 'hard',
+      definition:
+        'A winner jogging one more slow circle around the track, waving a flag to the cheering crowd.',
+    },
+    {
+      term: 'chest bump',
+      difficulty: 'hard',
+      definition:
+        'Two teammates leaping up and smashing their chests together to celebrate a big play.',
+    },
+    {
+      term: 'trick shot',
+      difficulty: 'hard',
+      definition:
+        'A wild throw that bounces off a wall, a chair, and a dog before dropping into the cup.',
+    },
+    {
+      term: 'hat trick',
+      difficulty: 'hard',
+      definition:
+        'Scoring three goals in one game, so happy fans toss their caps onto the ice.',
+    },
+    {
+      term: 'own goal',
+      difficulty: 'hard',
+      definition:
+        'Accidentally kicking the ball into your own net while the other team cheers.',
+    },
+    {
+      term: 'gutter ball',
+      difficulty: 'hard',
+      definition:
+        'A bowling roll that veers off into the side channel and knocks down zero pins.',
+    },
+    {
+      term: 'participation trophy',
+      difficulty: 'hard',
+      definition:
+        'A shiny prize every single player gets just for showing up, even the last-place team.',
+    },
+    {
+      term: 'sore loser',
+      difficulty: 'hard',
+      definition:
+        'A player who flips the game board and stomps off after coming in last.',
+    },
+    {
+      term: 'floor is lava',
+      difficulty: 'hard',
+      definition:
+        'A game where everyone leaps between couches and pillows so their feet never touch the ground.',
+    },
+    {
+      term: 'dunk tank',
+      difficulty: 'hard',
+      definition:
+        'A carnival seat over a pool of water that drops you in when someone hits the target.',
+    },
+    {
+      term: 'scavenger hunt',
+      difficulty: 'hard',
+      definition:
+        'A game of racing around with a checklist to find a rubber duck, a red leaf, and a lost mitten.',
+    },
+    {
+      term: 'capture the flag',
+      difficulty: 'hard',
+      definition:
+        'Two teams sneaking into enemy territory to grab a banner and race it back home without getting tagged.',
+    },
+    {
+      term: 'pin the tail',
+      difficulty: 'hard',
+      definition:
+        'A blindfolded party game of sticking a paper tail onto a donkey poster, usually in the wrong spot.',
+    },
+    {
+      term: 'charades',
+      difficulty: 'hard',
+      definition:
+        'A party game of acting out a word without talking while your team shouts guesses.',
+    },
+    {
+      term: 'egg-and-spoon race',
+      difficulty: 'hard',
+      definition:
+        'A race of running carefully with a wobbly egg balanced on a spoon held out in front.',
+    },
+    {
+      term: 'wheelbarrow race',
+      difficulty: 'hard',
+      definition:
+        'A race where one kid walks on their hands while a partner holds their ankles and steers.',
+    },
+    {
+      term: 'obstacle course',
+      difficulty: 'hard',
+      definition:
+        'A race through stacked tires, rope walls, mud pits, and crawl tunnels.',
+    },
+    {
+      term: 'marathon',
+      difficulty: 'hard',
+      definition:
+        'A grueling footrace of more than twenty-six miles, with runners grabbing water cups along the way.',
+    },
+    {
+      term: 'curling',
+      difficulty: 'hard',
+      definition:
+        'An ice sport of sliding a heavy granite stone toward a bullseye while teammates sweep like mad.',
+    },
+    {
+      term: 'ski jump',
+      difficulty: 'hard',
+      definition:
+        'Zooming down a steep ramp on skis and soaring through the air before landing far below.',
+    },
+    {
+      term: 'huddle',
+      difficulty: 'hard',
+      definition:
+        'A team bending into a tight circle, arms around shoulders, to whisper the next play.',
+    },
+    {
+      term: 'staring contest',
+      difficulty: 'hard',
+      definition:
+        'Two people locking eyes nose to nose, each trying not to blink or giggle first.',
+    },
+    {
+      term: 'water balloon fight',
+      difficulty: 'hard',
+      definition:
+        'A summer battle of lobbing squishy, wobbly blobs of rubber that burst and soak everyone.',
     },
   ],
 }

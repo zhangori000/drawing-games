@@ -152,6 +152,113 @@ export const FANTASY_PACK: WordPackData = {
       definition:
         'A small magical being with pointy ears, often shown in a green outfit and curly-toed shoes.',
     },
+    {
+      term: 'magic lamp',
+      difficulty: 'easy',
+      definition:
+        'A shiny golden oil lamp with a curly spout that grants wishes when rubbed.',
+      aliases: ['genie lamp'],
+    },
+    {
+      term: 'shield',
+      difficulty: 'easy',
+      definition:
+        'A big curved board with a crest painted on the front that a knight holds up for protection.',
+    },
+    {
+      term: 'mermaid tail',
+      difficulty: 'easy',
+      definition:
+        'A shimmering scaly fish tail with a fanned fin, the bottom half of a sea maiden.',
+    },
+    {
+      term: 'pirate hat',
+      difficulty: 'easy',
+      definition:
+        'A black three-cornered cap with a white skull and crossbones on the front.',
+    },
+    {
+      term: 'pirate flag',
+      difficulty: 'easy',
+      definition:
+        'A black banner with a grinning white skull above two crossed bones.',
+      aliases: ['jolly roger', 'skull and crossbones'],
+    },
+    {
+      term: 'trident',
+      difficulty: 'easy',
+      definition:
+        'A giant three-pronged fork carried by the bearded king of the sea.',
+    },
+    {
+      term: 'fairy door',
+      difficulty: 'easy',
+      definition:
+        'A teeny painted door tucked into the bottom of a tree trunk for little magical folk.',
+    },
+    {
+      term: 'scroll',
+      difficulty: 'easy',
+      definition:
+        'A rolled-up sheet of old paper tied with a ribbon, holding a royal message.',
+    },
+    {
+      term: 'humpty dumpty',
+      difficulty: 'easy',
+      definition:
+        'An egg in a bow tie sitting on a wall, just before his great fall.',
+    },
+    {
+      term: 'three little pigs',
+      difficulty: 'easy',
+      definition:
+        'Three piglets who build houses of straw, sticks and bricks to keep out a hungry wolf.',
+    },
+    {
+      term: 'wizard staff',
+      difficulty: 'easy',
+      definition:
+        'A tall knobbly walking stick topped with a glowing crystal for casting spells.',
+      aliases: ['magic staff'],
+    },
+    {
+      term: 'pumpkin carriage',
+      difficulty: 'easy',
+      definition:
+        'A giant orange gourd turned into a royal coach on wheels to take a girl to the ball.',
+      aliases: ['pumpkin coach'],
+    },
+    {
+      term: 'red riding hood',
+      difficulty: 'easy',
+      definition:
+        "A girl in a scarlet hooded cape carrying a basket of goodies to her grandma's house.",
+      aliases: ['little red riding hood'],
+    },
+    {
+      term: 'peg leg',
+      difficulty: 'easy',
+      definition:
+        'A wooden stick a pirate wears in place of one leg, going clunk-clunk across the deck.',
+    },
+    {
+      term: 'magic key',
+      difficulty: 'easy',
+      definition:
+        'An old golden key with a sparkly handle that unlocks a secret door to another world.',
+    },
+    {
+      term: 'unicorn horn',
+      difficulty: 'easy',
+      definition:
+        'A long spiral cone, swirled like a seashell, said to have healing magic.',
+    },
+    {
+      term: 'lucky horseshoe',
+      difficulty: 'easy',
+      definition:
+        'A U-shaped iron shoe nailed above a door, tips up, to catch good luck.',
+    },
 
     // Medium
     {
@@ -343,6 +450,201 @@ export const FANTASY_PACK: WordPackData = {
       definition:
         'A wise old oak with a face in its bark that speaks to travelers.',
     },
+    {
+      term: 'phoenix',
+      difficulty: 'medium',
+      definition:
+        'A blazing bird of fire that bursts into flames and is reborn from its own ashes.',
+      aliases: ['firebird'],
+    },
+    {
+      term: 'kraken',
+      difficulty: 'medium',
+      definition:
+        'A gigantic squid-like beast wrapping its tentacles around a sailing ship.',
+    },
+    {
+      term: 'ghost ship',
+      difficulty: 'medium',
+      definition:
+        'A tattered, glowing sailing vessel drifting through the fog with no crew aboard.',
+    },
+    {
+      term: 'buried treasure',
+      difficulty: 'medium',
+      definition:
+        'A wooden chest of gold hidden deep in the sand below a big red X.',
+    },
+    {
+      term: 'suit of armor',
+      difficulty: 'medium',
+      definition:
+        'An empty set of shiny metal knight clothes standing guard in a castle hallway.',
+      aliases: ['suit of armour'],
+    },
+    {
+      term: 'fairy queen',
+      difficulty: 'medium',
+      definition:
+        'A tiny ruler with glittery wings and a crown made from a flower blossom.',
+    },
+    {
+      term: 'goldilocks',
+      difficulty: 'medium',
+      definition:
+        'A curly-haired girl tasting three bowls of porridge in the home of three bears.',
+    },
+    {
+      term: 'wishing star',
+      difficulty: 'medium',
+      definition:
+        'A twinkling star in the night sky that you close your eyes and make a wish on.',
+    },
+    {
+      term: 'troll bridge',
+      difficulty: 'medium',
+      definition:
+        'A rickety bridge with a grumpy creature hiding underneath who demands a toll.',
+    },
+    {
+      term: 'wizard tower',
+      difficulty: 'medium',
+      definition:
+        'A tall crooked stone spire with a pointy starry roof where a spellcaster lives.',
+    },
+    {
+      term: 'amulet',
+      difficulty: 'medium',
+      definition:
+        'A magic pendant on a chain that glows and protects whoever wears it.',
+    },
+    {
+      term: 'garlic necklace',
+      difficulty: 'medium',
+      definition:
+        'A string of garlic bulbs worn around the neck to keep vampires away.',
+    },
+    {
+      term: 'haunted portrait',
+      difficulty: 'medium',
+      definition:
+        'A spooky painting in a castle hall whose eyes follow you around the room.',
+    },
+    {
+      term: 'winged sandals',
+      difficulty: 'medium',
+      definition:
+        'A pair of sandals with little feathered wings that let the wearer zoom through the sky.',
+    },
+    {
+      term: 'wishing tree',
+      difficulty: 'medium',
+      definition:
+        'A tree hung with ribbons and paper notes where people tie their hopes and dreams.',
+    },
+    {
+      term: 'closet monster',
+      difficulty: 'medium',
+      definition:
+        "A shy furry creature peeking out of a kid's bedroom closet after lights out.",
+    },
+    {
+      term: 'magic paintbrush',
+      difficulty: 'medium',
+      definition:
+        'An enchanted brush whose painted pictures, like a bird or a boat, come to life.',
+    },
+    {
+      term: 'leprechaun trap',
+      difficulty: 'medium',
+      definition:
+        'A shoebox contraption with gold-coin bait that kids build to catch a tiny green trickster.',
+    },
+    {
+      term: 'wax seal',
+      difficulty: 'medium',
+      definition:
+        "A blob of red stamped wax closing a royal letter with the king's crest.",
+    },
+    {
+      term: "witch's cat",
+      difficulty: 'medium',
+      definition:
+        'A black cat with glowing eyes perched on the back of a flying broomstick.',
+    },
+    {
+      term: 'cloud castle',
+      difficulty: 'medium',
+      definition:
+        'A shining palace perched on fluffy white puffs high above the top of a beanstalk.',
+    },
+    {
+      term: 'dragon ride',
+      difficulty: 'medium',
+      definition:
+        'A kid clinging to the back of a winged, scaly beast as it soars above the clouds.',
+    },
+    {
+      term: 'moon rabbit',
+      difficulty: 'medium',
+      definition:
+        'A bunny from old legends who lives on the moon pounding rice cakes with a mallet.',
+      aliases: ['moon bunny'],
+    },
+    {
+      term: 'tickle monster',
+      difficulty: 'medium',
+      definition:
+        'A furry pretend beast with wiggly fingers that chases giggling kids around the room.',
+    },
+    {
+      term: 'spinning wheel',
+      difficulty: 'medium',
+      definition:
+        'A wooden wheel and pointy spindle for twisting wool into thread, from old fairy tales.',
+    },
+    {
+      term: 'ugly duckling',
+      difficulty: 'medium',
+      definition:
+        'A scruffy gray baby bird teased by fluffy yellow chicks, who grows into a graceful swan.',
+    },
+    {
+      term: 'pied piper',
+      difficulty: 'medium',
+      definition:
+        'A colorful flute player leading a long line of rats out of town with a tune.',
+    },
+    {
+      term: 'sandman',
+      difficulty: 'medium',
+      definition:
+        "A sleepy folk figure who sprinkles magic grains in children's eyes at bedtime.",
+    },
+    {
+      term: 'golden apple',
+      difficulty: 'medium',
+      definition:
+        'A gleaming fruit of solid gold that grows on a magic tree in old myths.',
+    },
+    {
+      term: 'potion shop',
+      difficulty: 'medium',
+      definition:
+        'A crooked little store with shelves of bubbling bottles in every color.',
+    },
+    {
+      term: 'ghost knight',
+      difficulty: 'medium',
+      definition:
+        'A see-through warrior in rattling armor drifting down the halls of an old castle.',
+    },
+    {
+      term: 'crown jewels',
+      difficulty: 'medium',
+      definition:
+        'A sparkling royal collection of crowns, rings and gem-topped rods locked in a vault.',
+    },
 
     // Hard
     {
@@ -446,6 +748,187 @@ export const FANTASY_PACK: WordPackData = {
       difficulty: 'hard',
       definition:
         'A giant mysterious pattern pressed into a wheat field overnight, said to be left by aliens.',
+    },
+    {
+      term: 'hydra',
+      difficulty: 'hard',
+      definition:
+        'A many-headed serpent that grows two new heads whenever one is snipped off.',
+    },
+    {
+      term: 'jackalope',
+      difficulty: 'hard',
+      definition:
+        'A legendary jackrabbit with a pair of deer antlers on its head.',
+    },
+    {
+      term: 'straw into gold',
+      difficulty: 'hard',
+      definition:
+        'A little imp at a spinning wheel turning a heap of hay into shiny treasure.',
+    },
+    {
+      term: 'breadcrumb trail',
+      difficulty: 'hard',
+      definition:
+        'A path of tiny crumbs dropped through the woods so two lost kids can find home.',
+    },
+    {
+      term: 'happily ever after',
+      difficulty: 'hard',
+      definition:
+        'A royal couple riding off toward a sunset castle at the end of a storybook.',
+    },
+    {
+      term: 'three wishes',
+      difficulty: 'hard',
+      definition:
+        'A genie holding up fingers to count how many favors you may ask for.',
+    },
+    {
+      term: 'imaginary friend',
+      difficulty: 'hard',
+      definition:
+        'A pretend buddy, drawn in dotted lines, that only one kid can see.',
+    },
+    {
+      term: 'sunken city',
+      difficulty: 'hard',
+      definition:
+        'A lost kingdom of crumbling towers resting on the ocean floor among the fish.',
+    },
+    {
+      term: 'fairy ring',
+      difficulty: 'hard',
+      definition:
+        'A circle of mushrooms in the grass where tiny folk are said to dance at night.',
+    },
+    {
+      term: 'invisibility cloak',
+      difficulty: 'hard',
+      definition:
+        'A magic cape that makes whoever wears it vanish except for their feet.',
+    },
+    {
+      term: 'nightmare',
+      difficulty: 'hard',
+      definition:
+        'A scary dream full of monsters that makes a sleeper wake up yelling.',
+      aliases: ['bad dream'],
+    },
+    {
+      term: 'sleeping dragon',
+      difficulty: 'hard',
+      definition:
+        'A huge scaly beast snoring on a heap of gold while a knight tiptoes past.',
+    },
+    {
+      term: 'golden touch',
+      difficulty: 'hard',
+      definition:
+        'A king who turns everything he touches into gold, even his lunch.',
+    },
+    {
+      term: 'tortoise and hare',
+      difficulty: 'hard',
+      definition:
+        'A slow, steady shell-backed racer beating a speedy napping bunny to the finish.',
+    },
+    {
+      term: 'shapeshifter',
+      difficulty: 'hard',
+      definition:
+        'A creature that can change its body into any animal or person it likes.',
+    },
+    {
+      term: 'turned to stone',
+      difficulty: 'hard',
+      definition:
+        "A startled knight frozen into a gray statue by a snake-haired monster's glare.",
+    },
+    {
+      term: 'walking the plank',
+      difficulty: 'hard',
+      definition:
+        'A blindfolded pirate prisoner inching along a board over shark-filled water.',
+    },
+    {
+      term: 'stone soup',
+      difficulty: 'hard',
+      definition:
+        'Hungry travelers boiling a rock in a pot until villagers add vegetables to share.',
+    },
+    {
+      term: 'under a spell',
+      difficulty: 'hard',
+      definition:
+        'A dazed prince with swirly eyes and sparkles floating around his head.',
+    },
+    {
+      term: 'mother nature',
+      difficulty: 'hard',
+      definition:
+        'A kind lady with a crown of leaves and flowers who looks after the whole planet.',
+    },
+    {
+      term: 'witching hour',
+      difficulty: 'hard',
+      definition:
+        'Midnight on a spooky clock, when ghosts and witches are said to come out.',
+    },
+    {
+      term: 'jack and jill',
+      difficulty: 'hard',
+      definition: 'Two kids tumbling down a hill with a spilled pail of water.',
+    },
+    {
+      term: 'hickory dickory dock',
+      difficulty: 'hard',
+      definition:
+        'A little mouse scurrying up a grandfather clock until it strikes one.',
+    },
+    {
+      term: 'open sesame',
+      difficulty: 'hard',
+      definition:
+        'Magic words that make a hidden cave door roll aside to reveal piles of treasure.',
+    },
+    {
+      term: 'city of gold',
+      difficulty: 'hard',
+      definition:
+        'A legendary hidden town where every street, roof and tower shines with treasure.',
+    },
+    {
+      term: 'super strength',
+      difficulty: 'hard',
+      definition:
+        'A kid lifting a whole car over their head with one hand like it weighs nothing.',
+    },
+    {
+      term: 'mind reader',
+      difficulty: 'hard',
+      definition:
+        'A mystic with fingers on their temples who knows exactly what you are thinking.',
+    },
+    {
+      term: 'time freeze',
+      difficulty: 'hard',
+      definition:
+        'Everyone and everything stuck in mid-air except one person strolling around.',
+    },
+    {
+      term: 'knighting ceremony',
+      difficulty: 'hard',
+      definition:
+        'A king tapping a sword on each shoulder of someone kneeling before the throne.',
+      aliases: ['knighting'],
+    },
+    {
+      term: 'coronation',
+      difficulty: 'hard',
+      definition:
+        'A new queen kneeling as a glittering crown is placed on her head before a crowd.',
     },
   ],
 }

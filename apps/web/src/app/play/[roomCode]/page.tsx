@@ -1,4 +1,8 @@
-import { WORD_PACKS, getPackWordCount } from '@drawing-games/word-bank'
+import {
+  WORD_PACKS,
+  getPackWordCount,
+  getWordPackCategory,
+} from '@drawing-games/word-bank'
 import type { Metadata, Viewport } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
@@ -45,7 +49,16 @@ const PACKS: readonly PackInfo[] = WORD_PACKS.map((pack) => ({
   description: pack.description,
   kidFriendly: pack.kidFriendly,
   wordCount: getPackWordCount(pack.id),
+  category: categoryOf(pack.categoryId),
 }))
+
+function categoryOf(categoryId: string | undefined): PackInfo['category'] {
+  const category =
+    categoryId === undefined ? undefined : getWordPackCategory(categoryId)
+  return category === undefined
+    ? null
+    : { id: category.id, name: category.name }
+}
 
 export default async function PlayPage({
   params,

@@ -13,7 +13,7 @@ import {
   type DraftEntries,
   type DraftEntry,
 } from './settings-draft-core'
-import { togglePackIds } from './settings-options'
+import { setPacksEnabled, togglePackIds } from './settings-options'
 
 const server = DEFAULT_ROOM_SETTINGS
 
@@ -78,6 +78,47 @@ describe('togglePackIds', () => {
     }
     expect(packIds).toEqual(['sports'])
     expect(refused).toEqual(['sports'])
+  })
+})
+
+describe('setPacksEnabled', () => {
+  const base = {
+    packIds: ['animals', 'chemistry'],
+    customWords: [] as string[],
+    customWordsMode: 'mix' as const,
+    wordChoiceCount: 3,
+  }
+  const science = ['space-science', 'biology', 'chemistry']
+
+  it('switches a whole category on, keeping packs already on in place', () => {
+    expect(setPacksEnabled(base, science, true)).toEqual({
+      packIds: ['animals', 'chemistry', 'space-science', 'biology'],
+    })
+  })
+
+  it('switches a whole category off and leaves other packs alone', () => {
+    expect(setPacksEnabled(base, science, false)).toEqual({
+      packIds: ['animals'],
+    })
+  })
+
+  it('refuses to switch off a category holding the only packs on', () => {
+    expect(
+      setPacksEnabled({ ...base, packIds: ['chemistry'] }, science, false),
+    ).toHaveProperty('refused')
+    const words = ['a1', 'b2', 'c3', 'd4', 'e5', 'f6']
+    expect(
+      setPacksEnabled(
+        {
+          ...base,
+          packIds: ['chemistry'],
+          customWordsMode: 'only',
+          customWords: words,
+        },
+        science,
+        false,
+      ),
+    ).toEqual({ packIds: [] })
   })
 })
 

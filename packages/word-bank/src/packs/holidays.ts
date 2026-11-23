@@ -141,6 +141,98 @@ export const HOLIDAYS_PACK: WordPackData = {
       definition:
         'A ceremony where two people in fancy clothes get married in front of family and friends.',
     },
+    {
+      term: 'flag',
+      difficulty: 'easy',
+      definition:
+        'A cloth rectangle with stripes or stars that waves from a pole on parade days.',
+    },
+    {
+      term: 'invitation',
+      difficulty: 'easy',
+      definition:
+        'A card in the mail asking you to come to a party on a certain date.',
+      aliases: ['party invitation', 'invite'],
+    },
+    {
+      term: 'firecracker',
+      difficulty: 'easy',
+      definition:
+        'A small red paper tube with a fuse that pops with a loud bang.',
+    },
+    {
+      term: 'bonfire',
+      difficulty: 'easy',
+      definition:
+        'A huge crackling pile of burning logs that a crowd gathers around at night.',
+    },
+    {
+      term: 'tiara',
+      difficulty: 'easy',
+      definition:
+        'A sparkly little crown worn by a princess, a prom queen, or a birthday girl.',
+    },
+    {
+      term: 'cape',
+      difficulty: 'easy',
+      definition:
+        'A flowing cloth tied at the neck that flaps behind a costumed hero.',
+    },
+    {
+      term: 'gift bow',
+      difficulty: 'easy',
+      definition: 'A big loopy ribbon knot stuck on top of a wrapped present.',
+    },
+    {
+      term: 'party popper',
+      difficulty: 'easy',
+      definition:
+        'A little cone you pull by a string to blast out confetti with a pop.',
+    },
+    {
+      term: 'paper chain',
+      difficulty: 'easy',
+      definition:
+        'Strips of colored paper looped together into a long decoration.',
+    },
+    {
+      term: 'bouquet',
+      difficulty: 'easy',
+      definition:
+        'A bunch of flowers tied with a ribbon, often held by a bride.',
+    },
+    {
+      term: 'halloween',
+      difficulty: 'easy',
+      definition:
+        'The spooky October night of costumes, carved pumpkins, and candy.',
+    },
+    {
+      term: 'menorah',
+      difficulty: 'easy',
+      definition:
+        'A candleholder with nine branches, lit one night at a time for Hanukkah.',
+    },
+    {
+      term: 'party banner',
+      difficulty: 'easy',
+      definition:
+        'A string of colorful triangle flags hung across a room for a celebration.',
+      aliases: ['bunting', 'banner'],
+    },
+    {
+      term: 'wedding dress',
+      difficulty: 'easy',
+      definition:
+        'A long white gown with a veil that a bride wears on the big day.',
+      aliases: ['wedding gown'],
+    },
+    {
+      term: 'pizza party',
+      difficulty: 'easy',
+      definition:
+        'A celebration where everyone in paper hats grabs slices from big boxes.',
+    },
 
     // Medium
     {
@@ -323,6 +415,198 @@ export const HOLIDAYS_PACK: WordPackData = {
       definition:
         'A fall holiday when families share a big turkey dinner and say what they are grateful for.',
     },
+    {
+      term: 'dreidel',
+      difficulty: 'medium',
+      definition:
+        'A four-sided spinning top with letters, played with during Hanukkah.',
+    },
+    {
+      term: 'red envelope',
+      difficulty: 'medium',
+      definition:
+        'A bright paper packet of lucky money handed out at Lunar New Year.',
+      aliases: ['red packet'],
+    },
+    {
+      term: 'sugar skull',
+      difficulty: 'medium',
+      definition:
+        'A colorful decorated skull with flower eyes, made for the Day of the Dead.',
+    },
+    {
+      term: 'reindeer antlers',
+      difficulty: 'medium',
+      definition: 'A headband with fuzzy brown horns worn to holiday parties.',
+    },
+    {
+      term: 'jester hat',
+      difficulty: 'medium',
+      definition: 'A floppy three-pointed cap with jingly bells on every tip.',
+    },
+    {
+      term: 'tinsel',
+      difficulty: 'medium',
+      definition:
+        'Shiny silver strands draped over the branches of a holiday tree.',
+    },
+    {
+      term: 'whoopee cushion',
+      difficulty: 'medium',
+      definition:
+        'A rubber pouch hidden on a seat that makes a rude noise when someone sits.',
+    },
+    {
+      term: 'parade float',
+      difficulty: 'medium',
+      definition:
+        'A giant decorated platform that rolls slowly down the street in a procession.',
+    },
+    {
+      term: 'carnival',
+      difficulty: 'medium',
+      definition:
+        'A traveling fair with rides, games, cotton candy, and flashing lights.',
+    },
+    {
+      term: 'balloon arch',
+      difficulty: 'medium',
+      definition:
+        'A curved doorway built from dozens of balloons at a party entrance.',
+    },
+    {
+      term: 'punch bowl',
+      difficulty: 'medium',
+      definition:
+        'A big glass bowl of fruity red drink with a ladle at a party.',
+    },
+    {
+      term: 'advent calendar',
+      difficulty: 'medium',
+      definition:
+        'A countdown chart of little doors, one opened each day before Christmas.',
+    },
+    {
+      term: 'tree topper',
+      difficulty: 'medium',
+      definition:
+        'The shining star or angel placed at the very tip of a holiday tree.',
+    },
+    {
+      term: 'birthday sash',
+      difficulty: 'medium',
+      definition:
+        'A shiny ribbon worn across the chest that announces whose special day it is.',
+    },
+    {
+      term: 'hand turkey',
+      difficulty: 'medium',
+      definition:
+        'A traced outline of your fingers colored to look like a gobbling bird.',
+    },
+    {
+      term: 'lump of coal',
+      difficulty: 'medium',
+      definition:
+        'The black rock that naughty kids get in their stocking instead of toys.',
+    },
+    {
+      term: 'temporary tattoo',
+      difficulty: 'medium',
+      definition:
+        'A sticker picture you press onto your arm with a wet cloth for a party.',
+    },
+    {
+      term: 'pony ride',
+      difficulty: 'medium',
+      definition:
+        'Kids taking turns sitting on a small horse led around in a circle.',
+    },
+    {
+      term: 'pet costume',
+      difficulty: 'medium',
+      definition:
+        'A silly outfit squeezed onto a dog or cat, like a pumpkin or a bumblebee.',
+      aliases: ['dog costume'],
+    },
+    {
+      term: 'toy sack',
+      difficulty: 'medium',
+      definition:
+        'A bulging red bag slung over a shoulder, stuffed with wrapped toys.',
+      aliases: ["santa's sack", 'sack of toys'],
+    },
+    {
+      term: 'vampire fangs',
+      difficulty: 'medium',
+      definition:
+        'Plastic pointy teeth you pop in your mouth for a spooky costume.',
+      aliases: ['fake fangs', 'plastic fangs'],
+    },
+    {
+      term: 'gift basket',
+      difficulty: 'medium',
+      definition:
+        'A wicker hamper stuffed with treats and wrapped in shiny cellophane.',
+    },
+    {
+      term: 'earth day',
+      difficulty: 'medium',
+      definition:
+        'A spring holiday for planting trees, recycling, and caring for the planet.',
+    },
+    {
+      term: 'wish list',
+      difficulty: 'medium',
+      definition:
+        'A super long scroll of toys a kid hopes to unwrap this year.',
+    },
+    {
+      term: 'fog machine',
+      difficulty: 'medium',
+      definition:
+        'A party box that pumps clouds of spooky mist across the floor.',
+    },
+    {
+      term: 'red carpet',
+      difficulty: 'medium',
+      definition:
+        'A long crimson rug where stars pose for photographers at a premiere.',
+    },
+    {
+      term: 'movie night',
+      difficulty: 'medium',
+      definition:
+        'A cozy evening with popcorn and blankets in front of a film at home.',
+    },
+    {
+      term: 'game night',
+      difficulty: 'medium',
+      definition: 'Friends around a table with board games, dice, and snacks.',
+    },
+    {
+      term: 'elf shoes',
+      difficulty: 'medium',
+      definition:
+        'Pointy felt slippers with curled-up toes and a jingle bell on the tip.',
+    },
+    {
+      term: 'hayride',
+      difficulty: 'medium',
+      definition: 'A slow fall trip on a bumpy wagon piled with straw bales.',
+    },
+    {
+      term: 'cake topper',
+      difficulty: 'medium',
+      definition:
+        'The tiny figures or sign stuck on top of a fancy celebration dessert.',
+    },
+    {
+      term: 'easter bonnet',
+      difficulty: 'medium',
+      definition:
+        'A wide spring hat trimmed with flowers and ribbons for a holiday parade.',
+    },
 
     // Hard
     {
@@ -466,6 +750,190 @@ export const HOLIDAYS_PACK: WordPackData = {
       difficulty: 'hard',
       definition:
         'The day after Thanksgiving, when crowds rush into stores for big holiday sales.',
+    },
+    {
+      term: 'bouquet toss',
+      difficulty: 'hard',
+      definition:
+        'The moment a bride flings her flowers backward into a crowd of hopeful guests.',
+    },
+    {
+      term: 'ring bearer',
+      difficulty: 'hard',
+      definition:
+        'The little kid who carries the wedding bands down the aisle on a pillow.',
+    },
+    {
+      term: 'just married',
+      difficulty: 'hard',
+      definition:
+        "The sign on the back of a newlyweds' car trailing tin cans down the street.",
+    },
+    {
+      term: 'hot dog costume',
+      difficulty: 'hard',
+      definition:
+        'A person stuffed into a giant foam bun with a squiggle of mustard down the front.',
+    },
+    {
+      term: 'cake smash',
+      difficulty: 'hard',
+      definition:
+        "A baby's first birthday photo of a tiny face buried in frosting.",
+    },
+    {
+      term: "kids' table",
+      difficulty: 'hard',
+      definition:
+        'The wobbly little side table where children sit at a big family dinner.',
+    },
+    {
+      term: 'balloon drop',
+      difficulty: 'hard',
+      definition:
+        'A net of balloons released from the ceiling at the stroke of midnight.',
+    },
+    {
+      term: 'crazy hair day',
+      difficulty: 'hard',
+      definition:
+        'A school day when everyone shows up with wild spikes, colors, and pigtails.',
+    },
+    {
+      term: 'picture day',
+      difficulty: 'hard',
+      definition:
+        'The school morning when everyone combs their hair and smiles for the camera.',
+    },
+    {
+      term: 'sweet sixteen',
+      difficulty: 'hard',
+      definition:
+        'A big birthday bash for a teen turning sixteen, with a sparkly cake.',
+    },
+    {
+      term: 'office party',
+      difficulty: 'hard',
+      definition:
+        'Coworkers in party hats celebrating around their desks with a sheet cake.',
+    },
+    {
+      term: 'staycation',
+      difficulty: 'hard',
+      definition:
+        'A vacation spent at home, lounging in sunglasses in a backyard kiddie pool.',
+    },
+    {
+      term: 'masquerade ball',
+      difficulty: 'hard',
+      definition:
+        'A fancy dance where every guest hides behind a glittery mask.',
+    },
+    {
+      term: 'lunar new year',
+      difficulty: 'hard',
+      definition:
+        'A spring festival of red lanterns, firecrackers, and dragon parades.',
+      aliases: ['chinese new year'],
+    },
+    {
+      term: 'diwali',
+      difficulty: 'hard',
+      definition:
+        'A festival of lights with rows of tiny clay oil lamps, sweets, and fireworks.',
+    },
+    {
+      term: 'christmas morning',
+      difficulty: 'hard',
+      definition:
+        'Kids in pajamas racing to the tree at sunrise to open their presents.',
+    },
+    {
+      term: 'time capsule',
+      difficulty: 'hard',
+      definition:
+        'A sealed box of keepsakes buried for people to dig up years from now.',
+    },
+    {
+      term: 'carolers',
+      difficulty: 'hard',
+      definition:
+        'A group in scarves singing holiday songs door to door from little songbooks.',
+    },
+    {
+      term: 'spelling bee',
+      difficulty: 'hard',
+      definition:
+        'A contest where students stand at a microphone and spell tricky words letter by letter.',
+    },
+    {
+      term: 'maypole',
+      difficulty: 'hard',
+      definition:
+        'A tall ribbon-wrapped post that dancers circle on the first of May.',
+    },
+    {
+      term: 'polar plunge',
+      difficulty: 'hard',
+      definition:
+        'A chilly charity dip where brave people run into icy winter water.',
+    },
+    {
+      term: 'half birthday',
+      difficulty: 'hard',
+      definition:
+        'A celebration six months after your real one, with half a cake.',
+    },
+    {
+      term: 'dragon dance',
+      difficulty: 'hard',
+      definition:
+        'A long costume creature carried on poles by a team of dancers in a parade.',
+    },
+    {
+      term: 'housewarming',
+      difficulty: 'hard',
+      definition:
+        'A party to show off a new home, where guests bring plants and gifts.',
+    },
+    {
+      term: 'naughty list',
+      difficulty: 'hard',
+      definition:
+        'The scroll of kids who were bad this year and might get coal.',
+    },
+    {
+      term: 'gag gift',
+      difficulty: 'hard',
+      definition:
+        'A joke present, like a giant fake mustache or a box of rubber bugs.',
+    },
+    {
+      term: 'día de muertos',
+      difficulty: 'hard',
+      definition:
+        'A festival honoring loved ones who passed, with marigolds, candles, and sugar skulls.',
+      aliases: ['day of the dead', 'día de los muertos'],
+    },
+    {
+      term: 'holi',
+      difficulty: 'hard',
+      definition:
+        'A spring festival where friends throw clouds of bright colored powder at each other.',
+      aliases: ['festival of colors', 'festival of colours'],
+    },
+    {
+      term: 'giant check',
+      difficulty: 'hard',
+      definition:
+        'An oversized cardboard cheque handed to a winner while cameras flash.',
+      aliases: ['big check', 'giant cheque'],
+    },
+    {
+      term: 'luau',
+      difficulty: 'hard',
+      definition:
+        'A beach party with flower leis, grass skirts, tiki torches, and hula dancing.',
     },
   ],
 }

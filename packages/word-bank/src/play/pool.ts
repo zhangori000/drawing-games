@@ -85,6 +85,73 @@ export const LEGACY_WORD_IDS: Readonly<Record<string, string>> = Object.freeze(
     ].map((slug) => [`space-science/${slug}`, `body-health/${slug}`]),
     ['space-science/elevator', 'places/elevator'],
     ['space-science/escalator', 'places/escalator'],
+    // Science split into subcategories; Space kept the `space-science` id.
+    ...(
+      [
+        [
+          'biology',
+          [
+            'germ',
+            'dna',
+            'microscope',
+            'food-chain',
+            'hibernation',
+            'camouflage',
+          ],
+        ],
+        [
+          'chemistry',
+          [
+            'test-tube',
+            'beaker',
+            'atom',
+            'molecule',
+            'periodic-table',
+            'lab-coat',
+            'safety-goggles',
+            'science-fair',
+          ],
+        ],
+        [
+          'physics',
+          [
+            'magnet',
+            'gear',
+            'pulley',
+            'gravity',
+            'static-electricity',
+            'prism',
+            'optical-illusion',
+            'circuit',
+            'battery',
+            'thermometer',
+          ],
+        ],
+        [
+          'technology',
+          [
+            'robot',
+            'computer-chip',
+            'typewriter',
+            'laser',
+            'metal-detector',
+            'solar-panel',
+            'wind-turbine',
+            'conveyor-belt',
+            'virtual-reality',
+            'time-machine',
+            'light-bulb',
+            'sundial',
+          ],
+        ],
+        ['earth-science', ['fossil']],
+        ['body-health', ['stethoscope', 'x-ray']],
+      ] as const
+    ).flatMap(([pack, slugs]) =>
+      slugs.map(
+        (slug) => [`space-science/${slug}`, `${pack}/${slug}`] as const,
+      ),
+    ),
   ] as const),
 )
 
