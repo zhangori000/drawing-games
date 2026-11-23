@@ -23,6 +23,7 @@ import {
 import { hasMatchActivity } from './records'
 import {
   effectiveCategoryHint,
+  effectiveHintUnlockSeconds,
   effectiveWordLengthMode,
   MAX_MEMBERS_PER_TEAM,
   MIN_MEMBERS_PER_TEAM,
@@ -291,7 +292,7 @@ function hintView(
   const voting = mode === 'hidden-vote'
   const unlocksAtMs =
     voting && round.drawingStartedAtMs !== null
-      ? round.drawingStartedAtMs + settings.hintUnlockSeconds * 1000
+      ? round.drawingStartedAtMs + effectiveHintUnlockSeconds(settings) * 1000
       : null
   const electorate = hintElectorate(state, teamRound, now)
   const isElector =

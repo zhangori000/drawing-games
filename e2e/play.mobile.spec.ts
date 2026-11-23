@@ -258,12 +258,16 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
       const code = await createRoom(host.page)
       await join(host.page, 'Ari')
       // The vote opens 20 s into the round, so it can be tapped both while
-      // still locked and once open.
+      // still locked and once open. It lives under Advanced settings.
       await host.page
-        .getByRole('button', { name: 'Less vote opens after' })
+        .getByTestId('advanced-settings')
+        .locator('summary')
+        .click()
+      await host.page
+        .getByRole('button', { name: 'Less letter vote opens after' })
         .click()
       await expect(
-        host.page.getByRole('group', { name: 'Vote opens after' }),
+        host.page.getByRole('group', { name: 'Letter vote opens after' }),
       ).toContainText('20s')
       await page.goto(`/play/${code}`)
       await join(page, 'Mina')

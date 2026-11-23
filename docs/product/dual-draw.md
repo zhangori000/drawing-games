@@ -48,7 +48,7 @@ The room server, not a browser, owns every transition and deadline.
 | Players                   |                                              4 minimum | 2–8 per team, 16 total                     |
 | Standard rounds           |                                                      6 | 4–16, even numbers                         |
 | Word-selection time       |                                             15 seconds | Fixed for the first version                |
-| Drawing time              |                                             90 seconds | 45, 60, 75, or 90 seconds                  |
+| Drawing time              |                                             90 seconds | 15, 30, 45, 60, 75, 90, or 120 seconds     |
 | Round results             |                                              8 seconds | Fixed for the first version                |
 | Word choices              |                                                      3 | 2–7                                        |
 | Word replacements         |                                           1 per drawer | 0–5; shared across replacement reasons     |
@@ -435,6 +435,11 @@ A successful reveal displays blanks only to that team and deducts 10 points if
 the team later solves the prompt. The other team's hint state and score are
 unaffected. The 30-second delay is a **playtest hypothesis**; team-local majority
 and the 10-point cost are current defaults.
+
+Short rounds still get a vote: it opens no later than 15 seconds before the
+end, or halfway through rounds of 30 seconds or less. With the default delay a
+15-second round opens it at 7 seconds and a 30-second round at 15 seconds;
+rounds of 45 seconds and longer are unchanged.
 
 ## Scoring
 

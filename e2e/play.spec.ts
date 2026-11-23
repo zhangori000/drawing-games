@@ -140,15 +140,27 @@ test('the host’s custom words stay hidden from everyone else', async ({
       'from round 2',
     )
     await chooseSetting(ari, 'Rounds', '2')
-    await chooseSetting(ari, 'Swaps per drawer', '0')
+    // Swaps and draft visibility live under the collapsed Advanced settings.
+    await openAdvancedSettings(ari)
+    await chooseSetting(ari, 'Word swaps per turn', '0')
     await expect(mina.getByTestId('repeat-warning')).toHaveCount(0)
     await expect(
       mina.getByText('Words drawn in this room never come back.'),
     ).toBeVisible()
+    // Players see how many advanced settings the host changed.
+    await expect(mina.getByTestId('advanced-settings')).toContainText(
+      '1 change',
+    )
 
-    // Showing opponents the cards switches off the guessers' own-word clues.
+    // Showing the other team the words on offer switches off the guessers'
+    // hints for their own word.
+    await openAdvancedSettings(mina)
     await expect(mina.getByTestId('clues-off')).toHaveCount(0)
-    await chooseSetting(ari, 'Opponents see the draft', 'Cards + swaps')
+    await chooseSetting(
+      ari,
+      'What the other team sees while you pick',
+      'Words and swaps',
+    )
     await expect(mina.getByTestId('clues-off')).toBeVisible()
   } finally {
     await ari.context().close()
@@ -384,6 +396,15 @@ async function joinRoom(page: Page, name: string, team?: TeamName) {
   if (team) await page.getByRole('radio', { name: team }).check({ force: true })
   await page.getByRole('button', { name: 'Join room' }).click()
   await expect(page.getByTestId('room-code')).toBeVisible({ timeout: 30_000 })
+}
+
+/** Opens the lobby's collapsed "Advanced settings" section. */
+async function openAdvancedSettings(page: Page) {
+  const section = page.getByTestId('advanced-settings')
+  if ((await section.getAttribute('open')) === null) {
+    await section.locator('summary').click()
+  }
+  await expect(section).toHaveAttribute('open', '')
 }
 
 async function chooseSetting(page: Page, group: string, choice: string) {

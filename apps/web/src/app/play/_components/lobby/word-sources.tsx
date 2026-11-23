@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { cx } from '@/components/ui/cx'
@@ -24,13 +24,18 @@ import { Toggle } from '../shared/controls'
 import { Card } from '../shared/layout'
 import { LibraryImport } from './library-import'
 
-/** Word packs, freshness, and the host's own words. */
+/**
+ * Word packs, freshness, and the host's own words; `difficulty` (the word
+ * difficulty setting) sits above the packs.
+ */
 export function WordSources({
   draft,
   editable,
+  difficulty,
 }: {
   readonly draft: SettingsDraft
   readonly editable: boolean
+  readonly difficulty?: ReactNode
 }) {
   const { packs, view } = useRoomSession()
   const settings = draft.settings
@@ -106,6 +111,8 @@ export function WordSources({
             : 'Turn on more packs, add custom words, or play fewer rounds.'}
         </p>
       ) : null}
+
+      {difficulty}
 
       <fieldset
         className={cx('grid gap-2', onlyCustom && 'opacity-60')}

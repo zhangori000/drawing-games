@@ -14,7 +14,7 @@ import {
   teamElectorate,
   twoThirdsNeeded,
 } from './selectors'
-import { effectiveWordLengthMode } from './settings'
+import { effectiveHintUnlockSeconds, effectiveWordLengthMode } from './settings'
 import type {
   RoomMember,
   RoomState,
@@ -43,7 +43,7 @@ export function hintUnlocksAtMs(state: RoomState): number | null {
   const startedAt = state.match?.round?.drawingStartedAtMs ?? null
   return startedAt === null
     ? null
-    : startedAt + state.settings.hintUnlockSeconds * 1000
+    : startedAt + effectiveHintUnlockSeconds(state.settings) * 1000
 }
 
 /**

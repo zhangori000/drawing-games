@@ -64,7 +64,7 @@ export const DIFFICULTY_MIX_CHOICES: readonly Choice<DifficultyMix>[] = [
   {
     value: 'balanced',
     label: 'Balanced',
-    description: 'Balanced: one easy, one medium, one hard every draft',
+    description: 'The drawer chooses from an easy, a medium and a hard word.',
   },
   {
     value: 'easy',
@@ -74,58 +74,59 @@ export const DIFFICULTY_MIX_CHOICES: readonly Choice<DifficultyMix>[] = [
   {
     value: 'mixed',
     label: 'Mixed',
-    description: 'Any difficulty, picked at random.',
+    description: 'Words of any difficulty, picked at random.',
   },
   {
     value: 'hard',
     label: 'Hard',
-    description: 'Mostly hard words for bigger bonuses.',
+    description: 'Mostly hard words, which score bigger bonuses.',
   },
 ]
 
 export const WORD_LENGTH_CHOICES: readonly Choice<WordLengthMode>[] = [
   {
     value: 'hidden-vote',
-    label: 'Team vote',
-    description: 'Hidden until the guessers vote to reveal it (costs points).',
+    label: 'After a team vote',
+    description:
+      'Guessers can vote to see a blank for each letter. It costs their team points.',
   },
   {
     value: 'shown',
-    label: 'Always shown',
-    description: 'Blanks from the first second, free.',
+    label: 'From the start',
+    description: 'Guessers see a blank for each letter right away, for free.',
   },
   {
     value: 'hidden',
-    label: 'Never shown',
-    description: 'Nobody gets the letter count.',
+    label: 'Never',
+    description: 'Guessers never see how many letters the word has.',
   },
 ]
 
 export const VISIBILITY_CHOICES: readonly Choice<OpponentDraftVisibility>[] = [
   {
     value: 'actions-only',
-    label: 'Swaps only',
-    description: 'Opponents only see that a card was swapped.',
+    label: 'Only swaps',
+    description: 'The other team only sees when a word is swapped, and why.',
   },
   {
     value: 'options-and-actions',
-    label: 'Cards + swaps',
+    label: 'Words and swaps',
     description:
-      'Each team sees the other drawer’s cards and swaps, never the pick. Guessers lose the category, bonus, and letter clues for their own word.',
+      'The other team also sees the words on offer, but never which one is picked. This turns off hints for guessers.',
   },
   {
     value: 'hidden',
-    label: 'Hidden',
-    description: 'Opponents see nothing during the draft.',
+    label: 'Nothing',
+    description: 'The other team sees nothing until drawing starts.',
   },
 ]
 
 /**
- * Why the Clues section is off while opponents see the cards (game-core's
- * `ownWordCluesAllowed` is the rule).
+ * Why the hints for guessers are off while the other team sees the words on
+ * offer (game-core's `ownWordCluesAllowed` is the rule).
  */
 export const CLUES_OFF_WITH_CARDS =
-  'Off while opponents see the draft cards: any one clue plus those cards would give the word away.'
+  'Hints are off because the other team can see the words on offer: one hint plus that list would give the word away.'
 
 export const CUSTOM_MODE_LABELS: Readonly<Record<CustomWordsMode, string>> = {
   mix: 'Mixed into the packs',
