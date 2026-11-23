@@ -151,7 +151,7 @@ export function shortPhaseLabel(view: RoomView): string {
 export function timerLabel(view: RoomView): string {
   switch (view.phase) {
     case 'word-draft':
-      return 'Word pick time'
+      return 'Time to pick a word'
     case 'drawing':
       return 'Drawing time'
     case 'round-results':

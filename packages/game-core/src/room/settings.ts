@@ -48,7 +48,8 @@ export interface RoomSettings {
 
 export const ROOM_SETTINGS_LIMITS = Object.freeze({
   rounds: Object.freeze({ min: 2, max: 16, step: 2 }),
-  drawingSeconds: Object.freeze([45, 60, 75, 90, 120] as const),
+  // 15 s and 30 s are quick rounds (and handy for testing round flow).
+  drawingSeconds: Object.freeze([15, 30, 45, 60, 75, 90, 120] as const),
   wordDraftSeconds: Object.freeze({ min: 10, max: 30 }),
   roundResultsSeconds: Object.freeze({ min: 4, max: 20 }),
   wordChoiceCount: Object.freeze({ min: 2, max: 5 }),
@@ -132,4 +133,22 @@ export function effectiveWordLengthMode(
 /** Whether guessers see their word's category right now. */
 export function effectiveCategoryHint(settings: RoomSettings): boolean {
   return settings.categoryHint && ownWordCluesAllowed(settings)
+}
+
+/** The length-reveal vote leaves at least this much of the round to use. */
+const HINT_VOTE_MIN_REMAINING_SECONDS = 15
+
+/**
+ * Seconds into drawing when the length-reveal vote opens. The host's
+ * `hintUnlockSeconds`, but never later than 15 s before the end, or halfway
+ * through rounds of 30 s or less, so a short round still gets a vote. With
+ * the default 30 s, rounds of 45 s and longer are unchanged; a 15 s round
+ * opens the vote at 7 s and a 30 s round at 15 s.
+ */
+export function effectiveHintUnlockSeconds(settings: RoomSettings): number {
+  const latest = Math.max(
+    settings.drawingSeconds - HINT_VOTE_MIN_REMAINING_SECONDS,
+    Math.floor(settings.drawingSeconds / 2),
+  )
+  return Math.max(0, Math.min(settings.hintUnlockSeconds, latest))
 }
