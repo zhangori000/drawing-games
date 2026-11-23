@@ -1,5 +1,6 @@
 import type { RoomContext } from './context'
 import { reject } from './context'
+import { handleDevSkipPhase } from './dev'
 import { handleDraftReplace, handleDraftSelect } from './draft'
 import { handleDrawingOps, handleHintVote } from './drawing'
 import { handleGuess } from './guess'
@@ -62,6 +63,8 @@ export function dispatchCommand(ctx: RoomContext, command: RoomCommand): void {
       return handleSurrenderVote(ctx, command)
     case 'round.continue':
       return handleRoundContinue(ctx, command)
+    case 'dev.skip-phase':
+      return handleDevSkipPhase(ctx, command)
     case 'match.rematch':
       return handleRematch(ctx, command)
     default:

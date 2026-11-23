@@ -190,6 +190,15 @@ export const roundContinueCommandSchema = z.strictObject({
   type: z.literal('round.continue'),
 })
 
+/**
+ * Development only: the host ends the current phase now, as its deadline
+ * would. The room server refuses it unless its dev tools are switched on
+ * (`DEV_TOOLS=true`, set by the local `pnpm dev` script only).
+ */
+export const devSkipPhaseCommandSchema = z.strictObject({
+  type: z.literal('dev.skip-phase'),
+})
+
 export const draftSelectCommandSchema = z.strictObject({
   type: z.literal('draft.select'),
   optionId: optionIdSchema,
@@ -279,6 +288,7 @@ export const clientCommandSchema = z.discriminatedUnion('type', [
   lobbyRemoveMemberCommandSchema,
   matchStartCommandSchema,
   roundContinueCommandSchema,
+  devSkipPhaseCommandSchema,
   draftSelectCommandSchema,
   draftSeenCommandSchema,
   draftReplaceCommandSchema,
@@ -318,6 +328,7 @@ export type LobbyRemoveMemberCommand = z.infer<
 >
 export type MatchStartCommand = z.infer<typeof matchStartCommandSchema>
 export type RoundContinueCommand = z.infer<typeof roundContinueCommandSchema>
+export type DevSkipPhaseCommand = z.infer<typeof devSkipPhaseCommandSchema>
 export type DraftSelectCommand = z.infer<typeof draftSelectCommandSchema>
 export type DraftSeenCommand = z.infer<typeof draftSeenCommandSchema>
 export type DraftReplacementReason = z.infer<

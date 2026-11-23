@@ -89,7 +89,11 @@ export function nextWakeAtMs(state: RoomState): number | null {
   return nextDueWork(state)?.atMs ?? null
 }
 
-function runDeadline(ctx: RoomContext): void {
+/**
+ * What the current phase's deadline does: pick words, end the round, move
+ * on from the results, or end the showdown. Also the dev skip-ahead.
+ */
+export function runPhaseDeadline(ctx: RoomContext): void {
   switch (ctx.state.phase) {
     case 'word-draft':
       autoPickAndStartDrawing(ctx)
@@ -135,7 +139,7 @@ export function runDueWork(
     floor = ctx.now
     switch (due.kind) {
       case 'deadline':
-        runDeadline(ctx)
+        runPhaseDeadline(ctx)
         break
       case 'abandon':
         abandonMatch(ctx)

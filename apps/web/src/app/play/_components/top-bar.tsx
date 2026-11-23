@@ -1,6 +1,6 @@
 'use client'
 
-import { TEAM_IDS, TEAM_NAMES } from '@drawing-games/game-core'
+import { TEAM_IDS, TEAM_NAMES, type RoomPhase } from '@drawing-games/game-core'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
@@ -74,6 +74,7 @@ export function TopBar() {
         <span className="hidden sm:inline">{phaseLabel(view)}</span>
       </p>
       <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <DevSkipButton slim={slim} />
         <Countdown
           deadlineAtMs={view.phaseDeadlineAtMs}
           serverNow={serverNow}
@@ -84,6 +85,47 @@ export function TopBar() {
       </div>
       <LeaveDialog open={confirmLeave} onClose={() => setConfirmLeave(false)} />
     </header>
+  )
+}
+
+/** Development builds only (`next dev`); the room server also checks. */
+const DEV_TOOLS = process.env.NODE_ENV === 'development'
+
+/** What the dev skip does in each phase that has a deadline. */
+const DEV_SKIP_LABELS: Readonly<Partial<Record<RoomPhase, string>>> = {
+  'word-draft': 'Dev: start drawing',
+  drawing: 'Dev: end round',
+  'round-results': 'Dev: next round',
+  showdown: 'Dev: end showdown',
+}
+
+/**
+ * Lets the host jump ahead while testing (`next dev` only): it ends the
+ * current phase as its clock would, so the next round, the results and the
+ * bots' turns come without waiting.
+ */
+function DevSkipButton({ slim }: { readonly slim: boolean }) {
+  const { view, me, actions, pending } = useRoomSession()
+  const label = DEV_SKIP_LABELS[view.phase]
+  if (!DEV_TOOLS || !me.isHost || label === undefined) return null
+  return (
+    <button
+      type="button"
+      data-testid="dev-skip"
+      aria-label={label}
+      title={label}
+      disabled={pending.has('dev-skip')}
+      onClick={() => void pending.run('dev-skip', () => actions.devSkipPhase())}
+      className={cx(
+        'inline-flex shrink-0 items-center gap-1 rounded-lg border border-dashed border-black/40 px-2 text-xs font-bold text-black/70 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 disabled:opacity-50',
+        slim ? 'min-h-9' : 'min-h-10',
+      )}
+    >
+      <span aria-hidden="true">⏭</span>
+      <span aria-hidden="true" className="hidden sm:inline">
+        {label.replace('Dev: ', '')}
+      </span>
+    </button>
   )
 }
 

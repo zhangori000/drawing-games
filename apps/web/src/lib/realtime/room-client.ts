@@ -80,6 +80,11 @@ export interface RoomActions {
   voteHint(approve: boolean): Promise<void>
   voteSurrender(approve: boolean): Promise<void>
   continueRound(): Promise<void>
+  /**
+   * Development only: the host ends the current phase now. The room server
+   * refuses it unless its dev tools are on (local `pnpm dev`).
+   */
+  devSkipPhase(): Promise<void>
   rematch(mode: 'same-settings' | 'change-settings'): Promise<void>
   /**
    * Links (or with null, unlinks) a quick account to this seat. The client
@@ -482,6 +487,7 @@ export class RoomClient {
         this.run({ type: 'hint.vote', hint: 'word-length', approve }),
       voteSurrender: (approve) => this.run({ type: 'surrender.vote', approve }),
       continueRound: () => this.run({ type: 'round.continue' }),
+      devSkipPhase: () => this.run({ type: 'dev.skip-phase' }),
       rematch: (mode) => this.run({ type: 'rematch.vote', mode }),
       linkAccount: (accountToken) => this.linkAccount(accountToken),
       sendDrawing: (canvasId, ops) =>

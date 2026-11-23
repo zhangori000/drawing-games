@@ -490,6 +490,12 @@ export type RoomCommand =
       readonly approve: boolean
     }
   | { readonly type: 'round.continue'; readonly actorId: string }
+  /**
+   * Development only: the host ends the current phase now, exactly as its
+   * deadline would. The room server forwards it only when its dev tools are
+   * on; the reducer itself treats it like any host command.
+   */
+  | { readonly type: 'dev.skip-phase'; readonly actorId: string }
   | {
       readonly type: 'match.rematch'
       readonly actorId: string

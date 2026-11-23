@@ -39,6 +39,8 @@ export function mapMemberCommand(command: MemberCommand, memberId: string): Mapp
 			return room({ type: 'match.start', actorId });
 		case 'round.continue':
 			return room({ type: 'round.continue', actorId });
+		case 'dev.skip-phase':
+			return room({ type: 'dev.skip-phase', actorId });
 		case 'draft.select':
 			return room({ type: 'draft.select', actorId, wordId: command.optionId });
 		case 'draft.seen':

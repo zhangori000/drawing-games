@@ -23,7 +23,7 @@ import {
 import { DurableObject } from 'cloudflare:workers';
 
 import { recordAccountMatch, recordAccountWords, verifyAccountToken, type VerifiedAccount } from '../accounts/client';
-import type { Env } from '../env';
+import { devToolsEnabled, type Env } from '../env';
 import { isWebSocketUpgrade, jsonResponse, methodNotAllowed, upgradeRequired } from '../http';
 import { applyCanvasEffects } from './canvas-effects';
 import { CanvasStore } from './canvas-store';
@@ -391,6 +391,10 @@ export class GameRoom extends DurableObject<Env> {
 	}
 
 	private async runMemberCommand(ws: WebSocket, memberId: string, envelope: CommandEnvelopeV1, command: MemberCommand): Promise<void> {
+		if (command.type === 'dev.skip-phase' && !devToolsEnabled(this.env)) {
+			this.reject(ws, envelope, 'NOT_ALLOWED', 'Dev tools are off on this server.');
+			return;
+		}
 		const mapped = mapMemberCommand(command, memberId);
 		const signature = await commandSignature(envelope);
 		let roomCommand: RoomCommand | null = null;

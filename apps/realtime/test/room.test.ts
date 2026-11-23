@@ -1,6 +1,7 @@
 import { env, evictDurableObject, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 
+import { devToolsEnabled } from '../src/env';
 import { createRoom, fetchWorker, joinRoom, randomCommandId, resumeRoom, RoomSocket, run } from './room/harness';
 
 describe('room routes', () => {
@@ -286,6 +287,20 @@ describe('room commands', () => {
 		} finally {
 			host.close();
 			guest.close();
+		}
+	});
+
+	it('refuses the dev skip unless the server turns dev tools on', async () => {
+		// wrangler.jsonc (what deploys) never sets DEV_TOOLS; only `pnpm dev` does.
+		expect(devToolsEnabled(env)).toBe(false);
+		expect(devToolsEnabled({ DEV_TOOLS: 'true' })).toBe(true);
+		const roomCode = await createRoom();
+		const host = await joinRoom(roomCode, 'Ana');
+		try {
+			const skip = host.send({ type: 'dev.skip-phase' });
+			expect(await host.error(skip)).toMatchObject({ code: 'NOT_ALLOWED', message: 'Dev tools are off on this server.', commandId: skip });
+		} finally {
+			host.close();
 		}
 	});
 });
