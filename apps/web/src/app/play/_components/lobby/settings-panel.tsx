@@ -26,6 +26,7 @@ import {
 import type { SettingsDraft } from '../../_lib/use-settings-draft'
 import { ChoiceGroup, Stepper, Toggle } from '../shared/controls'
 import { Card, Eyebrow } from '../shared/layout'
+import { SharedWordSettings } from './shared-word-settings'
 import { WordSources } from './word-sources'
 
 function numberChoices(
@@ -79,6 +80,8 @@ export function SettingsPanel({
             : 'Only the host can change these.'}
         </p>
       </div>
+
+      <SharedWordSettings draft={draft} editable={editable} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Match">

@@ -64,6 +64,7 @@ test('phone guesser: typing and submitting keeps the canvas anchored', async ({
     const card = host.getByTestId('draft-card').first()
     await expect(card).toBeVisible({ timeout: PHASE_TIMEOUT })
     await card.getByRole('button', { name: /^Pick / }).click()
+    await lockInIfShared(host)
 
     const input = page.getByLabel('Your guess')
     await expect(input).toBeEnabled({ timeout: PHASE_TIMEOUT })
@@ -332,10 +333,16 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
         await expect(card).toContainText(/\+\d+ pts|No bonus/)
       }
 
+      // One shared word (the default): the tap highlights the card for the
+      // other drawer to watch, and Lock in (also on screen) confirms it.
       await cards
         .first()
         .getByRole('button', { name: /^Pick / })
         .tap()
+      const lockIn = page.getByRole('button', { name: /^Lock in / })
+      await expect(lockIn).toBeEnabled()
+      await expectOnScreen(page, lockIn)
+      await lockIn.tap()
       const toolbar = page.getByRole('toolbar', { name: 'Drawing tools' })
       await expect(toolbar).toBeVisible({ timeout: PHASE_TIMEOUT })
       await expectAllToolsOnScreen(page, toolbar)
@@ -559,10 +566,21 @@ async function startWithMoonBots(host: Page, guest: Page) {
   await host.getByTestId('lobby-start').click()
 }
 
+/**
+ * Picks the first card. With one shared word a tap only highlights it (the
+ * other drawer watches) and "Lock in" confirms it.
+ */
 async function pickFirstCard(page: Page) {
   const card = page.getByTestId('draft-card').first()
   await expect(card).toBeVisible({ timeout: PHASE_TIMEOUT })
   await card.getByRole('button', { name: /^Pick / }).click()
+  await lockInIfShared(page)
+}
+
+/** Presses "Lock in" when the draft has one (a shared-word picker). */
+async function lockInIfShared(page: Page) {
+  const lockIn = page.getByRole('button', { name: /^Lock in / })
+  if ((await lockIn.count()) > 0) await lockIn.click()
 }
 
 async function boxOf(locator: Locator) {

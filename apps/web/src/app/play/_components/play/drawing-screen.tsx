@@ -82,6 +82,10 @@ export function DrawingScreen({ round }: { readonly round: RoundView }) {
           <span data-testid="auto-picked-note">
             Time ran out, so we picked this card for you.
           </span>
+        ) : round.wordPicker !== null && round.wordPicker !== mine.team ? (
+          <span data-testid="shared-word-note">
+            {TEAM_NAMES[round.wordPicker]} picked this word for both teams.
+          </span>
         ) : undefined
       }
     />

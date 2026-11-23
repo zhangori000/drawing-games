@@ -18,6 +18,17 @@ export type WordLengthMode = 'hidden-vote' | 'shown' | 'hidden'
 
 export type CustomWordsMode = 'mix' | 'only'
 
+/**
+ * Which team's drawer picks the one word both teams draw, when
+ * `sharedWord` is on:
+ * - `trailing`: the team behind on score;
+ * - `leading`: the team ahead on score;
+ * - `alternate`: the team that did not pick last time.
+ * A tie (and round 1) goes to the team that did not pick the previous
+ * shared word; Sun picks the first one.
+ */
+export type SharedWordPicker = 'trailing' | 'alternate' | 'leading'
+
 export interface RoomSettings {
   /** Normal rounds before the optional showdown. Even, 2–16. */
   readonly rounds: number
@@ -28,6 +39,14 @@ export interface RoomSettings {
   readonly wordChoiceCount: number
   /** Shared allowance for "seen it" and "don't know it" replacements. 0–5. */
   readonly replacementsPerDrawer: number
+  /**
+   * Both teams draw the same word each round: one drawer (see
+   * `sharedWordPicker`) gets the cards and picks, the other is handed the
+   * pick. Off: each drawer picks their own team's word. Rooms saved before
+   * this setting existed have no value and play with it off (`sharedWordOn`).
+   */
+  readonly sharedWord: boolean
+  readonly sharedWordPicker: SharedWordPicker
   readonly opponentDraftVisibility: OpponentDraftVisibility
   readonly wordLengthMode: WordLengthMode
   /** Seconds after drawing starts before a length-reveal vote may open. */
@@ -94,6 +113,9 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = Object.freeze({
   roundResultsSeconds: 8,
   wordChoiceCount: 3,
   replacementsPerDrawer: 1,
+  // One word for both teams, picked by the team that is behind (ADR 0009).
+  sharedWord: true,
+  sharedWordPicker: 'trailing',
   // Opponents see swaps, not cards: with the cards, a seat on the other team
   // plus the guessers' own clues would point at the exact word.
   opponentDraftVisibility: 'actions-only',
@@ -111,15 +133,33 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = Object.freeze({
 
 export const TEAM_NAMES = Object.freeze({ A: 'Sun', B: 'Moon' } as const)
 
+/** Whether both teams draw one shared word (absent in older saved rooms). */
+export function sharedWordOn(settings: RoomSettings): boolean {
+  return settings.sharedWord === true
+}
+
+/**
+ * Whether opponents may see a drawer's draft cards. Never with a shared
+ * word: the other team's word is the same one, so the cards plus their own
+ * clues would name it.
+ */
+export function opponentCardsVisible(settings: RoomSettings): boolean {
+  return (
+    settings.opponentDraftVisibility === 'options-and-actions' &&
+    !sharedWordOn(settings)
+  )
+}
+
 /**
  * Whether guessers get clues about their own word that tell draft cards
  * apart: its difficulty (bonus), category, and letter blanks. They are off
- * while opponents see the draft cards (`options-and-actions`), because
- * anyone on the other team could then match a clue to one of the cards they
- * saw and hand over the exact answer. Drawers always see their own word.
+ * while opponents see the draft cards (`options-and-actions` with each team
+ * picking its own word), because anyone on the other team could then match
+ * a clue to one of the cards they saw and hand over the exact answer.
+ * Drawers always see their own word.
  */
 export function ownWordCluesAllowed(settings: RoomSettings): boolean {
-  return settings.opponentDraftVisibility !== 'options-and-actions'
+  return !opponentCardsVisible(settings)
 }
 
 /** The word-length mode in effect (`hidden` while cards are shown). */

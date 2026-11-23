@@ -45,6 +45,8 @@ export function mapMemberCommand(command: MemberCommand, memberId: string): Mapp
 			return room({ type: 'draft.replace', actorId, wordId: command.optionId, reason: 'seen-before' });
 		case 'draft.replace':
 			return room({ type: 'draft.replace', actorId, wordId: command.optionId, reason: command.reason });
+		case 'draft.highlight':
+			return room({ type: 'draft.highlight', actorId, wordId: command.optionId });
 		case 'guess.submit':
 			return room({ type: 'guess.submit', actorId, text: command.text });
 		case 'hint.vote':

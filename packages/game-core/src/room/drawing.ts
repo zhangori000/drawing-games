@@ -38,7 +38,12 @@ export function startDrawing(ctx: RoomContext): void {
   const round = requireRound(ctx.state)
   const settings = ctx.state.settings
   const drawingDeadlineAtMs = ctx.now + settings.drawingSeconds * 1000
-  const chosen = TEAM_IDS.map((team) => requireChosen(round.teams[team]))
+  const chosenByTeam = TEAM_IDS.map((team) => requireChosen(round.teams[team]))
+  // A shared word is one drawn word for the room's memory, not two.
+  const chosen = chosenByTeam.filter(
+    (card, index) =>
+      chosenByTeam.findIndex((other) => other.wordId === card.wordId) === index,
+  )
 
   updateMatch(ctx, (match) => ({
     ...match,

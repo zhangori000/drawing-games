@@ -4,7 +4,8 @@ import type { TeamId } from '../types'
 import { planBotDraftPick } from './bots'
 import type { RoomContext } from './context'
 import { emit, patchState, requireMatch, updateMatch } from './context'
-import { nextRotationDrawer, teamRoster } from './members'
+import { nextRotationDrawer } from './members'
+import { chooseWordPicker, wordAudience } from './shared-word'
 import type {
   DraftOption,
   RoomMember,
@@ -27,13 +28,18 @@ function roundCanvasId(
   return `m${matchNumber}-r${roundNumber}-${team}`
 }
 
-/** Draws one team's draft cards and records them as offered. */
+/**
+ * Draws one drawer's draft cards and records them as offered. `shared`: the
+ * hand picks the word for both teams, so it steers away from words anyone
+ * in the room has met, not only the drawer's teammates.
+ */
 function draftCards(
   ctx: RoomContext,
   pool: readonly PlayableWord[],
   drawer: RoomMember,
   opponentCards: readonly DraftOption[],
   maxFreshCards: number | undefined,
+  shared: boolean,
 ): DraftOption[] {
   const settings = ctx.state.settings
   const random = () => ctx.rng.next()
@@ -47,9 +53,7 @@ function draftCards(
       pool,
       slots,
       drawer,
-      teammates: teamRoster(ctx.state, drawer.team).filter(
-        (member) => member.id !== drawer.id,
-      ),
+      teammates: wordAudience(ctx.state, drawer, shared),
       ownCards: [],
       opponentCards,
       replacedWordIds: [],
@@ -89,16 +93,22 @@ function teamRound(
 
 /**
  * Opens the next normal round: picks both drawers from the rotation, deals
- * team A's cards then team B's (excluding A's), resets both canvases, and
- * starts the word-draft deadline. When the room has too few never-drawn
- * words for two full hands, A takes only its share (`freshShareFor`), so B
- * is never left with drawn words while fresh ones went to A.
+ * the cards, resets both canvases, and starts the word-draft deadline.
+ *
+ * Each team picking its own word: deals team A's cards then team B's
+ * (excluding A's). When the room has too few never-drawn words for two full
+ * hands, A takes only its share (`freshShareFor`), so B is never left with
+ * drawn words while fresh ones went to A.
+ *
+ * Shared word: only the picker team's drawer (`chooseWordPicker`) gets
+ * cards; the other team gets the pick when it is locked (see `lockWord`).
  */
 export function startRound(ctx: RoomContext): void {
   const match = requireMatch(ctx.state)
   const number = match.completedRounds + 1
   const settings = ctx.state.settings
   const pool = roomPool(settings)
+  const wordPicker = chooseWordPicker(settings, match.scores, match.history)
 
   // Each team's rotation continues after whoever drew its last round
   // (after any mid-turn takeover), so nobody draws twice in a row.
@@ -115,14 +125,22 @@ export function startRound(ctx: RoomContext): void {
     previous?.teams.B.drawerId ?? null,
     ctx.now,
   )
-  const shareA = freshShareFor(
-    pool,
-    ctx.state.wordMemory.usedWordIds,
-    settings.wordChoiceCount,
-    number,
-  )
-  const optionsA = draftCards(ctx, pool, drawerA, [], shareA)
-  const optionsB = draftCards(ctx, pool, drawerB, optionsA, undefined)
+  let optionsA: DraftOption[] = []
+  let optionsB: DraftOption[] = []
+  if (wordPicker === undefined) {
+    const shareA = freshShareFor(
+      pool,
+      ctx.state.wordMemory.usedWordIds,
+      settings.wordChoiceCount,
+      number,
+    )
+    optionsA = draftCards(ctx, pool, drawerA, [], shareA, false)
+    optionsB = draftCards(ctx, pool, drawerB, optionsA, undefined, false)
+  } else if (wordPicker === 'A') {
+    optionsA = draftCards(ctx, pool, drawerA, [], undefined, true)
+  } else {
+    optionsB = draftCards(ctx, pool, drawerB, [], undefined, true)
+  }
 
   const draftDeadlineAtMs = ctx.now + settings.wordDraftSeconds * 1000
   const round: RoundState = {
@@ -146,6 +164,7 @@ export function startRound(ctx: RoomContext): void {
         roundCanvasId(match.number, number, 'B'),
       ),
     },
+    ...(wordPicker === undefined ? {} : { wordPicker }),
     scoresBeforeRound: match.scores,
     streakBeforeRound: match.winStreak,
     winner: null,
@@ -165,6 +184,7 @@ export function startRound(ctx: RoomContext): void {
       team,
     })
   }
-  planBotDraftPick(ctx, drawerA.id)
-  planBotDraftPick(ctx, drawerB.id)
+  // A bot drawer picks only when it has cards of its own.
+  if (wordPicker !== 'B') planBotDraftPick(ctx, drawerA.id)
+  if (wordPicker !== 'A') planBotDraftPick(ctx, drawerB.id)
 }

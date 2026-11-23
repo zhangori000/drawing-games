@@ -143,6 +143,8 @@ export const roomSettingsPatchSchema = z.strictObject({
   roundResultsSeconds: z.number().int().min(1).max(120).optional(),
   wordChoiceCount: z.number().int().min(1).max(10).optional(),
   replacementsPerDrawer: z.number().int().min(0).max(10).optional(),
+  sharedWord: z.boolean().optional(),
+  sharedWordPicker: z.enum(['trailing', 'alternate', 'leading']).optional(),
   opponentDraftVisibility: z
     .enum(['options-and-actions', 'actions-only', 'hidden'])
     .optional(),
@@ -198,6 +200,15 @@ export const draftSelectCommandSchema = z.strictObject({
 export const draftSeenCommandSchema = z.strictObject({
   type: z.literal('draft.seen'),
   optionId: optionIdSchema,
+})
+
+/**
+ * Shared-word picker: the card being considered before locking it in (null
+ * clears it). The other team's drawer watches it live.
+ */
+export const draftHighlightCommandSchema = z.strictObject({
+  type: z.literal('draft.highlight'),
+  optionId: optionIdSchema.nullable(),
 })
 
 export const draftReplacementReasonSchema = z.enum([
@@ -282,6 +293,7 @@ export const clientCommandSchema = z.discriminatedUnion('type', [
   draftSelectCommandSchema,
   draftSeenCommandSchema,
   draftReplaceCommandSchema,
+  draftHighlightCommandSchema,
   guessCommandSchema,
   hintCommandSchema,
   drawingBatchCommandSchema,
@@ -324,6 +336,7 @@ export type DraftReplacementReason = z.infer<
   typeof draftReplacementReasonSchema
 >
 export type DraftReplaceCommand = z.infer<typeof draftReplaceCommandSchema>
+export type DraftHighlightCommand = z.infer<typeof draftHighlightCommandSchema>
 export type GuessCommand = z.infer<typeof guessCommandSchema>
 export type HintCommand = z.infer<typeof hintCommandSchema>
 export type DrawingBatchCommand = z.infer<typeof drawingBatchCommandSchema>

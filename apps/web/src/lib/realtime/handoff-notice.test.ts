@@ -24,6 +24,7 @@ function roundView(
     round?: number
     members?: unknown[]
     matchNumber?: number
+    wordPicker?: 'A' | 'B' | null
   } = {},
 ) {
   return makeView({
@@ -33,6 +34,7 @@ function roundView(
     members: options.members ?? [member('max'), member('ben')],
     round: {
       number: options.round ?? 1,
+      wordPicker: options.wordPicker ?? null,
       mine: {
         team: 'A',
         drawerId: drawer.id,
@@ -53,6 +55,27 @@ test('the drawer leaving mid-draft hands the pick over with a notice', () => {
       roundView('word-draft', benDraws, { members: [member('ben')] }),
     ),
   ).toBe('Max left the room. You’re picking your team’s word now.')
+})
+
+test('with one shared word, the notice says whose pick the new drawer makes or waits for', () => {
+  expect(
+    drawerHandoffNotice(
+      roundView('word-draft', max, { wordPicker: 'A' }),
+      roundView('word-draft', benDraws, {
+        members: [member('ben')],
+        wordPicker: 'A',
+      }),
+    ),
+  ).toBe('Max left the room. You’re picking the word for both teams now.')
+  expect(
+    drawerHandoffNotice(
+      roundView('word-draft', max, { wordPicker: 'B' }),
+      roundView('word-draft', benDraws, {
+        members: [member('ben')],
+        wordPicker: 'B',
+      }),
+    ),
+  ).toBe('Max left the room. You’ll draw the word Moon picks for both teams.')
 })
 
 test('a drawer who lost connection mid-drawing is named as such', () => {

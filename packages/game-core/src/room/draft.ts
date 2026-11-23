@@ -3,7 +3,9 @@ import { otherTeam, TEAM_IDS, WORD_REPLACEMENT_REASONS } from '../types'
 import type { RoomContext } from './context'
 import { reject, requireRound, updateMember, updateTeamRound } from './context'
 import { startDrawing } from './drawing'
-import { findActiveMember, rememberWords, teamRoster } from './members'
+import { findActiveMember, rememberWords } from './members'
+import { TEAM_NAMES } from './settings'
+import { picksOwnWord, wordAudience } from './shared-word'
 import type {
   DraftOption,
   RoomCommand,
@@ -21,6 +23,11 @@ import {
 
 type Command<T extends RoomCommand['type']> = Extract<RoomCommand, { type: T }>
 
+/**
+ * Locks a team's word; drawing starts once both teams have one. In a
+ * shared-word round the picker's card is also the other team's word: it
+ * becomes that team's only card, chosen by `shared`.
+ */
 function lockWord(
   ctx: RoomContext,
   team: TeamId,
@@ -32,6 +39,19 @@ function lockWord(
     chosenWordId: wordId,
     chosenBy,
   }))
+  const locked = requireRound(ctx.state)
+  if (locked.wordPicker === team) {
+    const card = locked.teams[team].options.find(
+      (option) => option.wordId === wordId,
+    )
+    if (card === undefined) throw new Error(`Picked card ${wordId} is missing`)
+    updateTeamRound(ctx, otherTeam(team), (teamRound) => ({
+      ...teamRound,
+      options: [card],
+      chosenWordId: wordId,
+      chosenBy: 'shared',
+    }))
+  }
   const round = requireRound(ctx.state)
   if (TEAM_IDS.every((id) => round.teams[id].chosenWordId !== null)) {
     startDrawing(ctx)
@@ -54,6 +74,14 @@ function requireOpenDraft(
   if (drawer === undefined || teamRound?.drawerId !== drawer.id) {
     reject('NOT_ALLOWED', 'Only the drawer picks the word.')
   }
+  const round = requireRound(ctx.state)
+  if (!picksOwnWord(round, drawer.team)) {
+    const picker = TEAM_NAMES[otherTeam(drawer.team)]
+    reject(
+      'NOT_ALLOWED',
+      `${picker}'s drawer picks the word for both teams this round.`,
+    )
+  }
   if (teamRound.chosenWordId !== null) {
     reject('NOT_ALLOWED', 'Your word is already locked in.')
   }
@@ -69,6 +97,34 @@ export function handleDraftSelect(
     reject('BAD_COMMAND', 'That word is not one of your cards.')
   }
   lockWord(ctx, drawer.team, command.wordId, 'drawer')
+}
+
+/**
+ * The shared-word picker's drawer marks the card they are considering (or
+ * clears it with null), so the other team's drawer can watch the choice
+ * before it is locked in. Only in a shared-word round: with each team
+ * picking its own word nobody else could see it.
+ */
+export function handleDraftHighlight(
+  ctx: RoomContext,
+  command: Command<'draft.highlight'>,
+): void {
+  const { drawer, teamRound } = requireOpenDraft(ctx, command.actorId)
+  if (requireRound(ctx.state).wordPicker !== drawer.team) {
+    reject('NOT_ALLOWED', 'Cards are only highlighted for a shared word.')
+  }
+  const wordId = command.wordId
+  if (
+    wordId !== null &&
+    !teamRound.options.some((option) => option.wordId === wordId)
+  ) {
+    reject('BAD_COMMAND', 'That word is not one of your cards.')
+  }
+  if ((teamRound.highlightedWordId ?? null) === wordId) return
+  updateTeamRound(ctx, drawer.team, (current) => ({
+    ...current,
+    highlightedWordId: wordId,
+  }))
 }
 
 /**
@@ -110,8 +166,10 @@ export function handleDraftReplace(
       pool: roomPool(ctx.state.settings),
       slots: [replaced.difficulty],
       drawer,
-      teammates: teamRoster(ctx.state, drawer.team).filter(
-        (member) => member.id !== drawer.id,
+      teammates: wordAudience(
+        ctx.state,
+        drawer,
+        round.wordPicker !== undefined,
       ),
       ownCards: teamRound.options,
       opponentCards: opponent.options,
@@ -134,6 +192,10 @@ export function handleDraftReplace(
     options: current.options.map((option, optionIndex) =>
       optionIndex === index ? toDraftOption(replacement) : option,
     ),
+    // A swapped-out card is no longer the one being considered.
+    ...(current.highlightedWordId === replaced.wordId
+      ? { highlightedWordId: null }
+      : {}),
     replacements: [
       ...current.replacements,
       {
@@ -174,21 +236,36 @@ function automaticPick(
   return ctx.rng.pick(fresh.length > 0 ? fresh : teamRound.options)
 }
 
-/** Draft deadline: every unchosen team gets a random remaining card. */
+/**
+ * Draft deadline: every unchosen team with cards of its own gets a card (in
+ * a shared-word round, only the picker; its card then goes to the other
+ * team too). A shared-word picker who highlighted a card gets that one,
+ * the card the other drawer watched them settle on; otherwise a random one.
+ */
 export function autoPickAndStartDrawing(ctx: RoomContext): void {
   for (const team of TEAM_IDS) {
-    const teamRound = requireRound(ctx.state).teams[team]
-    if (teamRound.chosenWordId !== null) continue
-    lockWord(ctx, team, automaticPick(ctx, teamRound).wordId, 'auto')
+    const round = requireRound(ctx.state)
+    const teamRound = round.teams[team]
+    if (teamRound.chosenWordId !== null || !picksOwnWord(round, team)) continue
+    const highlighted = teamRound.options.find(
+      (option) => option.wordId === teamRound.highlightedWordId,
+    )
+    const card = highlighted ?? automaticPick(ctx, teamRound)
+    lockWord(ctx, team, card.wordId, 'auto')
   }
 }
 
-/** A practice bot drawer picks one of its cards at random. */
+/**
+ * A practice bot drawer picks one of its cards at random. A bot waiting for
+ * the other team's shared pick has no cards and does nothing.
+ */
 export function botPickWord(ctx: RoomContext, botId: string): void {
   if (ctx.state.phase !== 'word-draft') return
   const bot = findActiveMember(ctx.state, botId)
   if (bot === undefined) return
-  const teamRound = requireRound(ctx.state).teams[bot.team]
+  const round = requireRound(ctx.state)
+  const teamRound = round.teams[bot.team]
   if (teamRound.drawerId !== bot.id || teamRound.chosenWordId !== null) return
+  if (!picksOwnWord(round, bot.team)) return
   lockWord(ctx, bot.team, automaticPick(ctx, teamRound).wordId, 'drawer')
 }

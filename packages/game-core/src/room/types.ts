@@ -119,7 +119,17 @@ export interface TeamRoundState {
   readonly options: readonly DraftOption[]
   readonly replacements: readonly DraftReplacement[]
   readonly chosenWordId: string | null
-  readonly chosenBy: 'drawer' | 'auto' | null
+  /**
+   * `shared`: the other team's drawer picked this round's shared word (see
+   * `RoundState.wordPicker`); `options` then holds just that card.
+   */
+  readonly chosenBy: 'drawer' | 'auto' | 'shared' | null
+  /**
+   * Shared-word picker only: the card the drawer is looking at before
+   * locking it in, shown live to the other team's drawer. Cleared by a swap
+   * of that card or a drawer handoff; the draft deadline picks it.
+   */
+  readonly highlightedWordId?: string | null
   /** Stable id for this round's canvas, e.g. `m1-r3-A`. */
   readonly canvasId: string
   /** Completed strokes accepted from the drawer (stroke.end operations). */
@@ -167,6 +177,13 @@ export interface RoundState {
   readonly drawingDeadlineAtMs: number | null
   readonly endedAtMs: number | null
   readonly teams: Readonly<Record<TeamId, TeamRoundState>>
+  /**
+   * Shared-word rounds: the team whose drawer gets the draft cards and picks
+   * the one word both teams draw. The other team has no cards until the
+   * pick, then that card with `chosenBy: 'shared'`. Absent when each team
+   * picks its own word.
+   */
+  readonly wordPicker?: TeamId
   readonly scoresBeforeRound: TeamScores
   readonly streakBeforeRound: WinStreak | null
   /** Set when the round ends: the team with more round points, or null. */
@@ -462,6 +479,12 @@ export type RoomCommand =
       readonly actorId: string
       readonly wordId: string
       readonly reason: WordReplacementReason
+    }
+  | {
+      /** Shared-word picker: the card being considered (null clears it). */
+      readonly type: 'draft.highlight'
+      readonly actorId: string
+      readonly wordId: string | null
     }
   | {
       readonly type: 'drawing.ops'
@@ -775,6 +798,11 @@ export interface MyTeamRoundView {
   readonly amDrawer: boolean
   /** Drawer only, during word-draft. */
   readonly options: readonly DraftOptionView[] | null
+  /**
+   * Shared-word picker's drawer only, during word-draft: the card they have
+   * highlighted (the other team's drawer watches it), or null.
+   */
+  readonly highlightedWordId: string | null
   /** Drawer only. */
   readonly replacementsLeft: number | null
   readonly chosen: boolean
@@ -842,13 +870,20 @@ export interface OpponentRoundView {
   readonly drawerId: string
   readonly drawerName: string
   /**
-   * During word-draft only, only if visibility is options-and-actions, and
-   * only for members who were in the room when the cards were dealt.
+   * During word-draft only: if visibility is options-and-actions (each team
+   * picking its own word), for members who were in the room when the cards
+   * were dealt; in a shared-word round, only for the waiting team's drawer,
+   * who watches the picker choose (`highlighted`). Never for that team's
+   * guessers, whose word it is.
    */
   readonly options:
     | readonly {
         readonly term: string
         readonly difficulty: WordDifficulty
+        /** A host custom word without a difficulty tag (scores as medium). */
+        readonly unrated: boolean
+        /** The shared-word picker is looking at this card right now. */
+        readonly highlighted: boolean
       }[]
     | null
   /** During word-draft only, unless visibility is hidden. */
@@ -865,6 +900,11 @@ export interface RoundView {
   readonly draftDeadlineAtMs: number
   readonly drawingStartedAtMs: number | null
   readonly drawingDeadlineAtMs: number | null
+  /**
+   * Shared-word round: the team whose drawer picks the one word both teams
+   * draw (the other drawer waits for it). Null when each team picks its own.
+   */
+  readonly wordPicker: TeamId | null
   /** The viewer's team; null for non-members. */
   readonly mine: MyTeamRoundView | null
   /** The other team relative to the viewer (Team B for non-members). */

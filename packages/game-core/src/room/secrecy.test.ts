@@ -555,6 +555,8 @@ describe('projection secrecy (property)', () => {
           driver.teamRound('B').options.map((entry) => ({
             term: entry.term,
             difficulty: entry.difficulty,
+            unrated: entry.unrated === true,
+            highlighted: false,
           })),
         )
       }

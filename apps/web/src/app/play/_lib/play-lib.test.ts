@@ -8,6 +8,7 @@ import {
 import { roomSettingsPatchSchema } from '@drawing-games/protocol'
 import { expect, test } from 'vitest'
 
+import { makeView } from '../../../lib/testing/fake-socket'
 import { installMemoryStorage } from '../../../lib/testing/memory-storage'
 import { describePattern, patternWords, revealState } from './clue'
 import {
@@ -23,6 +24,7 @@ import {
   finalResultLine,
   formatSeconds,
   leaveRoomDescription,
+  phaseAnnouncement,
   phaseLabel,
 } from './format'
 import { playLayoutMode } from './layout-mode'
@@ -456,4 +458,30 @@ test('play layout: given the keyboard-closed height, a soft keyboard never switc
   // ...so the layout is decided on the height with the keyboard closed.
   expect(playLayoutMode(1138, 712, true)).toBe('wide')
   expect(playLayoutMode(884, 1104, true)).toBe('stacked')
+})
+
+test('the draft announcement names who picks a shared word', () => {
+  const draft = (
+    role: 'drawer' | 'guesser',
+    team: 'A' | 'B',
+    wordPicker: 'A' | 'B' | null,
+  ) =>
+    phaseAnnouncement(
+      makeView({
+        phase: 'word-draft',
+        match: { roundNumber: 2 },
+        me: { memberId: 'me', team, role },
+        round: { number: 2, wordPicker, mine: { team } },
+      }),
+    )
+  expect(draft('drawer', 'A', 'A')).toBe(
+    'Round 2. Pick the word for both teams.',
+  )
+  expect(draft('guesser', 'A', 'A')).toBe(
+    'Round 2. Your drawer is picking the word for both teams.',
+  )
+  expect(draft('drawer', 'B', 'A')).toBe(
+    'Round 2. Sun is picking the word for both teams.',
+  )
+  expect(draft('drawer', 'A', null)).toBe("Round 2. Pick your team's word.")
 })

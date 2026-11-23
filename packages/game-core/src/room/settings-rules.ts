@@ -10,6 +10,7 @@ import type {
   CustomWordsMode,
   DifficultyMix,
   RoomSettings,
+  SharedWordPicker,
   WordLengthMode,
 } from './settings'
 import { ROOM_SETTINGS_LIMITS } from './settings'
@@ -33,6 +34,11 @@ const DIFFICULTY_MIXES: readonly DifficultyMix[] = [
   'hard',
 ]
 const CUSTOM_MODES: readonly CustomWordsMode[] = ['mix', 'only']
+const SHARED_WORD_PICKERS: readonly SharedWordPicker[] = [
+  'trailing',
+  'alternate',
+  'leading',
+]
 
 function rangeInt(
   value: unknown,
@@ -183,6 +189,22 @@ export function applySettingsPatch(
         patch.replacementsPerDrawer,
         limits.replacementsPerDrawer,
         `Word swaps must be ${limits.replacementsPerDrawer.min}–${limits.replacementsPerDrawer.max}.`,
+      ),
+    }
+  }
+  if (patch.sharedWord !== undefined) {
+    next = {
+      ...next,
+      sharedWord: bool(patch.sharedWord, 'Same word must be on or off.'),
+    }
+  }
+  if (patch.sharedWordPicker !== undefined) {
+    next = {
+      ...next,
+      sharedWordPicker: oneOf(
+        patch.sharedWordPicker,
+        SHARED_WORD_PICKERS,
+        'Unknown word picker.',
       ),
     }
   }

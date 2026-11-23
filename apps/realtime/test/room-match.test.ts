@@ -62,7 +62,11 @@ function requireRound(view: RoomView): NonNullable<RoomView['round']> {
 	return view.round;
 }
 
-/** Ana + Ben on Sun (A), Cy + a bot on Moon (B); both human drawers pick their first card. */
+/**
+ * Ana + Ben on Sun (A), Cy + a bot on Moon (B); both human drawers pick their
+ * first card. Each team picks its own word here (the canvases, not the word
+ * draft, are under test), so the two words differ.
+ */
 async function startDrawingRoom(): Promise<{
 	readonly roomCode: string;
 	readonly ana: RoomSocket;
@@ -76,6 +80,7 @@ async function startDrawingRoom(): Promise<{
 	const ben = await joinRoom(roomCode, 'Ben', { team: 'A' });
 	const cy = await joinRoom(roomCode, 'Cy', { team: 'B' });
 	await run(ana, { type: 'lobby.bot.add', team: 'B' });
+	await run(ana, { type: 'lobby.settings', patch: { sharedWord: false } });
 	await run(ben, { type: 'lobby.ready', ready: true });
 	await run(cy, { type: 'lobby.ready', ready: true });
 	await run(ana, { type: 'match.start' });
@@ -280,6 +285,53 @@ describe('live drawing', () => {
 			await ben.domain('canvas.snapshot', (payload) => payload.canvasId === opponentCanvas);
 			await cy.barrier();
 			expect(cy.hasDomain('guess.feedback')).toBe(false);
+		} finally {
+			closeAll(ana, ben, cy);
+		}
+	});
+});
+
+describe('one word for both teams (the default)', () => {
+	it("deals cards to the picker's drawer only and hands the pick to the other drawer", async () => {
+		const roomCode = await createRoom();
+		const ana = await joinRoom(roomCode, 'Ana', { team: 'A' });
+		const ben = await joinRoom(roomCode, 'Ben', { team: 'A' });
+		const cy = await joinRoom(roomCode, 'Cy', { team: 'B' });
+		try {
+			await run(ana, { type: 'lobby.bot.add', team: 'B' });
+			await run(ben, { type: 'lobby.ready', ready: true });
+			await run(cy, { type: 'lobby.ready', ready: true });
+			await run(ana, { type: 'match.start' });
+
+			// Round 1 is 0–0, so Sun picks first.
+			const anaDraft = requireRound(await ana.view((view) => view.phase === 'word-draft', 'draft'));
+			const cyDraft = requireRound(await cy.view((view) => view.phase === 'word-draft', 'draft'));
+			expect(anaDraft.wordPicker).toBe('A');
+			expect(anaDraft.mine?.options).toHaveLength(3);
+			expect(cyDraft.mine).toMatchObject({ amDrawer: true, options: [] });
+			// Cy (Moon's drawer) watches Ana's cards; Ben (Sun's guesser) does not.
+			expect(cyDraft.opponent?.options?.map((option) => option.highlighted)).toEqual([false, false, false]);
+
+			const card = anaDraft.mine?.options?.[1];
+			if (card === undefined) throw new Error('Ana has no cards');
+			await expect(run(cy, { type: 'draft.select', optionId: card.wordId })).rejects.toThrow(
+				"Sun's drawer picks the word for both teams this round.",
+			);
+
+			// Ana considers a card: Cy sees it highlighted, live.
+			await run(ana, { type: 'draft.highlight', optionId: card.wordId });
+			const watching = requireRound(await cy.view((view) => view.round?.opponent?.options?.[1]?.highlighted === true, 'highlight'));
+			expect(watching.opponent?.options?.map((option) => option.term)).toEqual(anaDraft.mine?.options?.map((option) => option.term));
+			const benDraft = requireRound(await ben.view((view) => view.phase === 'word-draft', 'draft'));
+			expect(benDraft.opponent?.options).toBeNull();
+			expect(benDraft.mine?.options).toBeNull();
+
+			await run(ana, { type: 'draft.select', optionId: card.wordId });
+
+			const cyView = requireRound(await cy.view((view) => view.phase === 'drawing', 'drawing'));
+			const benView = requireRound(await ben.view((view) => view.phase === 'drawing', 'drawing'));
+			expect(cyView.mine?.word?.term).toBe(card.term);
+			expect(benView.mine?.word).toBeNull();
 		} finally {
 			closeAll(ana, ben, cy);
 		}

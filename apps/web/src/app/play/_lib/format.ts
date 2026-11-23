@@ -169,10 +169,22 @@ export function phaseAnnouncement(view: RoomView): string {
   switch (view.phase) {
     case 'lobby':
       return 'Back in the lobby.'
-    case 'word-draft':
+    case 'word-draft': {
+      // With one shared word, one team's drawer picks for both teams.
+      const picker = view.round?.wordPicker ?? null
+      const team = view.round?.mine?.team ?? null
+      if (picker !== null && team !== null) {
+        if (picker !== team) {
+          return `Round ${round}. ${TEAM_NAMES[picker]} is picking the word for both teams.`
+        }
+        return view.me?.role === 'drawer'
+          ? `Round ${round}. Pick the word for both teams.`
+          : `Round ${round}. Your drawer is picking the word for both teams.`
+      }
       return view.me?.role === 'drawer'
         ? `Round ${round}. Pick your team's word.`
         : `Round ${round}. Your drawer is picking a word.`
+    }
     case 'drawing':
       return view.me?.role === 'drawer'
         ? `Round ${round}. Start drawing!`
