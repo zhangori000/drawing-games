@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { DIFFICULTY_BONUSES } from './scoring'
+import { DIFFICULTY_MULTIPLIERS } from './scoring'
 import { DEFAULT_GAME_SETTINGS, type GameSettings } from './settings'
 import {
   applySimulationCommand,
@@ -261,7 +261,7 @@ describe('headless drawing, scoring, and round completion', () => {
       (option) => option.id === drawing.round?.drafts.A.chosenOptionId,
     )?.difficulty
     expect(atDeadline.round?.solutions.A?.points).toBe(
-      difficulty === 'easy' ? 125 : difficulty === 'medium' ? 325 : 525,
+      difficulty === 'easy' ? 125 : difficulty === 'medium' ? 156 : 188,
     )
 
     expect(() =>
@@ -322,10 +322,10 @@ describe('headless drawing, scoring, and round completion', () => {
     })
     const aDifficulty = chosenDifficulty(state, 'A')
     const bDifficulty = chosenDifficulty(state, 'B')
-    const aSpeedPoints = scoreAfterA - DIFFICULTY_BONUSES[aDifficulty]
+    const aSpeedPoints = scoreAfterA / DIFFICULTY_MULTIPLIERS[aDifficulty]
     const bSpeedPoints =
-      (state.round?.solutions.B?.points as number) -
-      DIFFICULTY_BONUSES[bDifficulty]
+      (state.round?.solutions.B?.points as number) /
+      DIFFICULTY_MULTIPLIERS[bDifficulty]
 
     expect(state.scores.A).toBe(scoreAfterA)
     expect(state.scores.B).toBeGreaterThan(0)

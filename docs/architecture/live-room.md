@@ -235,7 +235,7 @@ At round start, for team A then team B:
    cards).
 2. **Slots**: `difficultySlots(settings.difficultyMix, wordChoiceCount, rng)`.
    `balanced` means three cards are always one easy, one medium, one hard,
-   each labelled with its bonus (+0/+200/+400) so the choice is meaningful.
+   each labelled with its score multiplier (×1/×1.25/×1.5) so the choice is meaningful.
 3. **Exclusions, filled in stages** (`selectDraftWords`). Never offered:
    the drawer's own live cards and words replaced earlier this round. The
    slots are filled from the strictest stage that still has words, and a
@@ -343,7 +343,8 @@ increments per team draft. `canvas.reset` is emitted for both team canvases
   feed keeps the last 60 guesses; near-miss verdicts in it are private too
   (see projection secrecy).
 - A correct guess locks that team's points:
-  `round(1000·2^(−3·elapsed/drawingSeconds)) + {0,200,400} − hintCost?`, never
+  `speed = round(1000·2^(−3·elapsed/drawingSeconds))`, then
+  `speed + round(speed·({1,1.25,1.5} − 1)) − hintCost?`, never
   below 0. The other team keeps playing against the same deadline. Both
   solved ends the round early.
 - Length hint (`hidden-vote`): from `hintUnlockSeconds` after drawing starts,
@@ -802,9 +803,9 @@ Non-members get previews during play and full access in results/stats.
   get a 44 px box); compact keys are 40 px tall and one tenth of the row
   wide.
 - The word draft on phones (narrower than 640 px or shorter than 560 px)
-  shows each card as a compact row (difficulty, term, bonus; tap to pick)
-  with the meaning and swap buttons behind a `?` expander, so every card and
-  bonus is visible without scrolling.
+  shows each card as a compact row (difficulty, term, multiplier; tap to
+  pick) with a visible Swap button and a `?` that opens the meaning, so
+  every card and multiplier is visible without scrolling.
 - Desktop: type anywhere to start a guess; `↑` recalls the last guess;
   drawer shortcuts B/E, 1–9 colors, `[`/`]` size, Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z.
 

@@ -97,7 +97,7 @@ export function ClueBanner({
           </span>
         ) : null}
         {difficulty ? (
-          <DifficultyChip difficulty={difficulty} showBonus size="xs" />
+          <DifficultyChip difficulty={difficulty} showMultiplier size="xs" />
         ) : null}
         <RevealButton reveal={reveal} hint={hint} compact />
         <BannerTimer />
@@ -149,7 +149,7 @@ export function ClueBanner({
           </span>
         ) : null}
         {difficulty ? (
-          <DifficultyChip difficulty={difficulty} showBonus />
+          <DifficultyChip difficulty={difficulty} showMultiplier />
         ) : null}
         {drawerNotice ? (
           <span

@@ -148,9 +148,7 @@ test('one shared word: Team 1’s drawer picks it, and Team 2’s drawer draws i
     const considering = theo.getByTestId('shared-word-considering')
     await expect(considering).toHaveText('Ari hasn’t chosen yet')
     // The cards show once, in the watch view (not again as "opponent cards").
-    await expect(
-      theo.getByText('You won’t see which one they pick.', { exact: false }),
-    ).toHaveCount(0)
+    await expect(theo.getByTestId('opponent-draft')).toHaveCount(0)
 
     // Ari taps a card: Theo sees it highlighted, live, before the lock-in.
     await ari
@@ -291,15 +289,12 @@ test('tagged custom words draft like rated cards, and a missed pick is explained
   const cards = page.getByTestId('draft-card')
   await expect(cards).toHaveCount(3, { timeout: PHASE_TIMEOUT })
   await expect(cards.filter({ hasText: 'Easy' })).toHaveCount(1)
-  await expect(cards.filter({ hasText: '+400 pts' })).toHaveCount(1)
-  await expect(cards.filter({ hasText: '+200 pts' })).toContainText('Custom')
+  await expect(cards.filter({ hasText: '×1.5' })).toHaveCount(1)
+  await expect(cards.filter({ hasText: '×1.25' })).toContainText('Custom')
   await expect(cards.filter({ hasText: 'Medium' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'What’s this?' })).toHaveCount(
     0,
   )
-  await expect(
-    page.getByText('These are the host’s own words', { exact: false }),
-  ).toBeVisible()
 
   // Let the draft clock run out: the room picks, and says so.
   await expect(

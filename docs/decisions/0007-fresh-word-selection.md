@@ -8,7 +8,7 @@
 Word choice is the most common complaint about team drawing games: the same
 prompts come back within a session, all draft cards feel equally easy or
 obscure, words are undrawable or unknown, and packs are coarse. Dual Draw
-already scores by difficulty (+0/+200/+400), so a draft should present a real
+already scores by difficulty (×1/×1.25/×1.5), so a draft should present a real
 trade-off, and a replacement ("seen it" / "don't know it") should be a last
 resort rather than the only help.
 

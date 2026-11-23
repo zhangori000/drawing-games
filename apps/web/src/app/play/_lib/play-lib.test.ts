@@ -338,19 +338,20 @@ test('roles: the drawer is never also listed as a guesser', () => {
 
 test('format: stakes, seconds, and the points sentence', () => {
   expect(difficultyStake('easy')).toBe('Easy')
-  expect(difficultyStake('hard')).toBe('Hard · +400')
+  expect(difficultyStake('hard')).toBe('Hard · ×1.5')
   expect(formatSeconds(12.34)).toBe('12.3s')
   expect(formatSeconds(75)).toBe('1:15')
   const breakdown = {
     secondsRemaining: 84.317,
     roundSeconds: 90,
     speedScore: 877,
-    difficultyBonus: 400,
+    difficultyBonus: 439,
     hintCost: 100,
-    total: 1177,
+    total: 1216,
   }
   const parts = breakdownParts(breakdown, 'hard')
-  expect(parts.map((part) => part.points)).toEqual([877, 400, -100])
+  expect(parts.map((part) => part.points)).toEqual([877, 439, -100])
+  expect(parts[1]?.label).toBe('Hard ×1.5')
   // The time shows hundredths: every fraction of a second moves the score.
   expect(parts[0]?.label).toBe('Speed (84.32s left)')
   expect(
@@ -360,7 +361,7 @@ test('format: stakes, seconds, and the points sentence', () => {
     ),
   ).toBe('877 speed points for 84.32s left')
   expect(breakdownSentence(breakdown, 'hard')).toBe(
-    '877 speed + 400 hard − 100 letter hint = 1177',
+    '877 speed + 439 hard ×1.5 − 100 letter hint = 1216',
   )
 })
 

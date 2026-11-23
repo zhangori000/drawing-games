@@ -57,7 +57,7 @@ export function ShowdownScreen({
         unrated={mine.word.unrated}
         // Showdown cards score a flat +pointsPerCard (stated in the note),
         // never the round's difficulty bonus.
-        showBonus={false}
+        showMultiplier={false}
         note={`Card ${mine.cardIndex + 1} of ${mine.cardCount} · ${rules}`}
       />
     ) : (

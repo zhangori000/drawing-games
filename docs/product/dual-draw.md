@@ -191,7 +191,7 @@ not create an unlimited reroll path. At the deadline, the server randomly
 selects one of that drawer's remaining candidates. The two drafts do not block
 each other. A drawer whose card was picked this way is told so, never left
 guessing why the screen changed: a one-time toast on the switch to drawing
-("Time's up! We picked paper shredder (Hard +400) for you.") and a short line
+("Time's up! We picked paper shredder (Hard ×1.5) for you.") and a short line
 in their word banner for the rest of the round ("Time ran out, so we picked
 this card for you."). Only the drawer learns this; guessers and the other
 team see nothing about it.
@@ -321,10 +321,10 @@ A host can tag a custom word with the difficulty it should score as by adding
 `|easy`, `|medium` or `|hard` after it (`paper shredder|hard`, spaces and
 capitals around the tag are fine). Tagged words are dealt like curated ones,
 so a tagged list gives balanced easy/medium/hard drafts with the usual
-bonuses. An untagged word has no rating: it scores like a medium word (+200),
+bonuses. An untagged word has no rating: it scores like a medium word (×1.25),
 and the drawer's card, word banner and the round results label it "Custom ·
-+200" instead of inventing a difficulty. Guessers' stake chip still reads
-"Medium +200", because "Custom" would tell them it is one of the host's words
+×1.25" instead of inventing a difficulty. Guessers' stake chip still reads
+"Medium ×1.25", because "Custom" would tell them it is one of the host's words
 even with the category hint off. An entry whose tag is not one of the three
 is skipped, so a typo never becomes part of an answer. The lobby names
 skipped entries (a bad tag, or too short or long) and counts removed
@@ -333,8 +333,7 @@ box loses focus, so a mistyped entry is still there to fix. Only a change
 from elsewhere (another tab, an edit the room refused) replaces it with the
 saved list; an import from the Word Library keeps the skipped entries below
 the new list. Custom words have no definition, so their cards offer no "What's
-this?" and "Don't know it" swaps straight away; the draft's help line says
-these are the host's own words.
+this?", only Swap.
 
 The host's custom words are answers, so only the current host ever receives
 the list (it passes to the next host if the host leaves). Everyone else sees
@@ -489,10 +488,14 @@ Phone choices that follow from this (portrait and landscape):
   Advanced); each closed row says what is set. The shared-word options
   live under Advanced.
 - **The whole draft fits.** On phones the three cards are compact rows with
-  the difficulty and bonus side by side, so they compare at a glance during
-  the 15-second pick; tapping a row picks it and its `?` shows the meaning
-  and the "seen it" / "don't know it" swaps. The top bar's countdown is the
-  only timer.
+  the difficulty and score multiplier side by side, so they compare at a
+  glance during the 15-second pick. Tapping a row picks it. Every row has a
+  visible **Swap** button (counted as "seen it"), so nobody has to discover
+  that a word can be skipped; its `?` shows the meaning, with a "Still don't
+  know it? Swap" button under it (counted as "don't know it"). The top bar's
+  countdown is the only timer. The draft screen keeps its words few: a
+  guesser sees who draws and who guesses and nothing else until the word is
+  locked in.
 - **Big enough to tap.** Controls are at least 40 px in their smaller
   dimension (most are 44 px), inline links included (the join screen's "Log
   in" / "sign up" links, the account page's "Log in" / "Create an account"
@@ -540,7 +543,8 @@ receipt time of its first correct guess:
 secondsRemaining = clamp((deadlineAt - receivedAt) / 1000, 0, roundSeconds)
 elapsed          = 1 - secondsRemaining / roundSeconds
 speedPoints      = round(1000 * 2 ^ (-3 * elapsed))
-difficultyBonus  = easy: 0, medium: 200, hard: 400
+multiplier       = easy: 1, medium: 1.25, hard: 1.5
+difficultyBonus  = round(speedPoints * (multiplier - 1))
 hintCost         = revealedWordLength ? 100 : 0
 roundPoints      = speedPoints + difficultyBonus - hintCost
 ```
@@ -554,7 +558,13 @@ curve has no step, so there is no large “first place” jump. The results
 screen shows the time left to the hundredth of a second beside the speed
 points.
 
-An unhinted correct answer is bounded from 125 to 1400 points; an easy hinted
+Difficulty multiplies the speed points instead of adding a flat amount, so
+speed always matters most: a hard word solved at the buzzer scores 188, less
+than an easy word solved a third of the way in (500), and the same fraction
+of a second is worth more on a harder word. With one shared word both teams
+play for the same multiplier, so the pick cannot favour one side.
+
+An unhinted correct answer is bounded from 125 to 1500 points; an easy hinted
 answer can be as low as 25. The active drawer receives a successful-drawing
 credit and difficulty credit in personal stats; team score remains the
 competitive source of truth.

@@ -1,11 +1,13 @@
-import {
-  DIFFICULTY_BONUSES,
-  type WordDifficulty,
-} from '@drawing-games/game-core'
+import type { WordDifficulty } from '@drawing-games/game-core'
 
 import { cx } from '@/components/ui/cx'
 
-import { DIFFICULTY_LABELS, UNRATED_LABEL } from '../../_lib/format'
+import {
+  DIFFICULTY_LABELS,
+  UNRATED_LABEL,
+  difficultyMultiplierLabel,
+  multipliesScore,
+} from '../../_lib/format'
 
 const STYLES: Readonly<Record<WordDifficulty, string>> = {
   easy: 'bg-[#d8f3e7] text-[#0d5c41]',
@@ -26,7 +28,7 @@ const PIPS: Readonly<Record<WordDifficulty, number>> = {
 export interface DifficultyChipProps {
   readonly difficulty: WordDifficulty
   /** Append the solve bonus, e.g. "Hard · +400 pts". */
-  readonly showBonus?: boolean
+  readonly showMultiplier?: boolean
   /**
    * `xs` is the one-line banner chip used while a keyboard is up: pips plus
    * the bonus ("+400"), or the label when there is no bonus.
@@ -42,12 +44,15 @@ export interface DifficultyChipProps {
 
 export function DifficultyChip({
   difficulty,
-  showBonus = false,
+  showMultiplier = false,
   size = 'sm',
   unrated = false,
   className,
 }: DifficultyChipProps) {
-  const bonus = DIFFICULTY_BONUSES[difficulty]
+  const multiplier =
+    showMultiplier && multipliesScore(difficulty)
+      ? difficultyMultiplierLabel(difficulty)
+      : null
   const label = unrated ? UNRATED_LABEL : DIFFICULTY_LABELS[difficulty]
   const style = unrated ? UNRATED_STYLE : STYLES[difficulty]
   if (size === 'xs') {
@@ -62,11 +67,11 @@ export function DifficultyChip({
         {unrated ? null : <Pips difficulty={difficulty} />}
         <span className="sr-only">
           {label}
-          {showBonus && bonus > 0 ? `, +${bonus} points` : ''}
+          {multiplier ? `, points ${multiplier}` : ''}
         </span>
         <span aria-hidden="true">
-          {showBonus && bonus > 0 ? (
-            <span className="font-mono tabular-nums">+{bonus}</span>
+          {multiplier ? (
+            <span className="font-mono tabular-nums">{multiplier}</span>
           ) : (
             label
           )}
@@ -85,8 +90,8 @@ export function DifficultyChip({
     >
       {unrated ? null : <Pips difficulty={difficulty} />}
       {label}
-      {showBonus && bonus > 0 ? (
-        <span className="font-mono tabular-nums">+{bonus} pts</span>
+      {multiplier ? (
+        <span className="font-mono tabular-nums">{multiplier}</span>
       ) : null}
     </span>
   )

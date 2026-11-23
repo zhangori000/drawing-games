@@ -247,7 +247,7 @@ describe('one word for both teams', () => {
     )
   })
 
-  it('scores each team on its own clock with the same difficulty bonus', () => {
+  it('scores each team on its own clock with the same difficulty multiplier', () => {
     const driver = sharedRoom({
       customWords: customWordList(40).map((word) => `${word}|hard`),
     })
@@ -258,9 +258,12 @@ describe('one word for both teams', () => {
     const [a, b] = (['A', 'B'] as const).map(
       (team) => driver.teamRound(team).solution!.breakdown,
     )
-    expect(a!.difficultyBonus).toBe(400)
-    expect(b!.difficultyBonus).toBe(400)
     expect(a!.speedScore).toBeGreaterThan(b!.speedScore)
+    for (const breakdown of [a!, b!]) {
+      expect(breakdown.difficultyBonus).toBe(
+        Math.round(breakdown.speedScore * 0.5),
+      )
+    }
   })
 
   it('gives the pick to the team behind, and a tie to the team that did not pick last', () => {

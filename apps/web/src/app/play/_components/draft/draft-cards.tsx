@@ -2,7 +2,7 @@
 
 import type { DraftOptionView } from '@drawing-games/game-core'
 import type { DraftReplacementReason } from '@drawing-games/protocol'
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 import { isEditableElement, isModalOpen } from '@/components/layout/editable'
 import { cx } from '@/components/ui/cx'
@@ -160,8 +160,8 @@ export function DraftCards({
         aria-live="polite"
       >
         {replacementsLeft > 0
-          ? `${plural(replacementsLeft, 'swap')} left. A new card keeps the same difficulty.`
-          : 'No swaps left — pick the one you like best.'}
+          ? `${plural(replacementsLeft, 'swap')} left`
+          : 'No swaps left'}
       </p>
     </div>
   )
@@ -180,16 +180,15 @@ function OptionCard({
   readonly disabled: boolean
   readonly replacementsLeft: number
   readonly onPick: () => void
-  /** Shared word only: this card is highlighted (undefined otherwise). */
   readonly selected?: boolean | undefined
 }) {
-  const [showDefinition, setShowDefinition] = useState(false)
-  const { replacing, canReplace, replace } = useSwap(
+  const [meaningShown, setMeaningShown] = useState(false)
+  const { swapping, canSwap, swap } = useSwap(
     option,
     disabled,
     replacementsLeft,
   )
-  const definition = option.definition
+  const meaning = option.definition
 
   return (
     <li
@@ -200,12 +199,12 @@ function OptionCard({
         selected === true
           ? 'bg-[#fbf3cf] ring-4 ring-[#5c4cf2]/40'
           : 'bg-[#fffdf7]',
-        replacing && 'opacity-60',
+        swapping && 'opacity-60',
       )}
     >
       <button
         type="button"
-        disabled={disabled || replacing}
+        disabled={disabled || swapping}
         onClick={onPick}
         aria-label={pickLabel(option)}
         aria-pressed={selected}
@@ -219,7 +218,6 @@ function OptionCard({
               size="md"
             />
             {option.drawnBefore ? (
-              // Only dealt once the room has run out of never-drawn words.
               <span
                 data-testid="drawn-before"
                 className="rounded-full border border-black/10 bg-[#ffd9cf] px-2 py-0.5 text-xs font-bold"
@@ -240,65 +238,35 @@ function OptionCard({
         </span>
         <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-2 text-sm">
           <span className="font-semibold text-black/55">{option.packName}</span>
-          <span
-            className={cx(
-              'rounded-full px-2 py-0.5 font-mono text-xs font-bold',
-              option.bonus > 0
-                ? 'bg-[#181713] text-[#fbf3cf]'
-                : 'bg-black/5 text-black/55',
-            )}
-          >
-            {bonusLabel(option)}
-          </span>
+          <ScoreMultiplierPill option={option} />
         </span>
       </button>
-      <div className="border-t-2 border-dashed border-black/15 px-3 py-2">
-        {definition !== null ? (
-          <>
+      <div className="grid gap-2 border-t border-black/10 px-3 py-2">
+        <div className="grid grid-cols-2 gap-2">
+          {meaning !== null ? (
             <button
               type="button"
-              aria-expanded={showDefinition}
-              onClick={() => setShowDefinition((value) => !value)}
-              className="min-h-11 w-full rounded-xl px-2 text-left text-sm font-bold text-[#5c4cf2] hover:bg-black/5"
+              aria-expanded={meaningShown}
+              onClick={() => setMeaningShown((shown) => !shown)}
+              className="min-h-11 rounded-xl px-2 text-sm font-bold text-[#5c4cf2] hover:bg-black/5"
             >
-              {showDefinition ? 'Hide meaning' : 'What’s this?'}
+              {meaningShown ? 'Hide meaning' : 'What’s this?'}
             </button>
-            {showDefinition ? (
-              <p className="px-2 pb-2 text-sm leading-6 text-black/70">
-                {definition}
-              </p>
-            ) : null}
-          </>
-        ) : null}
-        <div className="grid grid-cols-2 gap-2 pt-1">
+          ) : null}
           <SwapButton
-            disabled={!canReplace}
-            onClick={() => replace('seen-before')}
-          >
-            Seen it
-          </SwapButton>
-          <SwapButton
-            disabled={!canReplace}
-            onClick={() => {
-              // Definition first: "don't know it" is the last resort. A
-              // host's own word has none, so it swaps straight away.
-              if (definition !== null && !showDefinition) {
-                setShowDefinition(true)
-                return
-              }
-              replace('unknown-definition')
-            }}
-          >
-            {definition !== null && showDefinition
-              ? 'Still don’t know'
-              : 'Don’t know it'}
-          </SwapButton>
+            term={option.term}
+            disabled={!canSwap}
+            onClick={() => swap('seen-before')}
+            className={meaning === null ? 'col-span-2' : undefined}
+          />
         </div>
-        <p className="px-1 pt-1 text-[11px] font-semibold text-black/45">
-          {replacementsLeft > 0
-            ? `${plural(replacementsLeft, 'swap')} left`
-            : 'No swaps left'}
-        </p>
+        {meaning !== null && meaningShown ? (
+          <Meaning
+            meaning={meaning}
+            canSwap={canSwap}
+            onSwap={() => swap('unknown-definition')}
+          />
+        ) : null}
       </div>
     </li>
   )
@@ -308,35 +276,39 @@ function pickLabel(option: DraftOptionView): string {
   return `Pick ${option.term}, ${difficultyStake(option.difficulty, option.unrated)}, from ${option.packName}${option.drawnBefore ? ', already drawn in this room' : ''}`
 }
 
-function bonusLabel(option: DraftOptionView): string {
-  return option.bonus > 0 ? `+${option.bonus} pts` : 'No bonus'
+function ScoreMultiplierPill({ option }: { readonly option: DraftOptionView }) {
+  return (
+    <span
+      className={cx(
+        'shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-bold',
+        option.scoreMultiplier > 1
+          ? 'bg-[#181713] text-[#fbf3cf]'
+          : 'bg-black/5 text-black/55',
+      )}
+    >
+      ×{option.scoreMultiplier}
+    </span>
+  )
 }
 
-/** Swapping a card for a reason; one swap at a time per card. */
 function useSwap(
   option: DraftOptionView,
   disabled: boolean,
   replacementsLeft: number,
 ) {
   const { actions, pending } = useRoomSession()
-  const replaceKey = `replace-${option.wordId}`
-  const replacing = pending.has(replaceKey)
-  const canReplace = replacementsLeft > 0 && !disabled && !replacing
-  const replace = (reason: DraftReplacementReason) => {
-    if (!canReplace) return
-    void pending.run(replaceKey, () =>
+  const pendingKey = `replace-${option.wordId}`
+  const swapping = pending.has(pendingKey)
+  const canSwap = replacementsLeft > 0 && !disabled && !swapping
+  const swap = (reason: DraftReplacementReason) => {
+    if (!canSwap) return
+    void pending.run(pendingKey, () =>
       actions.replaceWord(option.wordId, reason),
     )
   }
-  return { replacing, canReplace, replace }
+  return { swapping, canSwap, swap }
 }
 
-/**
- * A card as one compact row for phones. The row itself picks; the `?`
- * expander shows the meaning (so "don't know it" swaps right away) and the
- * two swap buttons. On landscape phones (`sm` and up while compact) the
- * three rows sit side by side, so the bonus moves under the term.
- */
 function OptionRow({
   option,
   disabled,
@@ -348,16 +320,16 @@ function OptionRow({
   readonly disabled: boolean
   readonly replacementsLeft: number
   readonly onPick: () => void
-  /** Shared word only: this card is highlighted (undefined otherwise). */
   readonly selected?: boolean | undefined
 }) {
-  const [expanded, setExpanded] = useState(false)
-  const { replacing, canReplace, replace } = useSwap(
+  const [meaningShown, setMeaningShown] = useState(false)
+  const { swapping, canSwap, swap } = useSwap(
     option,
     disabled,
     replacementsLeft,
   )
-  const detailsId = `draft-details-${option.wordId}`
+  const meaning = option.definition
+  const meaningId = `draft-meaning-${option.wordId}`
 
   return (
     <li
@@ -369,20 +341,20 @@ function OptionRow({
         selected === true
           ? 'bg-[#fbf3cf] ring-4 ring-[#5c4cf2]/40'
           : 'bg-[#fffdf7]',
-        replacing && 'opacity-60',
+        swapping && 'opacity-60',
       )}
     >
       <div className="flex items-stretch">
         <button
           type="button"
-          disabled={disabled || replacing}
+          disabled={disabled || swapping}
           onClick={onPick}
           aria-label={pickLabel(option)}
           aria-pressed={selected}
           className="flex min-h-16 min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2 text-left transition hover:bg-[#fbf3cf] focus-visible:bg-[#fbf3cf] focus-visible:outline-none disabled:cursor-wait sm:flex-col sm:items-start sm:gap-1"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-1 sm:w-full sm:flex-none">
-            <span className="flex min-w-0 items-center gap-1.5">
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5">
               <DifficultyChip
                 difficulty={option.difficulty}
                 unrated={option.unrated}
@@ -395,100 +367,108 @@ function OptionRow({
                   Drawn before
                 </span>
               ) : (
-                <span className="min-w-0 [overflow-wrap:anywhere] text-[11px] font-semibold text-black/50">
+                <span className="min-w-0 text-[11px] font-semibold text-black/50 [overflow-wrap:anywhere]">
                   {option.packName}
                 </span>
               )}
             </span>
-            <span className="break-words text-xl font-bold leading-tight tracking-[-0.03em] ">
+            <span className="break-words text-xl font-bold leading-tight tracking-[-0.03em]">
               {option.term}
             </span>
           </span>
-          <span
-            className={cx(
-              'shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-bold',
-              option.bonus > 0
-                ? 'bg-[#181713] text-[#fbf3cf]'
-                : 'bg-black/5 text-black/55',
-            )}
-          >
-            {bonusLabel(option)}
-          </span>
+          <ScoreMultiplierPill option={option} />
         </button>
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-controls={detailsId}
-          aria-label={
-            option.definition !== null
-              ? `What’s this? Meaning and swaps for ${option.term}`
-              : `Swaps for ${option.term}`
-          }
-          onClick={() => setExpanded((value) => !value)}
-          className={cx(
-            'grid w-12 shrink-0 place-items-center border-l-2 border-dashed border-black/15 text-base font-bold text-[#5c4cf2] transition hover:bg-black/5',
-            expanded && 'bg-[#efe9de]',
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className="grid size-7 place-items-center rounded-full border-2 border-current"
-          >
-            {/* No meaning to show for a host's own word: swaps only. */}
-            {expanded ? '×' : option.definition !== null ? '?' : '⇄'}
-          </span>
-        </button>
-      </div>
-      {expanded ? (
-        <div
-          id={detailsId}
-          className="border-t-2 border-dashed border-black/15 px-3 py-2"
-        >
-          {option.definition !== null ? (
-            <p className="pb-2 text-sm leading-5 text-black/70">
-              <strong className="font-bold text-[#181713]">
-                {option.term}:
-              </strong>{' '}
-              {option.definition}
-            </p>
+        <div className="flex shrink-0 flex-col divide-y divide-black/10 border-l border-black/10">
+          {meaning !== null ? (
+            <button
+              type="button"
+              aria-expanded={meaningShown}
+              aria-controls={meaningId}
+              aria-label={`What’s this? Meaning of ${option.term}`}
+              onClick={() => setMeaningShown((shown) => !shown)}
+              className={cx(
+                'grid min-h-10 min-w-14 flex-1 place-items-center text-base font-bold text-[#5c4cf2] transition hover:bg-black/5',
+                meaningShown && 'bg-[#efe9de]',
+              )}
+            >
+              <span aria-hidden="true">{meaningShown ? '×' : '?'}</span>
+            </button>
           ) : null}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-1">
-            <SwapButton
-              disabled={!canReplace}
-              onClick={() => replace('seen-before')}
-            >
-              Seen it
-            </SwapButton>
-            <SwapButton
-              disabled={!canReplace}
-              onClick={() => replace('unknown-definition')}
-            >
-              Don’t know it
-            </SwapButton>
-          </div>
+          <button
+            type="button"
+            disabled={!canSwap}
+            aria-label={swapLabel(option.term)}
+            onClick={() => swap('seen-before')}
+            className="min-h-10 min-w-14 flex-1 px-2 text-xs font-bold transition hover:bg-black/5 disabled:text-black/30"
+          >
+            Swap
+          </button>
+        </div>
+      </div>
+      {meaning !== null && meaningShown ? (
+        <div id={meaningId} className="border-t border-black/10 px-3 py-2">
+          <Meaning
+            meaning={meaning}
+            canSwap={canSwap}
+            onSwap={() => swap('unknown-definition')}
+          />
         </div>
       ) : null}
     </li>
   )
 }
 
+function Meaning({
+  meaning,
+  canSwap,
+  onSwap,
+}: {
+  readonly meaning: string
+  readonly canSwap: boolean
+  readonly onSwap: () => void
+}) {
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm leading-5 text-black/70">{meaning}</p>
+      <button
+        type="button"
+        disabled={!canSwap}
+        onClick={onSwap}
+        className={SWAP_BUTTON_CLASS}
+      >
+        Still don’t know it? Swap
+      </button>
+    </div>
+  )
+}
+
+function swapLabel(term: string): string {
+  return `Swap ${term} for another word`
+}
+
+const SWAP_BUTTON_CLASS =
+  'min-h-11 rounded-xl border border-black/10 bg-white px-2 text-xs font-bold transition hover:bg-[#ffd9cf] disabled:border-black/15 disabled:text-black/35 disabled:hover:bg-white'
+
 function SwapButton({
+  term,
   disabled,
   onClick,
-  children,
+  className,
 }: {
+  readonly term: string
   readonly disabled: boolean
   readonly onClick: () => void
-  readonly children: ReactNode
+  readonly className?: string | undefined
 }) {
   return (
     <button
       type="button"
       disabled={disabled}
+      aria-label={swapLabel(term)}
       onClick={onClick}
-      className="min-h-11 rounded-xl border border-black/10 bg-white px-2 text-xs font-bold transition hover:bg-[#ffd9cf] disabled:border-black/15 disabled:text-black/35 disabled:hover:bg-white"
+      className={cx(SWAP_BUTTON_CLASS, className)}
     >
-      {children}
+      Swap
     </button>
   )
 }

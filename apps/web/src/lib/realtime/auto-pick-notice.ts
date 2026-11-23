@@ -1,5 +1,5 @@
 import {
-  DIFFICULTY_BONUSES,
+  DIFFICULTY_MULTIPLIERS,
   type RoomView,
   type WordDifficulty,
 } from '@drawing-games/game-core'
@@ -13,7 +13,7 @@ const LABELS: Readonly<Record<WordDifficulty, string>> = {
 /**
  * When the draft clock runs out before this drawer picks, the room picks a
  * card for them and the screen jumps straight to drawing. This says so, once,
- * on that switch: "Time's up! We picked paper shredder (Hard +400) for you."
+ * on that switch: "Time's up! We picked paper shredder (Hard ×1.5) for you."
  * Null for every other view change (a reload mid-round included; the word
  * banner keeps a short note for the whole round).
  */
@@ -33,8 +33,10 @@ export function autoPickNotice(
   if (before.number !== after.number) return null
   const word = after.mine.word
   if (!word?.autoPicked) return null
-  const bonus = DIFFICULTY_BONUSES[word.difficulty]
+  const multiplier = DIFFICULTY_MULTIPLIERS[word.difficulty]
   const stake =
-    bonus > 0 ? `${LABELS[word.difficulty]} +${bonus}` : LABELS[word.difficulty]
+    multiplier > 1
+      ? `${LABELS[word.difficulty]} ×${multiplier}`
+      : LABELS[word.difficulty]
   return `Time’s up! We picked ${word.term} (${stake}) for you.`
 }

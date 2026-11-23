@@ -331,7 +331,7 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
         await expectOnScreen(page, card)
         // Difficulty and bonus are part of every card, at a glance.
         await expect(card).toContainText(/Easy|Medium|Hard/)
-        await expect(card).toContainText(/\+\d+ pts|No bonus/)
+        await expect(card).toContainText(/×1(\.\d+)?/)
       }
 
       // One shared word (the default): the tap highlights the card for the

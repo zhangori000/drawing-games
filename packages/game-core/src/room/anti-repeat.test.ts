@@ -139,8 +139,8 @@ describe('anti-repeat word memory', () => {
           expect(
             driver
               .view(driver.drawer(team))
-              .round?.mine?.options?.map((o) => o.bonus),
-          ).toEqual([0, 200, 400])
+              .round?.mine?.options?.map((o) => o.scoreMultiplier),
+          ).toEqual([1, 1.25, 1.5])
         }
         driver.pickWords()
       } else {

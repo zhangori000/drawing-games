@@ -412,7 +412,7 @@ export function CanvasLab() {
                   <dd>{SCORE_PREVIEW.speedScore}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt>Hard bonus</dt>
+                  <dt>Hard ×1.5</dt>
                   <dd>+{SCORE_PREVIEW.difficultyBonus}</dd>
                 </div>
                 <div className="flex justify-between border-t border-black/20 pt-1.5 font-bold">

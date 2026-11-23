@@ -190,7 +190,7 @@ function TeamResult({
             <DifficultyChip
               difficulty={result.difficulty}
               unrated={result.unrated}
-              showBonus
+              showMultiplier
             />
             <span className="text-xs font-semibold text-black/50">
               {result.packName}

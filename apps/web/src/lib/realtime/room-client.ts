@@ -292,7 +292,7 @@ export class RoomClient {
     })
     // e.g. "Max left the room. You're drawing now…", with the new screen.
     if (handoff) this.pushToast(handoff, 'info')
-    // "Time's up! We picked paper shredder (Hard +400) for you."
+    // "Time's up! We picked paper shredder (Hard ×1.5) for you."
     if (autoPick) this.pushToast(autoPick, 'info')
     // "Saved to @mina: this match is in your stats.", once the room says so.
     if (accountNotice) this.pushToast(accountNotice, 'info')

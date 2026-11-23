@@ -58,7 +58,9 @@ describe('custom word difficulty tags', () => {
         unrated: false,
       })
     }
-    expect(options.map((option) => option.bonus).sort()).toEqual([0, 200, 400])
+    expect(options.map((option) => option.scoreMultiplier).sort()).toEqual([
+      1, 1.25, 1.5,
+    ])
   })
 
   it('marks untagged custom words unrated for the drawer and in results only', () => {
@@ -71,7 +73,7 @@ describe('custom word difficulty tags', () => {
     for (const option of options) {
       expect(option).toMatchObject({
         difficulty: 'medium',
-        bonus: 200,
+        scoreMultiplier: 1.25,
         unrated: true,
         definition: null,
       })
@@ -99,6 +101,6 @@ describe('custom word difficulty tags', () => {
     // Scored exactly like a medium word.
     expect(
       driver.state.match!.round!.teams.A.solution?.breakdown,
-    ).toMatchObject({ difficultyBonus: 200 })
+    ).toMatchObject({ speedScore: 989, difficultyBonus: 247 })
   })
 })

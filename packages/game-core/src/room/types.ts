@@ -786,8 +786,7 @@ export interface DraftOptionView {
    * (medium), but is shown as "Custom", not as a rated difficulty.
    */
   readonly unrated: boolean
-  /** Difficulty bonus added on a solve: easy 0, medium 20, hard 40. */
-  readonly bonus: number
+  readonly scoreMultiplier: number
   /**
    * Already drawn in this room. Only dealt once the pool has no never-drawn
    * word left for the slot; the UI marks it so the drawer can skip it.

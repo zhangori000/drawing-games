@@ -2,7 +2,7 @@ import type { DrawingAction } from '@drawing-games/drawing-model'
 import { matchGuess } from '@drawing-games/word-bank'
 import { describe, expect, it } from 'vitest'
 
-import { DIFFICULTY_BONUSES } from '../scoring'
+import { DIFFICULTY_MULTIPLIERS } from '../scoring'
 import type { TeamId } from '../types'
 import { getCanvasAccess, getNextWakeAtMs } from './engine'
 import { customWordList, RoomDriver, startHumanRoom } from './test-driver'
@@ -160,10 +160,10 @@ describe('word draft', () => {
 
     const anaView = driver.view('ana').round?.mine
     expect(anaView?.replacementsLeft).toBe(0)
-    expect(anaView?.options?.map((option) => option.bonus)).toEqual(
+    expect(anaView?.options?.map((option) => option.scoreMultiplier)).toEqual(
       driver
         .teamRound('A')
-        .options.map((option) => DIFFICULTY_BONUSES[option.difficulty]),
+        .options.map((option) => DIFFICULTY_MULTIPLIERS[option.difficulty]),
     )
     expect(driver.view('cy').round?.opponent?.actions).toEqual([
       { reason: 'seen-before' },
@@ -379,10 +379,10 @@ describe('guessing', () => {
     expect(solution).toMatchObject({ guesserId: 'ben', atMs: start + 9_000 })
     expect(solution?.breakdown).toMatchObject({
       speedScore: 812,
-      difficultyBonus: 200,
+      difficultyBonus: 203,
       hintCost: 0,
     })
-    expect(solution?.points).toBe(1012)
+    expect(solution?.points).toBe(1015)
 
     const benView = driver.view('ben').round?.mine
     expect(benView?.solved).toBe(true)
@@ -464,7 +464,9 @@ describe('scoring across rounds', () => {
 
     driver.now = start + 40_000
     driver.ok({ type: 'guess.submit', actorId: 'ben', text: driver.term('A') })
-    const bonus = DIFFICULTY_BONUSES[hardA!.difficulty]
+    const bonus = Math.round(
+      397 * (DIFFICULTY_MULTIPLIERS[hardA!.difficulty] - 1),
+    )
     expect(driver.teamRound('A').solution?.breakdown).toEqual({
       secondsRemaining: 50,
       roundSeconds: 90,

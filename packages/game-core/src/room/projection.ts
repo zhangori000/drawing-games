@@ -5,7 +5,7 @@ import {
 } from '@drawing-games/word-bank'
 
 import {
-  DIFFICULTY_BONUSES,
+  DIFFICULTY_MULTIPLIERS,
   SHOWDOWN_FIRST_CLEAR_BONUS,
   SHOWDOWN_POINTS_PER_CARD,
 } from '../scoring'
@@ -268,7 +268,7 @@ function optionView(
     packName: option.packName,
     definition: option.definition,
     unrated: option.unrated === true,
-    bonus: DIFFICULTY_BONUSES[option.difficulty],
+    scoreMultiplier: DIFFICULTY_MULTIPLIERS[option.difficulty],
     drawnBefore: drawnInRoom(usedKeys, option),
   }
 }

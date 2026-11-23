@@ -13,11 +13,11 @@ const SPEED_HALVINGS = 3
 /** Speed points for a guess at the buzzer. */
 export const MIN_SPEED_POINTS = MAX_SPEED_POINTS / 2 ** SPEED_HALVINGS
 
-export const DIFFICULTY_BONUSES: Readonly<Record<WordDifficulty, number>> =
+export const DIFFICULTY_MULTIPLIERS: Readonly<Record<WordDifficulty, number>> =
   Object.freeze({
-    easy: 0,
-    medium: 200,
-    hard: 400,
+    easy: 1,
+    medium: 1.25,
+    hard: 1.5,
   })
 
 export const WORD_LENGTH_HINT_COST = 100
@@ -59,7 +59,9 @@ export function getGuessScoreBreakdown(
   const speedScore = Math.round(
     MAX_SPEED_POINTS * 2 ** (-SPEED_HALVINGS * elapsed),
   )
-  const difficultyBonus = DIFFICULTY_BONUSES[input.difficulty]
+  const difficultyBonus = Math.round(
+    speedScore * (DIFFICULTY_MULTIPLIERS[input.difficulty] - 1),
+  )
   const hintCost = input.usedWordLengthHint ? WORD_LENGTH_HINT_COST : 0
 
   return {

@@ -1,5 +1,5 @@
 import {
-  DIFFICULTY_BONUSES,
+  DIFFICULTY_MULTIPLIERS,
   TEAM_NAMES,
   type GuessScoreBreakdown,
   type RoomView,
@@ -18,17 +18,22 @@ export const DIFFICULTY_LABELS: Readonly<Record<WordDifficulty, string>> = {
 /** Label for a host custom word the host gave no difficulty tag. */
 export const UNRATED_LABEL = 'Custom'
 
-/**
- * "Hard · +400" — the stake, said in words so color is never the only cue.
- * An unrated custom word reads "Custom · +200" (it scores as medium).
- */
+export function multipliesScore(difficulty: WordDifficulty): boolean {
+  return DIFFICULTY_MULTIPLIERS[difficulty] > 1
+}
+
+export function difficultyMultiplierLabel(difficulty: WordDifficulty): string {
+  return `×${DIFFICULTY_MULTIPLIERS[difficulty]}`
+}
+
 export function difficultyStake(
   difficulty: WordDifficulty,
   unrated = false,
 ): string {
-  const bonus = DIFFICULTY_BONUSES[difficulty]
   const label = unrated ? UNRATED_LABEL : DIFFICULTY_LABELS[difficulty]
-  return bonus > 0 ? `${label} · +${bonus}` : label
+  return multipliesScore(difficulty)
+    ? `${label} · ${difficultyMultiplierLabel(difficulty)}`
+    : label
 }
 
 export function teamName(team: TeamId): string {
@@ -79,11 +84,9 @@ export function breakdownParts(
   ]
   if (breakdown.difficultyBonus > 0) {
     parts.push({
-      label: unrated
-        ? `${UNRATED_LABEL} word bonus`
-        : difficulty
-          ? `${DIFFICULTY_LABELS[difficulty]} bonus`
-          : 'Difficulty bonus',
+      label: difficulty
+        ? `${unrated ? `${UNRATED_LABEL} word` : DIFFICULTY_LABELS[difficulty]} ${difficultyMultiplierLabel(difficulty)}`
+        : 'Difficulty',
       points: breakdown.difficultyBonus,
     })
   }
@@ -104,7 +107,7 @@ export function breakdownSentence(
   }
   let text = `${speed?.points ?? 0} speed`
   for (const part of rest) {
-    const label = part.label.replace(/ bonus$/, '').toLowerCase()
+    const label = part.label.toLowerCase()
     text +=
       part.points >= 0
         ? ` + ${part.points} ${label}`

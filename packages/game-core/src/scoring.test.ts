@@ -28,7 +28,7 @@ describe('guess scoring', () => {
     },
   )
 
-  it('rounds the time component before applying bonuses', () => {
+  it('rounds the speed points, then the share the multiplier adds', () => {
     expect(
       getGuessScoreBreakdown({
         secondsRemaining: 44,
@@ -39,25 +39,28 @@ describe('guess scoring', () => {
       secondsRemaining: 44,
       roundSeconds: 90,
       speedScore: 345,
-      difficultyBonus: 200,
+      difficultyBonus: 86,
       hintCost: 0,
-      total: 545,
+      total: 431,
     })
   })
 
   it.each([
     { difficulty: 'easy' as const, expected: 354 },
-    { difficulty: 'medium' as const, expected: 554 },
-    { difficulty: 'hard' as const, expected: 754 },
-  ])('adds the $difficulty difficulty bonus', ({ difficulty, expected }) => {
-    expect(
-      calculateGuessScore({
-        secondsRemaining: 45,
-        roundSeconds: 90,
-        difficulty,
-      }),
-    ).toBe(expected)
-  })
+    { difficulty: 'medium' as const, expected: 443 },
+    { difficulty: 'hard' as const, expected: 531 },
+  ])(
+    'multiplies speed points for a $difficulty word',
+    ({ difficulty, expected }) => {
+      expect(
+        calculateGuessScore({
+          secondsRemaining: 45,
+          roundSeconds: 90,
+          difficulty,
+        }),
+      ).toBe(expected)
+    },
+  )
 
   it('deducts the hint cost when the team used the word-length hint', () => {
     expect(
@@ -67,7 +70,15 @@ describe('guess scoring', () => {
         difficulty: 'hard',
         usedWordLengthHint: true,
       }),
-    ).toBe(654)
+    ).toBe(431)
+  })
+
+  it('never lets a slow hard solve beat a fast easy one', () => {
+    const score = (secondsRemaining: number, difficulty: 'easy' | 'hard') =>
+      calculateGuessScore({ secondsRemaining, roundSeconds: 90, difficulty })
+    expect(score(0, 'hard')).toBe(188)
+    expect(score(60, 'easy')).toBe(500)
+    expect(score(90, 'hard')).toBe(1500)
   })
 
   it('counts every fraction of a second, most of all early in the round', () => {

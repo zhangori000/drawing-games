@@ -30,7 +30,7 @@ export interface WordBannerProps {
    * Show the difficulty solve bonus ("+200 pts"). Off for Showdown cards,
    * which score a flat amount whatever their difficulty.
    */
-  readonly showBonus?: boolean
+  readonly showMultiplier?: boolean
 }
 
 /**
@@ -44,7 +44,7 @@ export function WordBanner({
   definition,
   packName,
   note,
-  showBonus = true,
+  showMultiplier = true,
 }: WordBannerProps) {
   const [open, setOpen] = useState(false)
   return (
@@ -64,7 +64,7 @@ export function WordBanner({
           <DifficultyChip
             difficulty={difficulty}
             unrated={unrated}
-            showBonus={showBonus}
+            showMultiplier={showMultiplier}
             className="py-0!"
           />
         </div>
