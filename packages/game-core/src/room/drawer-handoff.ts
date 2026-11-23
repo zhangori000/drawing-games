@@ -6,6 +6,7 @@ import type { RoomContext } from './context'
 import { updateShowdownTeam, updateStats, updateTeamRound } from './context'
 import { findMember, nextTeammate, teamRoster } from './members'
 import { chosenOption, sitOutIds } from './selectors'
+import { picksOwnWord } from './shared-word'
 import type { RoomMember, RoomState } from './types'
 
 function withFormer(
@@ -31,11 +32,16 @@ function handOffRound(
     ...current,
     drawerId: next.id,
     formerDrawerIds: withFormer(current.formerDrawerIds, fromId),
+    // The new drawer has not considered any card yet.
+    ...(current.highlightedWordId == null ? {} : { highlightedWordId: null }),
   }))
 
   if (ctx.state.phase === 'word-draft') {
-    // Same cards, swaps, and deadline: the turn continues with a new drawer.
-    if (teamRound.chosenWordId === null) planBotDraftPick(ctx, next.id)
+    // Same cards, swaps, and deadline: the turn continues with a new drawer
+    // (who, waiting for the other team's shared pick, has nothing to pick).
+    if (teamRound.chosenWordId === null && picksOwnWord(round, team)) {
+      planBotDraftPick(ctx, next.id)
+    }
     return
   }
   const word = chosenOption(teamRound)

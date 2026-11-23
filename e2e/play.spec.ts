@@ -61,8 +61,13 @@ test('two players on one team: the guesser solves the drawer’s word', async ({
     })
     await ari.getByTestId('lobby-start').click()
 
-    // Ari joined first, so Ari draws for Sun in round 1.
-    await expect(mina.getByText(/Ari is picking your word/)).toBeVisible({
+    // Ari joined first, so Ari draws for Sun in round 1, and at 0–0 Sun
+    // picks the one word both teams draw.
+    await expect(
+      mina.getByRole('heading', {
+        name: /Ari is picking the word for both teams/,
+      }),
+    ).toBeVisible({
       timeout: PHASE_TIMEOUT,
     })
     await pickFirstCard(ari)
@@ -97,6 +102,74 @@ test('two players on one team: the guesser solves the drawer’s word', async ({
   } finally {
     await ari.context().close()
     await mina.context().close()
+  }
+})
+
+test('one shared word: Sun’s drawer picks it, and Moon’s drawer draws it too', async ({
+  browser,
+}) => {
+  const ari = await newPlayer(browser)
+  const theo = await newPlayer(browser)
+  try {
+    const code = await createRoomFromHome(ari, 'Create a room')
+    await joinRoom(ari, 'Ari', 'Sun')
+    await theo.goto(`/play/${code}`)
+    await joinRoom(theo, 'Theo', 'Moon')
+    await expect(
+      ari.getByRole('list', { name: 'Moon players' }).getByText('Theo'),
+    ).toBeVisible()
+    await addBots(ari, 'Sun', 1)
+    await addBots(ari, 'Moon', 1)
+    await expect(
+      theo.getByRole('switch', { name: /Same word for both teams/ }),
+    ).toHaveAttribute('aria-checked', 'true')
+    await theo.getByTestId('lobby-ready').click()
+    await expect(ari.getByTestId('lobby-start')).toBeEnabled({
+      timeout: 15_000,
+    })
+    await ari.getByTestId('lobby-start').click()
+
+    // 0–0, so Sun picks; Moon's drawer has no cards of their own and
+    // watches Ari's instead.
+    await expect(theo.getByTestId('shared-word-waiting')).toBeVisible({
+      timeout: PHASE_TIMEOUT,
+    })
+    await expect(
+      theo.getByRole('heading', {
+        name: /Ari \(Sun\) is picking the word for both teams/,
+      }),
+    ).toBeVisible()
+    await expect(theo.getByTestId('draft-card')).toHaveCount(0)
+    const watched = theo.getByTestId('shared-word-card')
+    await expect(watched).toHaveCount(3)
+    const considering = theo.getByTestId('shared-word-considering')
+    await expect(considering).toHaveText('Ari hasn’t chosen yet')
+    // The cards show once, in the watch view (not again as "opponent cards").
+    await expect(
+      theo.getByText('You won’t see which one they pick.', { exact: false }),
+    ).toHaveCount(0)
+
+    // Ari taps a card: Theo sees it highlighted, live, before the lock-in.
+    await ari
+      .getByTestId('draft-card')
+      .nth(1)
+      .getByRole('button', { name: /^Pick / })
+      .click()
+    await expect(watched.nth(1)).toHaveAttribute('data-highlighted', '')
+    await expect(considering).toHaveText(/^Ari is looking at “.+”$/)
+    const highlighted = /“(.+)”/.exec(await considering.innerText())?.[1]
+    await expect(theo.getByTestId('draft-card')).toHaveCount(0)
+
+    await ari.getByRole('button', { name: /^Lock in / }).click()
+    const term = await waitForDrawing(ari)
+    expect(term).toBe(highlighted)
+    expect(await waitForDrawing(theo)).toBe(term)
+    await expect(theo.getByTestId('shared-word-note')).toHaveText(
+      'Sun picked this word for both teams.',
+    )
+  } finally {
+    await ari.context().close()
+    await theo.context().close()
   }
 })
 
@@ -152,8 +225,9 @@ test('the host’s custom words stay hidden from everyone else', async ({
       '1 change',
     )
 
-    // Showing the other team the words on offer switches off the guessers'
-    // hints for their own word.
+    // With one shared word the other team never sees the words on offer, so
+    // "Words and swaps" keeps the guessers' hints. With each team picking
+    // its own word, showing the other team the words switches the hints off.
     await openAdvancedSettings(mina)
     await expect(mina.getByTestId('clues-off')).toHaveCount(0)
     await chooseSetting(
@@ -161,6 +235,10 @@ test('the host’s custom words stay hidden from everyone else', async ({
       'What the other team sees while you pick',
       'Words and swaps',
     )
+    await expect(mina.getByTestId('clues-off')).toHaveCount(0)
+    const shared = ari.getByRole('switch', { name: /Same word for both teams/ })
+    await shared.click()
+    await expect(shared).toHaveAttribute('aria-checked', 'false')
     await expect(mina.getByTestId('clues-off')).toBeVisible()
   } finally {
     await ari.context().close()
@@ -253,7 +331,11 @@ test('a drawer who leaves mid-draft hands the pick over, and the teammate is tol
     await expect(max.getByTestId('draft-card').first()).toBeVisible({
       timeout: PHASE_TIMEOUT,
     })
-    await expect(ben.getByText(/Max is picking your word/)).toBeVisible()
+    await expect(
+      ben.getByRole('heading', {
+        name: /Max is picking the word for both teams/,
+      }),
+    ).toBeVisible()
     await max.getByRole('button', { name: 'Leave room' }).first().click()
     await max
       .getByRole('dialog')
@@ -264,7 +346,7 @@ test('a drawer who leaves mid-draft hands the pick over, and the teammate is tol
     await expect(ben.getByTestId('draft-card').first()).toBeVisible()
     await expect(
       ben.getByRole('status').filter({ hasText: 'Max left the room.' }),
-    ).toContainText('You’re picking your team’s word now.')
+    ).toContainText('You’re picking the word for both teams now.')
   } finally {
     await max.context().close()
     await ben.context().close()
@@ -555,10 +637,21 @@ async function addBots(page: Page, team: TeamName, count: number) {
   }
 }
 
+/**
+ * Picks the first card. With one shared word a tap only highlights it (the
+ * other drawer watches) and "Lock in" confirms it.
+ */
 async function pickFirstCard(page: Page) {
   const card = page.getByTestId('draft-card').first()
   await expect(card).toBeVisible({ timeout: PHASE_TIMEOUT })
   await card.getByRole('button', { name: /^Pick / }).click()
+  await lockInIfShared(page)
+}
+
+/** Presses "Lock in" when the draft has one (a shared-word picker). */
+async function lockInIfShared(page: Page) {
+  const lockIn = page.getByRole('button', { name: /^Lock in / })
+  if ((await lockIn.count()) > 0) await lockIn.click()
 }
 
 /** Waits for the drawing phase as the drawer; returns the secret word. */
@@ -587,14 +680,21 @@ async function drawStrokes(page: Page, count: number) {
   }
 }
 
-/** Drawer: pick a card and draw. Guesser: a wrong guess, keyboard checks. */
+/**
+ * Drawer: pick a card (or wait for the other team's shared pick) and draw.
+ * Guesser: a wrong guess, keyboard checks.
+ */
 async function playRound(page: Page) {
   const card = page.getByTestId('draft-card').first()
-  const waiting = page.getByText(/is picking your word/)
+  // The screen's heading (the screen-reader announcement says it too).
+  const waiting = page.getByRole('heading', {
+    name: /is picking (your word|the word for both teams)/,
+  })
   await expect(card.or(waiting)).toBeVisible({ timeout: PHASE_TIMEOUT })
 
-  if (await card.isVisible()) {
-    await pickFirstCard(page)
+  const drawsWithoutPicking = page.getByTestId('shared-word-waiting')
+  if ((await card.isVisible()) || (await drawsWithoutPicking.isVisible())) {
+    if (await card.isVisible()) await pickFirstCard(page)
     await waitForDrawing(page)
     // Bot teammates only guess once the drawer has a few strokes down.
     await drawStrokes(page, 4)

@@ -3,7 +3,7 @@ import {
   SHOWDOWN_POINTS_PER_CARD,
 } from '../scoring'
 import type { TeamId } from '../types'
-import { TEAM_IDS } from '../types'
+import { otherTeam, TEAM_IDS } from '../types'
 import { GUESS_FEED_LIMIT } from './constants'
 import { activeMembers, findMember, teamRoster } from './members'
 import { MAX_MEMBERS_PER_TEAM, MAX_ROOM_MEMBERS } from './settings'
@@ -97,7 +97,26 @@ function checkRound(
   const [optionsA, optionsB] = optionIds as [Set<string>, Set<string>]
   const poolSize = roomPool(state.settings).length
   const tinyPool = poolSize < 2 * state.settings.wordChoiceCount
-  if (!tinyPool) {
+  const picker = round.wordPicker
+  if (picker !== undefined) {
+    // Shared word: the waiting team has no cards until the pick, then just
+    // the picker's card, chosen by `shared`.
+    const pickerRound = round.teams[picker]
+    const waiting = round.teams[otherTeam(picker)]
+    if (pickerRound.chosenWordId === null) {
+      check(
+        waiting.options.length === 0 && waiting.chosenWordId === null,
+        `team ${waiting.team} has cards before the shared pick`,
+      )
+    } else {
+      check(
+        waiting.options.length === 1 &&
+          waiting.chosenWordId === pickerRound.chosenWordId &&
+          waiting.chosenBy === 'shared',
+        `team ${waiting.team} must have the shared word`,
+      )
+    }
+  } else if (!tinyPool) {
     for (const id of optionsA) {
       check(
         !optionsB.has(id),
@@ -108,7 +127,14 @@ function checkRound(
   for (const team of TEAM_IDS) {
     const teamRound = round.teams[team]
     check(teamRound.team === team, 'team round keyed by its team')
-    check(teamRound.options.length > 0, `team ${team} has no draft cards`)
+    const waitingForPick =
+      picker !== undefined &&
+      picker !== team &&
+      round.teams[picker].chosenWordId === null
+    check(
+      teamRound.options.length > 0 || waitingForPick,
+      `team ${team} has no draft cards`,
+    )
     check(
       optionIds[TEAM_IDS.indexOf(team)]?.size === teamRound.options.length,
       `team ${team} has duplicate cards`,
@@ -123,6 +149,14 @@ function checkRound(
       check(
         chosenOption(teamRound) !== null,
         `team ${team} chose a missing card`,
+      )
+    }
+    const highlighted = teamRound.highlightedWordId ?? null
+    if (highlighted !== null) {
+      check(
+        picker === team &&
+          teamRound.options.some((option) => option.wordId === highlighted),
+        `team ${team} highlights a card it may not or does not hold`,
       )
     }
     if (!drafting) {
@@ -241,8 +275,11 @@ function checkMatch(state: RoomState, match: MatchState): void {
     check(liveRound !== null, `${state.phase} needs a live round`)
   }
 
+  // A shared word is one word drawn in its round, not a repeat.
   const chosen = [...match.history, ...(liveRound === null ? [] : [liveRound])]
-    .flatMap((round) => TEAM_IDS.map((team) => round.teams[team].chosenWordId))
+    .flatMap((round) => [
+      ...new Set(TEAM_IDS.map((team) => round.teams[team].chosenWordId)),
+    ])
     .filter((id): id is string => id !== null)
   // With enough never-drawn words for every card a round can deal, the
   // selector never deals a drawn word, so nothing can repeat.

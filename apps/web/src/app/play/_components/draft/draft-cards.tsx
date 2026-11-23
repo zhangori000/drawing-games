@@ -20,22 +20,51 @@ export interface DraftCardsProps {
    * every card and its bonus fit on screen during the 15-second pick.
    */
   readonly compact?: boolean
+  /**
+   * Picking one word for both teams: a tap highlights a card (the other
+   * team's drawer watches it live) and "Lock in" confirms it. The room's
+   * current highlight comes in here.
+   */
+  readonly shared?: { readonly highlightedWordId: string | null }
 }
 
-/** The drawer's option cards. Keys 1–5 pick; swaps keep the difficulty. */
+/**
+ * The drawer's option cards. Keys 1–5 pick (with a shared word: highlight,
+ * then Enter locks in); swaps keep the difficulty.
+ */
 export function DraftCards({
   options,
   replacementsLeft,
   compact = false,
+  shared,
 }: DraftCardsProps) {
   const { actions, pending } = useRoomSession()
   const picking = options.some((option) => pending.has(`pick-${option.wordId}`))
+  // The tapped card shows as highlighted at once; the room's value takes
+  // over once it confirms (or clears it, after a swap of that card).
+  const [tapped, setTapped] = useState<{ readonly wordId: string } | null>(null)
+  const highlightedId = tapped?.wordId ?? shared?.highlightedWordId ?? null
+  const highlighted =
+    options.find((option) => option.wordId === highlightedId) ?? null
 
-  const pick = (option: DraftOptionView) => {
+  const lock = (option: DraftOptionView) => {
     if (picking) return
     void pending.run(`pick-${option.wordId}`, () =>
       actions.selectWord(option.wordId),
     )
+  }
+
+  const pick = (option: DraftOptionView) => {
+    if (!shared) {
+      lock(option)
+      return
+    }
+    if (picking) return
+    const next = { wordId: option.wordId }
+    setTapped(next)
+    const settle = () =>
+      setTapped((current) => (current === next ? null : current))
+    void actions.highlightWord(option.wordId).then(settle, settle)
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -47,6 +76,11 @@ export function DraftCards({
     )
       return
     if (isEditableElement(event.target) || isModalOpen()) return
+    if (shared && event.key === 'Enter' && highlighted) {
+      event.preventDefault()
+      lock(highlighted)
+      return
+    }
     if (!/^[1-5]$/.test(event.key)) return
     const option = options[Number(event.key) - 1]
     if (!option) return
@@ -81,6 +115,7 @@ export function DraftCards({
               disabled={picking}
               replacementsLeft={replacementsLeft}
               onPick={() => pick(option)}
+              selected={shared ? option.wordId === highlightedId : undefined}
             />
           ) : (
             <OptionCard
@@ -90,10 +125,33 @@ export function DraftCards({
               disabled={picking}
               replacementsLeft={replacementsLeft}
               onPick={() => pick(option)}
+              selected={shared ? option.wordId === highlightedId : undefined}
             />
           ),
         )}
       </ol>
+      {shared ? (
+        <button
+          type="button"
+          disabled={highlighted === null || picking}
+          onClick={() => {
+            if (highlighted) lock(highlighted)
+          }}
+          aria-label={
+            highlighted ? `Lock in ${highlighted.term}` : 'Lock in a card'
+          }
+          className={cx(
+            'min-h-12 rounded-2xl border-2 border-[#181713] px-4 font-black transition disabled:border-black/20 disabled:bg-black/5 disabled:text-black/40',
+            highlighted
+              ? 'bg-[#181713] text-[#f8ff80] shadow-[3px_3px_0_#5c4cf2] hover:translate-y-px'
+              : '',
+          )}
+        >
+          {highlighted
+            ? `Lock in “${highlighted.term}”`
+            : 'Tap a card, then lock it in'}
+        </button>
+      ) : null}
       <p
         className={cx(
           'font-semibold text-black/55',
@@ -115,12 +173,15 @@ function OptionCard({
   disabled,
   replacementsLeft,
   onPick,
+  selected,
 }: {
   readonly option: DraftOptionView
   readonly index: number
   readonly disabled: boolean
   readonly replacementsLeft: number
   readonly onPick: () => void
+  /** Shared word only: this card is highlighted (undefined otherwise). */
+  readonly selected?: boolean | undefined
 }) {
   const [showDefinition, setShowDefinition] = useState(false)
   const { replacing, canReplace, replace } = useSwap(
@@ -133,8 +194,10 @@ function OptionCard({
   return (
     <li
       data-testid="draft-card"
+      data-selected={selected === true ? '' : undefined}
       className={cx(
         'flex flex-col overflow-hidden rounded-3xl border-2 border-[#181713] bg-[#fffdf7] shadow-[4px_4px_0_#181713] transition',
+        selected === true && 'bg-[#f8ff80] ring-4 ring-[#5c4cf2]/40',
         replacing && 'opacity-60',
       )}
     >
@@ -143,6 +206,7 @@ function OptionCard({
         disabled={disabled || replacing}
         onClick={onPick}
         aria-label={pickLabel(option)}
+        aria-pressed={selected}
         className="group flex min-h-36 flex-1 flex-col items-start gap-3 p-4 text-left transition hover:bg-[#f8ff80] focus-visible:bg-[#f8ff80] focus-visible:outline-none disabled:cursor-wait"
       >
         <span className="flex w-full items-center justify-between gap-2">
@@ -276,11 +340,14 @@ function OptionRow({
   disabled,
   replacementsLeft,
   onPick,
+  selected,
 }: {
   readonly option: DraftOptionView
   readonly disabled: boolean
   readonly replacementsLeft: number
   readonly onPick: () => void
+  /** Shared word only: this card is highlighted (undefined otherwise). */
+  readonly selected?: boolean | undefined
 }) {
   const [expanded, setExpanded] = useState(false)
   const { replacing, canReplace, replace } = useSwap(
@@ -294,8 +361,10 @@ function OptionRow({
     <li
       data-testid="draft-card"
       data-compact=""
+      data-selected={selected === true ? '' : undefined}
       className={cx(
         'overflow-hidden rounded-2xl border-2 border-[#181713] bg-[#fffdf7] shadow-[3px_3px_0_#181713] transition',
+        selected === true && 'bg-[#f8ff80] ring-4 ring-[#5c4cf2]/40',
         replacing && 'opacity-60',
       )}
     >
@@ -305,6 +374,7 @@ function OptionRow({
           disabled={disabled || replacing}
           onClick={onPick}
           aria-label={pickLabel(option)}
+          aria-pressed={selected}
           className="flex min-h-16 min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2 text-left transition hover:bg-[#f8ff80] focus-visible:bg-[#f8ff80] focus-visible:outline-none disabled:cursor-wait sm:flex-col sm:items-start sm:gap-1"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-1 sm:w-full sm:flex-none">

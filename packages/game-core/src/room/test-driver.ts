@@ -34,15 +34,33 @@ export class RoomDriver {
   /** Every effect produced so far, in order. */
   readonly history: RoomEffect[] = []
 
+  /**
+   * `sharedWord`: whether the room starts with one word for both teams.
+   * Off by default here (unlike a real room), so the long-standing
+   * scenarios keep covering each team picking its own word; shared-word
+   * tests opt in.
+   */
   constructor(
-    options: { seed?: number; nowMs?: number; roomCode?: string } = {},
+    options: {
+      seed?: number
+      nowMs?: number
+      roomCode?: string
+      sharedWord?: boolean
+    } = {},
   ) {
     this.now = options.nowMs ?? 1_000_000
-    this.state = createRoomState({
+    const created = createRoomState({
       roomCode: options.roomCode ?? 'TEST1',
       nowMs: this.now,
       seed: options.seed ?? 1,
     })
+    this.state = {
+      ...created,
+      settings: {
+        ...created.settings,
+        sharedWord: options.sharedWord ?? false,
+      },
+    }
     assertRoomInvariants(this.state)
   }
 
@@ -168,12 +186,17 @@ export class RoomDriver {
     return member.id
   }
 
-  /** Both drafts: each drawer picks its first card (or a chosen difficulty). */
+  /**
+   * Both drafts: each drawer picks its first card (or a chosen difficulty).
+   * In a shared-word round only the picker has cards; its pick is both
+   * teams' word.
+   */
   pickWords(difficulty?: 'easy' | 'medium' | 'hard'): void {
     for (const team of ['A', 'B'] as const) {
       if (this.state.phase !== 'word-draft') return
       const teamRound = this.teamRound(team)
       if (teamRound.chosenWordId !== null) continue
+      if (teamRound.options.length === 0) continue
       const option =
         teamRound.options.find((entry) => entry.difficulty === difficulty) ??
         teamRound.options[0]
@@ -250,7 +273,10 @@ function buildCustomWordList(count: number): readonly string[] {
 export function startHumanRoom(
   options: { seed?: number; settings?: Partial<RoomSettings> } = {},
 ): RoomDriver {
-  const driver = new RoomDriver({ seed: options.seed ?? 7 })
+  const driver = new RoomDriver({
+    seed: options.seed ?? 7,
+    sharedWord: options.settings?.sharedWord ?? false,
+  })
   driver.join('ana', 'Ana', { team: 'A' })
   driver.join('ben', 'Ben', { team: 'A' })
   driver.join('cy', 'Cy', { team: 'B' })

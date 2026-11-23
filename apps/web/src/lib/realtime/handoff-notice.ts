@@ -1,4 +1,8 @@
-import type { RoomView } from '@drawing-games/game-core'
+import {
+  TEAM_NAMES,
+  type RoomView,
+  type TeamId,
+} from '@drawing-games/game-core'
 
 /**
  * When the room hands this player their team's live turn mid-way (the
@@ -53,9 +57,16 @@ function roundHandoff(previous: RoomView, next: RoomView): Handoff | null {
     fromName: before.mine.drawerName,
     task:
       next.phase === 'word-draft'
-        ? 'You’re picking your team’s word now.'
+        ? draftTask(after.wordPicker ?? null, after.mine.team)
         : 'You’re drawing now: same word, same canvas.',
   }
+}
+
+/** What the new drawer does in the draft, with or without a shared word. */
+function draftTask(picker: TeamId | null, team: TeamId): string {
+  if (picker === null) return 'You’re picking your team’s word now.'
+  if (picker === team) return 'You’re picking the word for both teams now.'
+  return `You’ll draw the word ${TEAM_NAMES[picker]} picks for both teams.`
 }
 
 function showdownHandoff(previous: RoomView, next: RoomView): Handoff | null {

@@ -71,6 +71,11 @@ export interface RoomActions {
   removeMember(memberId: string): Promise<void>
   start(): Promise<void>
   selectWord(optionId: string): Promise<void>
+  /**
+   * Shared-word picker: the card being considered (null clears it), shown
+   * live to the other team's drawer until it is locked in.
+   */
+  highlightWord(optionId: string | null): Promise<void>
   replaceWord(optionId: string, reason: DraftReplacementReason): Promise<void>
   /**
    * Queued and sent in order, spaced to the room's guess rate limit; a guess
@@ -466,6 +471,8 @@ export class RoomClient {
         this.run({ type: 'lobby.member.remove', memberId }),
       start: () => this.run({ type: 'match.start' }),
       selectWord: (optionId) => this.run({ type: 'draft.select', optionId }),
+      highlightWord: (optionId) =>
+        this.run({ type: 'draft.highlight', optionId }),
       replaceWord: (optionId, reason) => {
         const promise = this.run({ type: 'draft.replace', optionId, reason })
         // "Seen it" as drawer, once the room accepts it: like an account's

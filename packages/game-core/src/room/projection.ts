@@ -28,6 +28,7 @@ import {
   effectiveWordLengthMode,
   MAX_MEMBERS_PER_TEAM,
   MIN_MEMBERS_PER_TEAM,
+  opponentCardsVisible,
   ownWordCluesAllowed,
   TEAM_NAMES,
 } from './settings'
@@ -349,6 +350,10 @@ function myTeamRoundView(
       amDrawer && state.phase === 'word-draft'
         ? draftOptionViews(state, teamRound)
         : null,
+    highlightedWordId:
+      amDrawer && state.phase === 'word-draft'
+        ? (teamRound.highlightedWordId ?? null)
+        : null,
     replacementsLeft: amDrawer
       ? Math.max(
           0,
@@ -407,10 +412,19 @@ function opponentRoundView(
   const seesDraft = member !== null && state.phase === 'word-draft'
   // Someone who joins once the cards are dealt (say, a second tab on the
   // other team) never gets this draft's cards.
-  const seesCards =
+  const seesOwnWordCards =
     seesDraft &&
-    visibility === 'options-and-actions' &&
+    opponentCardsVisible(state.settings) &&
+    round.wordPicker === undefined &&
     member.joinedAtMs <= round.startedAtMs
+  // A shared word is the other team's answer too: of that team only its
+  // drawer, who will draw it anyway, watches the picker choose. A drawer
+  // who hands the turn over mid-draft sits the word out (former drawer).
+  const watchesSharedPick =
+    seesDraft &&
+    round.wordPicker === team &&
+    round.teams[otherTeam(team)].drawerId === member.id
+  const highlighted = teamRound.highlightedWordId ?? null
   const ownSolved =
     member !== null &&
     state.phase === 'drawing' &&
@@ -419,12 +433,15 @@ function opponentRoundView(
     team,
     drawerId: teamRound.drawerId,
     drawerName: memberName(state, teamRound.drawerId),
-    options: seesCards
-      ? teamRound.options.map((option) => ({
-          term: option.term,
-          difficulty: option.difficulty,
-        }))
-      : null,
+    options:
+      seesOwnWordCards || watchesSharedPick
+        ? teamRound.options.map((option) => ({
+            term: option.term,
+            difficulty: option.difficulty,
+            unrated: option.unrated === true,
+            highlighted: watchesSharedPick && option.wordId === highlighted,
+          }))
+        : null,
     actions:
       seesDraft && visibility !== 'hidden'
         ? teamRound.replacements.map((entry) => ({ reason: entry.reason }))
@@ -444,6 +461,7 @@ function roundView(viewer: Viewer, round: RoundState): RoundView {
     draftDeadlineAtMs: round.draftDeadlineAtMs,
     drawingStartedAtMs: round.drawingStartedAtMs,
     drawingDeadlineAtMs: round.drawingDeadlineAtMs,
+    wordPicker: round.wordPicker ?? null,
     mine:
       member === null ? null : myTeamRoundView({ ...viewer, member }, round),
     opponent: opponentRoundView(

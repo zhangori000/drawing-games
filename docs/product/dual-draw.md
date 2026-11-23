@@ -19,9 +19,12 @@ from another app resumes the live match.
 - **Team:** Team A or Team B.
 - **Active drawer:** the one player currently drawing for a team.
 - **Guessers:** the active drawer's teammates for that round.
-- **Word draft:** the 15-second period in which each active drawer chooses their
-  team's prompt independently.
-- **Round:** two concurrent word drafts, drawing/guessing, then scoring.
+- **Word draft:** the 15-second period in which the prompt is chosen: by
+  default one drawer picks one word for both teams (see "One word for both
+  teams"); with that setting off, each active drawer chooses their team's
+  prompt independently.
+- **Round:** the word draft, both teams drawing and guessing at once, then
+  scoring.
 - **Showdown:** a redraw relay through each team's shuffled prior word set.
 
 ## Core loop
@@ -52,6 +55,8 @@ The room server, not a browser, owns every transition and deadline.
 | Round results             |                                              8 seconds | Fixed for the first version                |
 | Word choices              |                                                      3 | 2–7                                        |
 | Word replacements         |                                           1 per drawer | 0–5; shared across replacement reasons     |
+| Same word for both teams  |                                                     On | On or off                                  |
+| Who picks the shared word |                                            Team behind | Team behind, take turns, or team ahead     |
 | Opponent draft visibility |                                           Actions only | Options + actions, actions only, or hidden |
 | Word length               | Hidden; team-majority reveal after 30s costs 10 points | Shown, hidden, or reveal disabled          |
 | Prompt difficulty         |                                                  Mixed | Easy, mixed, or hard-biased                |
@@ -100,7 +105,65 @@ players only after their reconnect grace expires. The turn always passes to
 the next teammate (in join order) after whoever drew last, so a teammate who
 is away, joins late, or leaves never makes someone draw twice in a row while
 another teammate is waiting. Each team has one active drawer and its own
-draft, prompt, canvas, guesses, and round score.
+canvas, guesses, and round score; whether it also has its own draft and
+prompt depends on the shared-word setting below.
+
+### One word for both teams
+
+By default both teams draw the **same word** each round (setting "Same word
+for both teams", on; see ADR 0009). The host can switch it off, and each
+drawer then picks their own team's word as described in the rest of this
+section.
+
+- **One drawer picks.** At the start of each round one team is the picker
+  (setting "Who picks the word"):
+  - **Team behind** (default): the team with fewer points picks, a comeback
+    lever, since the picker chooses the difficulty and bonus both teams
+    play for.
+  - **Take turns:** Sun, then Moon, then Sun, whatever the score.
+  - **Team ahead:** the team with more points picks.
+  - **A tie** (including round 1, at 0–0) goes to the team that did not pick
+    the previous shared word in this match; Sun picks the first one.
+- Only the picker team's drawer gets draft cards, and swaps exactly as in
+  the draft below (same allowance and reasons). Because the word reaches
+  both teams, the cards steer away from words anyone in the room has met,
+  not only the picker's teammates.
+- **Picking is two steps, and the other drawer watches.** The picker taps a
+  card to consider it (number keys on a keyboard) and presses **Lock in**
+  (or Enter) to confirm. Until the lock-in the other team's drawer sees the
+  picker's cards and which one is being considered, live ("Ari is looking at
+  “coat hanger”"). The highlight goes through the room server like any draft
+  command (same rate limit). A swap of the considered card, or a drawer
+  handoff, clears it. When the draft clock runs out, the considered card is
+  locked in; with none, a random card as usual (the picker is told "Time ran
+  out").
+- The other team's drawer has nothing to pick. Their draft screen says
+  "Doodlebot (Moon) is picking the word for both teams…" and that they will
+  draw the same word; trying to pick, swap, or highlight is refused with
+  "Moon's drawer picks the word for both teams this round." The moment the
+  picker locks a card (or the deadline does), both teams start drawing it,
+  and the other drawer's word banner says "Sun picked this word for both
+  teams." That drawer is never told "time ran out": it was never their pick.
+- The other team's **guessers** never see the picker's cards or the
+  highlight, whatever the draft visibility setting: the cards plus their own
+  clues would name their own answer. (Only that team's drawer, who will draw
+  the word anyway, watches; a drawer who hands the turn over mid-draft sits
+  the word out like any former drawer.) They may still see the swaps ("seen
+  it" / "don't know it") when visibility allows. Because no guesser ever sees
+  the cards, guessers on both teams keep every clue (difficulty, category,
+  letter blanks) even if the host chose **options + actions**.
+- Scoring is unchanged: each team scores on its own clock from its own
+  first correct guess, and both get the same difficulty bonus because it is
+  the same word. The first team to solve does not end the round.
+- The other team's drawer knows the word both teams are guessing, and each
+  team's blurred preview of the other is now a picture of its own answer
+  (still only the server's coarse 16 x 12 grid). Like options + actions,
+  this is a trust-based casual mode; a ranked/public mode should pick words
+  per team.
+- Bots follow the same rule: a bot drawer on the picker team picks for both
+  teams, and a bot drawer on the other team waits for the pick.
+
+### The word draft
 
 During the 15-second draft, each active drawer sees their candidate words and
 difficulty labels and may select one or replace it for either of two explicit
@@ -120,8 +183,9 @@ history and moderation. Opponents may observe the action only when the room's
 draft-visibility setting permits it. A word's stored definition is editorial
 metadata for the catalog and is never sent to guessers with a live answer.
 
-Each final answer is hidden from every guesser and from the other drawer; it
-is delivered only to the drawer who chose it. What the **opposing team** sees
+Each final answer is hidden from every guesser and, when each team picks its
+own word, from the other drawer; it is delivered only to the drawer who chose
+it (with one shared word, to both drawers). What the **opposing team** sees
 of a draft is an explicit room setting, changeable in the lobby:
 
 - **Actions only (default):** the opposing team sees that the other drawer
@@ -150,10 +214,6 @@ exact answer. Therefore:
 Options + actions remains a playful, trust-based mode: the opposing team
 could still relay the shortlist of cards to the owning team's guessers. A
 future ranked/public mode should use hidden.
-
-A same-prompt race can be added later as a separate setting. It is not the
-default because independent choices and difficulty bonuses are part of the
-current competitive design.
 
 The server avoids recently used room words and records seen reports separately
 from correctness. A report is a personalization signal, not proof that a word

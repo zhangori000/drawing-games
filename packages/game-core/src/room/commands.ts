@@ -1,7 +1,11 @@
 import type { RoomContext } from './context'
 import { reject } from './context'
 import { handleDevSkipPhase } from './dev'
-import { handleDraftReplace, handleDraftSelect } from './draft'
+import {
+  handleDraftHighlight,
+  handleDraftReplace,
+  handleDraftSelect,
+} from './draft'
 import { handleDrawingOps, handleHintVote } from './drawing'
 import { handleGuess } from './guess'
 import {
@@ -53,6 +57,8 @@ export function dispatchCommand(ctx: RoomContext, command: RoomCommand): void {
       return handleDraftSelect(ctx, command)
     case 'draft.replace':
       return handleDraftReplace(ctx, command)
+    case 'draft.highlight':
+      return handleDraftHighlight(ctx, command)
     case 'drawing.ops':
       return handleDrawingOps(ctx, command)
     case 'guess.submit':
