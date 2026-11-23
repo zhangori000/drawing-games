@@ -582,8 +582,10 @@ async function expectOnScreen(page: Page, locator: Locator) {
 }
 
 /**
- * No hidden sideways scroll: every tool and color is visible at once, and
- * each is at least 40 px in its smaller dimension (a thumb-sized target).
+ * Every tool is visible at once with no sideways scroll of the toolbar; the
+ * 12 colors sit in one row that slides sideways, so each color is checked
+ * after swiping it into view. Every button is at least 40 px in its smaller
+ * dimension (a thumb-sized target).
  */
 async function expectAllToolsOnScreen(page: Page, toolbar: Locator) {
   const overflow = await toolbar.evaluate(
@@ -604,7 +606,14 @@ async function expectAllToolsOnScreen(page: Page, toolbar: Locator) {
     .getByRole('group', { name: 'Ink color' })
     .getByRole('button')
   expect(await colors.count()).toBe(12)
-  for (const color of await colors.all()) await expectOnScreen(page, color)
+  for (const color of await colors.all()) {
+    await color.scrollIntoViewIfNeeded()
+    await expectOnScreen(page, color)
+  }
+  // The slider starts back at black, where the drawer left it.
+  await toolbar
+    .getByTestId('color-slider')
+    .evaluate((element) => element.scrollTo({ left: 0 }))
   const small = await toolbar.evaluate((element) =>
     [...element.querySelectorAll('button')]
       .map((button) => {

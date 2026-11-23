@@ -55,7 +55,8 @@ export function CanvasPreview({
   return (
     <figure
       className={cx(
-        'relative aspect-[4/3] w-full overflow-hidden rounded-xl border-2 border-[#181713] bg-[#ded8cc]',
+        // An inline-size container, so the blur grows with the tile.
+        'relative aspect-[4/3] w-full overflow-hidden rounded-xl border-2 border-[#181713] bg-[#ded8cc] [container-type:inline-size]',
         className,
       )}
     >
@@ -64,7 +65,7 @@ export function CanvasPreview({
           ref={canvasRef}
           role="img"
           aria-label={`${label}'s drawing, blurred on purpose`}
-          className="absolute -left-[8%] -top-[8%] h-[116%] w-[116%] blur-[3px] saturate-150"
+          className="absolute -left-[8%] -top-[8%] h-[116%] w-[116%] blur-[max(3px,2cqi)] saturate-150"
           style={{ imageRendering: 'pixelated' }}
         />
       ) : (

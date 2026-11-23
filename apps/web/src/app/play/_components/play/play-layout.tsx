@@ -128,12 +128,20 @@ const TYPING_SIDEBAR =
   'clamp(16rem, calc(100cqw - (100cqh - 1rem) * 4 / 3 - 1rem), 26rem)'
 
 /**
- * The landscape drawer's sidebar: tools, opponent and feed. 17rem holds six
- * 40 px color swatches per row (with the panel's padding and border). The
+ * The landscape drawer's sidebar: tools, opponent and feed. 17rem shows six
+ * 40 px color swatches of the sliding color row at once (with the panel's
+ * padding and border). The
  * paper is limited by height on landscape phones, so this width costs it
  * nothing: 667 x 375 and 568 x 320 phones keep the same paper size.
  */
 const DRAWER_SIDEBAR = '17rem'
+
+/**
+ * A portrait paper's natural height: the play area's width less the pane's
+ * side padding (`px-2`), at 4:3, plus its top and bottom padding
+ * (`pt-2 pb-1`). `cqw` is the play area (the size container).
+ */
+const STACKED_PAPER_HEIGHT = 'calc((100cqw - 1rem) * 3 / 4 + 0.75rem)'
 
 /**
  * Where each region sits, per layout. The regions are always the same
@@ -146,12 +154,19 @@ function gridFor(
   mode: PlayLayoutMode,
   guessing: boolean,
   typing: boolean,
+  hug: boolean,
 ): CSSProperties {
   switch (mode) {
     case 'stacked':
       return {
         gridTemplateColumns: 'minmax(0, 1fr)',
-        gridTemplateRows: 'minmax(0, 1fr) auto auto auto',
+        // `hug`: the pane is only as tall as the banner plus the 4:3 paper
+        // (less when the screen is short), so the tools sit right under the
+        // paper and the spare height goes to the feed and the opponent's
+        // view instead of empty bands around the paper.
+        gridTemplateRows: hug
+          ? 'minmax(0, max-content) auto minmax(5.25rem, 1fr) auto'
+          : 'minmax(0, 1fr) auto auto auto',
         gridTemplateAreas: '"pane" "tools" "side" "dock"',
       }
     case 'wide':
@@ -179,7 +194,8 @@ function gridFor(
 
 /**
  * The drawing/guessing screen skeleton. Portrait phones stack banner,
- * canvas, a short feed beside a mini opponent tile, and the dock; wide
+ * canvas, tools, the feed beside the opponent's blurred view (which takes
+ * the spare height), and the dock; wide
  * screens put the canvas left and a sidebar right; landscape phones put
  * everything but the paper in a sidebar. Every region except the canvas has
  * a fixed size, so guesses and feedback never move the drawing.
@@ -214,6 +230,10 @@ export function PlayLayout(props: PlayLayoutProps) {
   const showOpponent = !chrome.opponentInDock
   const showSide =
     mode === 'stacked' ? showFeed : bannerInSide || showFeed || showOpponent
+  // Portrait with the feed row shown: the paper hugs the banner and tools.
+  // While a phone keyboard is up the feed row hides and the paper takes
+  // whatever is left, as before.
+  const hug = mode === 'stacked' && showSide
 
   return (
     <PlayLayoutContext value={chrome}>
@@ -222,7 +242,7 @@ export function PlayLayout(props: PlayLayoutProps) {
       <div className="flex min-h-0 flex-1 [container-type:size]">
         <div
           className="grid min-h-0 w-full [--play-sidebar:19rem] xl:[--play-sidebar:23rem]"
-          style={gridFor(mode, guessing, typing)}
+          style={gridFor(mode, guessing, typing, hug)}
           data-testid="play-layout"
           data-layout={mode}
           data-typing={chrome.feedInDock || chrome.opponentInDock || undefined}
@@ -234,13 +254,17 @@ export function PlayLayout(props: PlayLayoutProps) {
             {bannerInSide ? null : banner}
             <div
               className={cx(
-                'relative min-h-0 flex-1',
+                'relative min-h-0',
+                // Hugging, the paper box has its natural height and shrinks
+                // only when the screen is too short for it.
+                hug ? 'shrink' : 'flex-1',
                 mode === 'stacked'
                   ? cx('px-2', chrome.compactBanner ? 'py-1' : 'pt-2 pb-1')
                   : mode === 'wide'
                     ? 'p-3'
                     : 'p-2',
               )}
+              style={hug ? { height: STACKED_PAPER_HEIGHT } : undefined}
             >
               {canvas}
             </div>
@@ -267,8 +291,9 @@ export function PlayLayout(props: PlayLayoutProps) {
               }
               className={cx(
                 'flex min-h-0 min-w-0 bg-[#efe9de]',
+                // Portrait: as tall as its grid row, at least 5.25rem.
                 mode === 'stacked'
-                  ? 'h-[5.25rem] gap-2 border-t-2 border-[#181713] px-2 py-1.5'
+                  ? 'gap-2 border-t-2 border-[#181713] px-2 py-1.5'
                   : mode === 'wide'
                     ? 'flex-col gap-3 overflow-y-auto overscroll-contain border-l-2 border-[#181713] p-3'
                     : 'flex-col overflow-y-auto overscroll-contain border-l-2 border-[#181713]',
@@ -296,9 +321,10 @@ export function PlayLayout(props: PlayLayoutProps) {
                 <div
                   className={cx(
                     'shrink-0',
-                    mode === 'stacked' && 'w-[6.75rem]',
+                    // Portrait: the blurred view fills the row's height at
+                    // 4:3, up to 60% of the width; the feed takes the rest.
+                    mode === 'stacked' && 'aspect-[4/3] h-full max-w-[60%]',
                     mode === 'wide-short' && 'px-2 pt-2',
-                    mode === 'stacked' && 'h-full',
                   )}
                 >
                   {opponent}

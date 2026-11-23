@@ -209,59 +209,69 @@ export function DrawingToolbar({
     'data-layout': layout,
   } as const
 
-  if (layout !== 'strip') {
-    // Phones: every tool is on screen at once, with no hidden sideways
-    // scroll. Row one holds pen, eraser, size, undo, redo and clear; the 12
-    // colors fill two rows of six below, each at least 40 px in both
-    // directions. Sizes open from a small popover.
-    const panel = layout === 'panel'
+  if (layout === 'panel') {
+    // Landscape phones: a narrow sidebar panel. Every tool is on screen at
+    // once, with no hidden sideways scroll; sizes open from a popover.
     return (
       <div
         {...toolbarProps}
         className={cx(
-          'relative flex min-w-0 flex-col @container',
-          panel ? 'gap-1.5 p-2' : 'gap-1 px-2 py-1',
+          'relative flex min-w-0 flex-col gap-1.5 p-2 @container',
           disabled && 'pointer-events-none opacity-50',
           className,
         )}
       >
-        {panel ? (
-          <>
-            <div className="flex items-center justify-between gap-1">
-              {penButton}
-              {eraserButton}
-              <SizePicker
-                width={width}
-                color={color}
-                tool={tool}
-                onWidthChange={onWidthChange}
-                popoverClassName="top-[3.25rem] left-2 right-2"
-              />
-            </div>
-            <div className="flex items-center justify-between gap-1">
-              {undoButton}
-              {redoButton}
-              {clearButton}
-            </div>
-          </>
-        ) : (
-          <div className="flex min-w-0 items-center gap-1.5">
-            {penButton}
-            {eraserButton}
-            <SizePicker
-              width={width}
-              color={color}
-              tool={tool}
-              onWidthChange={onWidthChange}
-              popoverClassName="bottom-full left-2 mb-1"
-            />
-            <span className="min-w-0 flex-1" />
-            {undoButton}
-            {redoButton}
-            {clearButton}
-          </div>
+        <div className="flex items-center justify-between gap-1">
+          {penButton}
+          {eraserButton}
+          <SizePicker
+            width={width}
+            color={color}
+            tool={tool}
+            onWidthChange={onWidthChange}
+            popoverClassName="top-[3.25rem] left-2 right-2"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-1">
+          {undoButton}
+          {redoButton}
+          {clearButton}
+        </div>
+        <ColorSlider color={color} tool={tool} onColorChange={onColorChange} />
+        {status}
+      </div>
+    )
+  }
+
+  if (layout === 'rows') {
+    // Portrait phones: two short rows under the paper, every button at
+    // least 40 px. The tools fill the first; the 12 colors slide sideways
+    // in the second, so the panel never grows taller for more colors.
+    return (
+      <div
+        {...toolbarProps}
+        className={cx(
+          'relative flex min-w-0 flex-col gap-0.5 px-2 py-1 @container',
+          disabled && 'pointer-events-none opacity-50',
+          className,
         )}
-        <ColorGrid color={color} tool={tool} onColorChange={onColorChange} />
+      >
+        <div className="flex min-w-0 items-center gap-1.5">
+          {penButton}
+          {eraserButton}
+          <SizePicker
+            width={width}
+            color={color}
+            tool={tool}
+            onWidthChange={onWidthChange}
+            popoverClassName="bottom-full left-2 mb-1"
+          />
+          <span className="min-w-0 flex-1" />
+          {undoButton}
+          {redoButton}
+          {clearButton}
+        </div>
+        <ColorSlider color={color} tool={tool} onColorChange={onColorChange} />
         {status}
       </div>
     )
@@ -466,12 +476,12 @@ function SizePicker({
 }
 
 /**
- * Colors as an evenly spread grid (phones), all visible at once: two rows of
- * six, so every swatch is a 40 px or larger target. That is about 50 x 40 px
- * on a 320 px portrait phone and 62 x 40 px at 390 px; the landscape tool
- * panel is sized for 40 x 40 (`DRAWER_SIDEBAR` in play-layout.tsx).
+ * Colors in one row that slides sideways (phones): 40 x 40 px swatches side
+ * by side, as many as fit on screen, the rest a swipe away. The right edge
+ * fades while more colors wait there, and trailing space lets the last
+ * swatch scroll clear of the fade.
  */
-function ColorGrid({
+function ColorSlider({
   color,
   tool,
   onColorChange,
@@ -484,7 +494,8 @@ function ColorGrid({
     <div
       role="group"
       aria-label="Ink color"
-      className="grid grid-cols-6 gap-0.5"
+      data-testid="color-slider"
+      className="flex min-w-0 snap-x snap-proximity overflow-x-auto overscroll-x-contain pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden"
     >
       {DRAWING_COLORS.map((swatch, index) => {
         const selected = swatch.value === color && tool === 'pen'
@@ -496,7 +507,7 @@ function ColorGrid({
             aria-label={swatchLabel(swatch.name, index)}
             title={swatch.name}
             onClick={() => onColorChange(swatch.value)}
-            className="grid h-10 min-w-10 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35"
+            className="grid size-10 shrink-0 snap-start place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#5c4cf2]/35"
           >
             <span
               className={cx(

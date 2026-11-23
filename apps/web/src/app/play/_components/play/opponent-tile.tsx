@@ -101,7 +101,7 @@ export function OpponentTile({
   if (layout === 'stacked') {
     return (
       <div
-        className="relative flex h-full flex-col justify-center"
+        className="relative flex h-full flex-col justify-start"
         data-testid="opponent-tile"
       >
         <div className="relative [&_figcaption]:hidden">
@@ -113,7 +113,13 @@ export function OpponentTile({
             )}
           >
             <span aria-hidden="true">{TEAM_SYMBOLS[team]} </span>
-            {done ? `${name} solved` : name}
+            {done ? (
+              `${name} solved`
+            ) : (
+              <>
+                {name} · {status}
+              </>
+            )}
           </span>
         </div>
         {full ? (
