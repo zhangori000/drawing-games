@@ -29,29 +29,29 @@ export function StatusScreen({
   roomCode,
 }: StatusScreenProps) {
   return (
-    <ScrollPane className="px-4 py-6 sm:py-10">
-      <div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-4">
-        <div className="flex items-center justify-between gap-3">
+    <ScrollPane className="py-4 sm:px-4 sm:py-10">
+      <div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-3">
+        <div className="flex items-center justify-between gap-3 px-2 sm:px-0">
           <Link
             href="/"
             className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-bold text-black/60 hover:bg-black/5 hover:text-black"
           >
             <span aria-hidden="true">←</span> Home
           </Link>
-          <span className="rounded-full border-2 border-[#181713] bg-white px-3 py-1 font-mono text-sm font-black tracking-[0.2em]">
+          <span className="rounded-full border border-black/10 bg-white px-3 py-1 font-mono text-sm font-bold tracking-[0.2em]">
             {roomCode}
           </span>
         </div>
         <section
           aria-labelledby="status-title"
           className={cx(
-            'rounded-3xl border-2 border-[#181713] p-6 shadow-[6px_6px_0_#181713] sm:p-8',
+            'border-y border-black/10 px-4 py-4 sm:rounded-xl sm:border sm:p-8',
             tone === 'warn' ? 'bg-[#fff1c2]' : 'bg-[#fffdf7]',
           )}
         >
           <h1
             id="status-title"
-            className="flex items-center gap-3 text-3xl font-black tracking-[-0.04em]"
+            className="flex items-center gap-3 text-3xl font-bold tracking-[-0.04em]"
           >
             {busy ? <Spinner className="size-6" /> : null}
             {title}

@@ -127,7 +127,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
   if (account.status === 'signed-in' && !submitting) {
     return (
       <Shell>
-        <h1 className="text-4xl font-black tracking-[-0.05em]">
+        <h1 className="text-4xl font-bold tracking-[-0.05em]">
           You&apos;re signed in
         </h1>
         <p className="mt-3 text-black/65">
@@ -153,7 +153,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
 
   return (
     <Shell>
-      <h1 className="text-4xl font-black tracking-[-0.05em]">Quick account</h1>
+      <h1 className="text-4xl font-bold tracking-[-0.05em]">Quick account</h1>
       <p className="mt-3 leading-7 text-black/65">
         No email. Just a username and password so your word history and stats
         follow you.
@@ -162,7 +162,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
       <div
         role="tablist"
         aria-label="Account"
-        className="mt-6 grid grid-cols-2 gap-1 rounded-2xl border-2 border-[#181713] bg-white p-1"
+        className="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-black/10 bg-white p-1"
       >
         {tabs.map((tab) => (
           <button
@@ -174,7 +174,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
             aria-controls={`${baseId}-panel`}
             onClick={() => switchMode(tab.id)}
             className={cx(
-              'min-h-11 rounded-xl text-sm font-black transition',
+              'min-h-11 rounded-xl text-sm font-bold transition',
               mode === tab.id
                 ? 'bg-[#181713] text-white'
                 : 'text-black/60 hover:bg-black/5',
@@ -303,7 +303,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
         {formError ? (
           <p
             role="alert"
-            className="rounded-xl border-2 border-[#181713] bg-[#ff6b4a] px-4 py-3 text-sm font-bold text-[#181713]"
+            className="rounded-xl border border-black/10 bg-[#ff6b4a] px-4 py-3 text-sm font-bold text-[#181713]"
           >
             {formError}
           </p>
@@ -329,7 +329,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
 
 function Shell({ children }: { readonly children: ReactNode }) {
   return (
-    <main className="min-h-dvh bg-[#f5f0e8] px-5 py-6 text-[#181713] sm:py-10">
+    <main className="min-h-dvh bg-[#f5f0e8] px-3 py-6 text-[#181713] sm:py-10">
       <div className="mx-auto max-w-md">
         <Link
           href="/"
@@ -337,7 +337,7 @@ function Shell({ children }: { readonly children: ReactNode }) {
         >
           <span aria-hidden="true">←</span> Back to Dual Draw
         </Link>
-        <div className="mt-4 rounded-3xl border-2 border-[#181713] bg-[#fffdf7] p-6 shadow-[6px_6px_0_#181713] sm:p-8">
+        <div className="mt-4 rounded-xl border border-black/10 bg-[#fffdf7] p-4 sm:p-8">
           {children}
         </div>
       </div>
@@ -365,7 +365,7 @@ function Field({
 }) {
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-black">
+      <label htmlFor={id} className="text-sm font-bold">
         {label}
       </label>
       {children}

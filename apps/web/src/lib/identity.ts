@@ -22,6 +22,7 @@ import { randomId } from './random-id'
  * - `dd.seat.<CODE>.<memberId>` every seat, so several tabs can each hold one
  * - `dd.tab.<CODE>` (session)   memberId of the seat this tab is playing as
  * - `dd.displayName`            the last name the player typed
+ * - `dd.joinName.<CODE>` (session) the name typed with the code on the home page
  * - `dd.session` / `dd.clientSeq` (session) the protocol session for this tab
  */
 export interface Seat {
@@ -34,6 +35,7 @@ export interface Seat {
 const SEAT_PREFIX = 'dd.seat.'
 const TAB_PREFIX = 'dd.tab.'
 const DISPLAY_NAME_KEY = 'dd.displayName'
+const JOIN_NAME_PREFIX = 'dd.joinName.'
 const SESSION_ID_KEY = 'dd.session'
 const CLIENT_SEQ_KEY = 'dd.clientSeq'
 /** Rooms are deleted after 6 idle hours; a week covers any real comeback. */
@@ -165,6 +167,36 @@ export function getRememberedDisplayName(): string {
 export function rememberDisplayName(displayName: string): void {
   const trimmed = displayName.trim().slice(0, 24)
   if (trimmed) writeString('local', DISPLAY_NAME_KEY, trimmed)
+}
+
+/** Mirrors the room's name rules (trim, collapse spaces, 24 chars). */
+export function normalizeDisplayName(raw: string): string {
+  return raw.trim().replace(/\s+/g, ' ').slice(0, 24)
+}
+
+function joinNameKey(roomCode: string): string {
+  return `${JOIN_NAME_PREFIX}${roomCode}`
+}
+
+/**
+ * Keeps the name typed beside the room code on the home page, for this tab,
+ * so the room's join gate opens on the team step instead of asking again.
+ */
+export function saveJoinName(roomCode: string, displayName: string): void {
+  const name = normalizeDisplayName(displayName)
+  if (!name) return
+  writeString('session', joinNameKey(roomCode), name)
+  rememberDisplayName(name)
+}
+
+/** The name the home page handed over for this room, if any. */
+export function loadJoinName(roomCode: string): string | null {
+  const stored = readString('session', joinNameKey(roomCode))
+  return (stored && normalizeDisplayName(stored)) || null
+}
+
+export function clearJoinName(roomCode: string): void {
+  removeKey('session', joinNameKey(roomCode))
 }
 
 /** Random, opaque protocol session id for this tab (kept across refreshes). */

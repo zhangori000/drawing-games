@@ -49,7 +49,7 @@ function view(
 
 test('names the card the room picked when the draft clock ran out', () => {
   expect(autoPickNotice(view('word-draft'), view('drawing'))).toBe(
-    'Time’s up! We picked paper shredder (Hard +40) for you.',
+    'Time’s up! We picked paper shredder (Hard +400) for you.',
   )
 })
 

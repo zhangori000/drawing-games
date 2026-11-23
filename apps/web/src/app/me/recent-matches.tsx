@@ -23,12 +23,12 @@ export function RecentMatches({
     <section aria-labelledby="matches-heading" className="mt-10">
       <h2
         id="matches-heading"
-        className="text-2xl font-black tracking-[-0.03em]"
+        className="text-2xl font-bold tracking-[-0.03em]"
       >
         Recent matches
       </h2>
       {matches.length === 0 ? (
-        <p className="mt-4 rounded-2xl border-2 border-dashed border-black/20 p-6 text-center text-black/55">
+        <p className="mt-4 rounded-xl border-2 border-dashed border-black/20 p-4 text-center text-black/55">
           No finished matches yet.
         </p>
       ) : (
@@ -47,12 +47,12 @@ export function RecentMatches({
                 data-testid="match-card"
                 // Badges stack in a narrow left column so the score and the
                 // subtitle get the rest of the width, even on a 320 px phone.
-                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-2xl border-2 border-[#181713] bg-white p-4 sm:gap-x-4"
+                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-xl border border-black/10 bg-white p-4 sm:gap-x-4"
               >
                 <Badge tone={result.tone} className="justify-self-start">
                   {result.label}
                 </Badge>
-                <p className="whitespace-nowrap text-xl font-black tabular-nums">
+                <p className="whitespace-nowrap text-xl font-bold tabular-nums">
                   {match.teamScore}
                   <span className="mx-1 text-black/30">–</span>
                   {match.opponentScore}
@@ -66,7 +66,7 @@ export function RecentMatches({
                 ) : (
                   <span />
                 )}
-                <p className="line-clamp-2 break-words text-xs text-black/50">
+                <p className="break-words text-xs text-black/50">
                   {match.roundsPlayed} rounds
                   {match.withBots ? ' · with bots' : ''}
                   {match.endedReason === 'surrender' ? ' · forfeit' : ''}

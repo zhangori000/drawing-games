@@ -108,7 +108,7 @@ describe('GameRoom WebSocket protocol', () => {
 		try {
 			const view = await reconnected.view();
 			expect(view.seq).toBeGreaterThanOrEqual(applied.roomSeq);
-			expect(view.members.map((member) => member.displayName)).toEqual(['Ana', 'Pixel Pete']);
+			expect(view.members.map((member) => member.displayName)).toEqual(['Ana', 'Maya']);
 		} finally {
 			reconnected.close();
 		}

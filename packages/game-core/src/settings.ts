@@ -52,7 +52,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = Object.freeze({
   wordLength: Object.freeze({
     initialVisibility: 'hidden',
     revealPolicy: 'team-majority',
-    hintCost: 10,
+    hintCost: 100,
   }),
   // Forfeit any time, leading or trailing (a two-thirds team vote decides).
   surrender: Object.freeze({

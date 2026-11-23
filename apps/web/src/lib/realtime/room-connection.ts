@@ -596,7 +596,7 @@ export class RoomConnection {
     const recentAvoidIds = joinWordIds(history?.avoid)
     const command: JoinCommand = {
       type: 'room.join',
-      displayName: normalizeDisplayName(params.displayName),
+      displayName: identity.normalizeDisplayName(params.displayName),
       ...(accountToken ? { accountToken } : {}),
       ...(recentWordIds.length > 0 ? { recentWordIds } : {}),
       ...(recentAvoidIds.length > 0 ? { recentAvoidIds } : {}),
@@ -898,7 +898,7 @@ export class RoomConnection {
 
     const joinName = this.pendingJoin?.params.displayName
     const displayName = joinName
-      ? normalizeDisplayName(joinName)
+      ? identity.normalizeDisplayName(joinName)
       : (this.seat?.displayName ?? '')
     const seat = { ...decoded.payload, displayName }
     this.seats.saveSeat(this.roomCode, seat)
@@ -1040,11 +1040,6 @@ function writeTo(socket: WebSocketLike, data: string): void {
   } catch {
     // The socket is closing; pending commands are resent after reconnect.
   }
-}
-
-/** Mirrors the room's name rules (trim, collapse spaces, 24 chars). */
-function normalizeDisplayName(raw: string): string {
-  return raw.trim().replace(/\s+/g, ' ').slice(0, 24)
 }
 
 /** The room's `BAD_COMMAND` for a message over its size cap (1009 follows). */

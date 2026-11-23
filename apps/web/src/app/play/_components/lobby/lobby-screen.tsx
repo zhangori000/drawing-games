@@ -8,7 +8,15 @@ import {
   type SettingsDraft,
 } from '../../_lib/use-settings-draft'
 import { useMembers, useRoomSession } from '../room-session'
-import { Eyebrow, ScrollPane } from '../shared/layout'
+import { cx } from '@/components/ui/cx'
+
+import {
+  Eyebrow,
+  INSET_CLASS,
+  PAGE_CLASS,
+  ScrollPane,
+  SECTION_CLASS,
+} from '../shared/layout'
 import { useInviteLink } from '../top-bar'
 import { SettingsPanel } from './settings-panel'
 import { TeamPanel } from './team-panel'
@@ -21,7 +29,7 @@ export function LobbyScreen() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ScrollPane>
-        <div className="mx-auto grid w-full max-w-5xl gap-5 px-3 py-4 sm:px-5 sm:py-6">
+        <div className={PAGE_CLASS}>
           <InviteCard />
           <Teams />
           <SettingsPanel draft={draft} editable={me.isHost} />
@@ -39,27 +47,33 @@ function InviteCard() {
   return (
     <section
       aria-labelledby="invite-heading"
-      className="flex flex-wrap items-center gap-4 rounded-3xl border-2 border-[#181713] bg-[#181713] p-4 text-white shadow-[4px_4px_0_#5c4cf2] sm:p-5"
+      className={cx(
+        SECTION_CLASS,
+        'flex flex-wrap items-center gap-3 px-4 py-3 sm:p-3',
+      )}
     >
       <div className="min-w-0 flex-1">
-        <Eyebrow className="text-white/60">Invite friends</Eyebrow>
+        <Eyebrow>Invite friends</Eyebrow>
         <h2
           id="invite-heading"
           className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1"
         >
-          <span className="font-mono text-4xl font-black tracking-[0.2em] text-[#f8ff80]">
+          <span className="font-mono text-3xl font-bold tracking-[0.2em]">
             {roomCode}
           </span>
-          <span className="text-sm font-semibold text-white/70">
+          <span className="text-sm font-semibold text-black/55">
             {humans === 1 ? 'Just you so far' : `${humans} players here`}
           </span>
         </h2>
-        <p className="mt-1 truncate text-xs text-white/55">{link}</p>
+        {/* The button copies it; a phone has no room to show it too. */}
+        <p className="mt-1 hidden [overflow-wrap:anywhere] text-xs text-black/45 sm:block">
+          {link}
+        </p>
       </div>
       <CopyButton
         text={link}
         label="Copy invite link"
-        variant="lime"
+        variant="primary"
         size="md"
       />
     </section>
@@ -69,17 +83,19 @@ function InviteCard() {
 function Teams() {
   const { me, actions, pending } = useRoomSession()
   return (
-    <section aria-labelledby="teams-heading" className="grid gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-2 px-1">
-        <div>
-          <Eyebrow>Teams</Eyebrow>
-          <h2
-            id="teams-heading"
-            className="text-2xl font-black tracking-[-0.03em]"
-          >
-            Sun vs Moon
-          </h2>
-        </div>
+    <section aria-labelledby="teams-heading" className="grid gap-2">
+      <div
+        className={cx(
+          INSET_CLASS,
+          'flex flex-wrap items-center justify-between gap-2',
+        )}
+      >
+        <h2
+          id="teams-heading"
+          className="text-2xl font-bold tracking-[-0.03em]"
+        >
+          Teams
+        </h2>
         {me.isHost ? (
           <Button
             size="sm"
@@ -91,7 +107,7 @@ function Teams() {
           </Button>
         ) : null}
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-2 sm:gap-4 md:grid-cols-2">
         <TeamPanel team="A" />
         <TeamPanel team="B" />
       </div>
@@ -116,7 +132,7 @@ function LobbyActionBar({ draft }: { readonly draft: SettingsDraft }) {
     })
 
   return (
-    <div className="shrink-0 border-t-2 border-[#181713] bg-[#fffdf7] px-3 py-3 sm:px-5">
+    <div className="shrink-0 border-t border-black/10 bg-[#fffdf7] px-4 py-3 sm:px-3">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1" aria-live="polite">
           {blockers.length > 0 ? (
@@ -135,7 +151,7 @@ function LobbyActionBar({ draft }: { readonly draft: SettingsDraft }) {
               ) : null}
             </ul>
           ) : (
-            <p className="text-sm font-black text-[#0d5c41]">
+            <p className="text-sm font-bold text-[#0d5c41]">
               {me.isHost
                 ? 'Everyone’s set. Start when you like!'
                 : `Waiting for ${host?.displayName ?? 'the host'} to start.`}

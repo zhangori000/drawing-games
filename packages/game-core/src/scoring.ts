@@ -1,17 +1,30 @@
 import type { TeamId, TeamScores, WinStreak, WordDifficulty } from './types'
 import { otherTeam } from './types'
 
+/** Speed points for a guess at the very first instant of the round. */
+export const MAX_SPEED_POINTS = 1000
+/**
+ * How many times the speed points halve over a full round. The clock is an
+ * exponential decay on the exact time elapsed, so every millisecond costs a
+ * little and the first seconds cost the most: 1000, 500 a third of the way
+ * in, 250 at two thirds, 125 at the buzzer.
+ */
+const SPEED_HALVINGS = 3
+/** Speed points for a guess at the buzzer. */
+export const MIN_SPEED_POINTS = MAX_SPEED_POINTS / 2 ** SPEED_HALVINGS
+
 export const DIFFICULTY_BONUSES: Readonly<Record<WordDifficulty, number>> =
   Object.freeze({
     easy: 0,
-    medium: 20,
-    hard: 40,
+    medium: 200,
+    hard: 400,
   })
 
-export const WORD_LENGTH_HINT_COST = 10
-export const MAX_SHUTDOWN_BOUNTY = 30
-export const SHOWDOWN_POINTS_PER_CARD = 10
-export const SHOWDOWN_FIRST_CLEAR_BONUS = 20
+export const WORD_LENGTH_HINT_COST = 100
+export const SHUTDOWN_BOUNTY_PER_WIN = 100
+export const MAX_SHUTDOWN_BOUNTY = 300
+export const SHOWDOWN_POINTS_PER_CARD = 100
+export const SHOWDOWN_FIRST_CLEAR_BONUS = 200
 
 export interface GuessScoreInput {
   readonly secondsRemaining: number
@@ -42,7 +55,10 @@ export function getGuessScoreBreakdown(
     input.secondsRemaining,
     roundSeconds,
   )
-  const speedScore = Math.round(50 + 50 * (secondsRemaining / roundSeconds))
+  const elapsed = 1 - secondsRemaining / roundSeconds
+  const speedScore = Math.round(
+    MAX_SPEED_POINTS * 2 ** (-SPEED_HALVINGS * elapsed),
+  )
   const difficultyBonus = DIFFICULTY_BONUSES[input.difficulty]
   const hintCost = input.usedWordLengthHint ? WORD_LENGTH_HINT_COST : 0
 
@@ -87,8 +103,8 @@ export interface ShutdownBountyInput {
 }
 
 /**
- * A trailing team collects 10 points per opponent win beyond the first, capped
- * at 30, when it breaks that opponent's streak. Tied or leading teams cannot
+ * A trailing team collects 100 points per opponent win beyond the first, capped
+ * at 300, when it breaks that opponent's streak. Tied or leading teams cannot
  * collect a shutdown bounty.
  */
 export function calculateShutdownBounty(input: ShutdownBountyInput): number {
@@ -113,7 +129,10 @@ export function calculateShutdownBounty(input: ShutdownBountyInput): number {
     return 0
   }
 
-  return Math.min(MAX_SHUTDOWN_BOUNTY, 10 * (opponentWins - 1))
+  return Math.min(
+    MAX_SHUTDOWN_BOUNTY,
+    SHUTDOWN_BOUNTY_PER_WIN * (opponentWins - 1),
+  )
 }
 
 export function updateWinStreak(

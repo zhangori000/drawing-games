@@ -17,7 +17,7 @@ test('room info: reads the phase, count and both team rosters', () => {
         A: [{ name: 'Ana', bot: false }],
         B: [
           { name: 'Bo', bot: false },
-          { name: 'Doodlebot', bot: true },
+          { name: 'Leo', bot: true },
         ],
       },
     }),
@@ -29,7 +29,7 @@ test('room info: reads the phase, count and both team rosters', () => {
       A: [{ name: 'Ana', bot: false }],
       B: [
         { name: 'Bo', bot: false },
-        { name: 'Doodlebot', bot: true },
+        { name: 'Leo', bot: true },
       ],
     },
   })

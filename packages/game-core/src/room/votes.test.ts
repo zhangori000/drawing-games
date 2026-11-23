@@ -261,7 +261,7 @@ describe('surrender window', () => {
     expect(driver.fail({ type: 'round.continue', actorId: 'h' })).toEqual({
       code: 'NOT_ALLOWED',
       message:
-        'Sun is voting on a forfeit. Results continue when the clock runs out.',
+        'Team 1 is voting on a forfeit. Results continue when the clock runs out.',
     })
 
     // Two no votes of four: the 3-vote threshold is out of reach.

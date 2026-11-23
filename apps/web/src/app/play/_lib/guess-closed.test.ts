@@ -11,7 +11,7 @@ test('a drawer whose turn was taken over is told why they sit the word out', () 
   ) =>
     roundGuessClosedReason(
       { canGuess: false, solved: false, sittingOut: null, ...overrides },
-      'Moon',
+      'Team 2',
     )
   expect(round({ canGuess: true })).toBeNull()
   expect(round({ sittingOut: 'former-drawer' })).toBe(
@@ -19,7 +19,7 @@ test('a drawer whose turn was taken over is told why they sit the word out', () 
   )
   // Solving wins over sitting out: the round is over for the whole team.
   expect(round({ solved: true, sittingOut: 'former-drawer' })).toBe(
-    'Solved! Now watch Moon scramble.',
+    'Solved! Now watch Team 2 scramble.',
   )
   expect(round({})).toBe('Guessing is closed.')
 })

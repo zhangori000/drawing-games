@@ -45,10 +45,10 @@ test('phone guesser: typing and submitting keeps the canvas anchored', async ({
     await page.goto(`/play/${code}`)
     await join(page, 'Mina')
     await expect(
-      host.getByRole('list', { name: 'Sun players' }).getByText('Mina'),
+      host.getByRole('list', { name: 'Team 1 players' }).getByText('Mina'),
     ).toBeVisible()
 
-    const addMoonBot = host.getByRole('button', { name: 'Add bot to Moon' })
+    const addMoonBot = host.getByRole('button', { name: 'Add bot to Team 2' })
     const bots = host.locator('[data-testid="lobby-member"][data-kind="bot"]')
     await addMoonBot.click()
     await expect(bots).toHaveCount(1)
@@ -259,11 +259,8 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
       const code = await createRoom(host.page)
       await join(host.page, 'Ari')
       // The vote opens 20 s into the round, so it can be tapped both while
-      // still locked and once open. It lives under Advanced settings.
-      await host.page
-        .getByTestId('advanced-settings')
-        .locator('summary')
-        .click()
+      // still locked and once open. It lives under Advanced (`join` opens
+      // every settings block).
       await host.page
         .getByRole('button', { name: 'Less letter vote opens after' })
         .click()
@@ -555,9 +552,9 @@ async function createRoom(page: Page): Promise<string> {
   return code
 }
 
-/** Two Moon bots, the guest readies up, and the host starts the match. */
+/** Two Team 2 bots, the guest readies up, and the host starts the match. */
 async function startWithMoonBots(host: Page, guest: Page) {
-  const addMoonBot = host.getByRole('button', { name: 'Add bot to Moon' })
+  const addMoonBot = host.getByRole('button', { name: 'Add bot to Team 2' })
   const bots = host.locator('[data-testid="lobby-member"][data-kind="bot"]')
   await addMoonBot.click()
   await expect(bots).toHaveCount(1)
@@ -667,8 +664,21 @@ async function join(page: Page, name: string) {
     page.getByRole('heading', { name: 'Join the room' }),
   ).toBeVisible({ timeout: 30_000 })
   await page.getByLabel('Your name').fill(name)
-  await page.getByRole('button', { name: 'Join Sun' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Join Team 1' }).click()
   await expect(page.getByTestId('room-code')).toBeVisible({ timeout: 30_000 })
+  await openSettings(page)
+}
+
+/** Opens every block of lobby settings (they start as closed rows). */
+async function openSettings(page: Page) {
+  await page
+    .locator('details[data-settings-section]')
+    .evaluateAll((sections) => {
+      for (const section of sections) {
+        ;(section as HTMLDetailsElement).open = true
+      }
+    })
 }
 
 async function documentScroll(page: Page): Promise<number> {

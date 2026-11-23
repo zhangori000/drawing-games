@@ -235,21 +235,21 @@ export function CanvasLab() {
       ref={rootRef}
       className="fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-[#f5f0e8] text-[#181713]"
     >
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-[#181713] bg-[#f8ff80] px-3 py-2 sm:px-5">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-black/10 bg-[#fbf3cf] px-3 py-2 sm:px-3">
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/"
-            className="grid size-11 shrink-0 place-items-center rounded-xl border-2 border-[#181713] bg-white text-lg font-black transition hover:-translate-y-0.5"
+            className="grid size-11 shrink-0 place-items-center rounded-xl border border-black/10 bg-white text-lg font-bold transition hover:-translate-y-0.5"
             aria-label="Back to home"
           >
             ←
           </Link>
           <div className="min-w-0">
-            <p className="truncate text-sm font-black sm:text-base">
+            <p className="[overflow-wrap:anywhere] text-sm font-bold sm:text-base">
               Dual Draw · local canvas lab
             </p>
             {!keyboardOpen && (
-              <p className="truncate text-xs text-black/55">
+              <p className="[overflow-wrap:anywhere] text-xs text-black/55">
                 Vector ink now; authoritative rooms next
               </p>
             )}
@@ -259,14 +259,14 @@ export function CanvasLab() {
           <span className="hidden rounded-full border border-black/15 bg-white/55 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider sm:inline-flex">
             Round 1/6
           </span>
-          <span className="grid min-w-14 place-items-center rounded-full border-2 border-[#181713] bg-[#ff6b4a] px-3 py-1.5 font-mono text-sm font-black text-white">
+          <span className="grid min-w-14 place-items-center rounded-full border border-black/10 bg-[#ff6b4a] px-3 py-1.5 font-mono text-sm font-bold text-white">
             :54
           </span>
         </div>
       </header>
 
       <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)_auto]">
-        <div className="flex min-w-0 items-center gap-2 overflow-x-auto border-b-2 border-black/10 bg-white/70 px-3 py-2 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2 overflow-x-auto border-b-2 border-black/10 bg-white/70 px-3 py-2 sm:px-3">
           <ToolButton
             active={tool === 'pen'}
             label="Pen"
@@ -289,7 +289,7 @@ export function CanvasLab() {
                 setColor(swatch)
                 setTool('pen')
               }}
-              className="size-9 shrink-0 rounded-full border-2 border-[#181713] transition hover:scale-105 aria-pressed:ring-2 aria-pressed:ring-[#5c4cf2] aria-pressed:ring-offset-2"
+              className="size-9 shrink-0 rounded-full border border-black/10 transition hover:scale-105 aria-pressed:ring-2 aria-pressed:ring-[#5c4cf2] aria-pressed:ring-offset-2"
               style={{ backgroundColor: swatch }}
             />
           ))}
@@ -340,7 +340,7 @@ export function CanvasLab() {
           className="relative min-h-0 bg-[#ded8cc] p-2 sm:p-4"
           aria-label="Drawing area"
         >
-          <div className="relative h-full min-h-32 overflow-hidden rounded-2xl border-2 border-[#181713] bg-white shadow-[4px_4px_0_#181713]">
+          <div className="relative h-full min-h-32 overflow-hidden rounded-xl border border-black/10 bg-white">
             <canvas
               ref={canvasRef}
               className={`block size-full select-none ${tool === 'object-eraser' ? 'cursor-cell' : 'cursor-crosshair'}`}
@@ -361,7 +361,7 @@ export function CanvasLab() {
 
         <form
           onSubmit={submitGuess}
-          className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] gap-2 border-t-2 border-[#181713] bg-[#f5f0e8] p-3 sm:p-4 lg:col-start-1"
+          className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-black/10 bg-[#f5f0e8] p-3 sm:p-4 lg:col-start-1"
         >
           <label className="sr-only" htmlFor="guess-input">
             Your guess
@@ -374,11 +374,11 @@ export function CanvasLab() {
             autoComplete="off"
             enterKeyHint="send"
             placeholder="Type a guess—the canvas stays put"
-            className="min-h-12 min-w-0 rounded-xl border-2 border-[#181713] bg-white px-4 text-base outline-none placeholder:text-black/35 focus:ring-4 focus:ring-[#5c4cf2]/25"
+            className="min-h-12 min-w-0 rounded-xl border border-black/10 bg-white px-4 text-base outline-none placeholder:text-black/35 focus:ring-4 focus:ring-[#5c4cf2]/25"
           />
           <button
             type="submit"
-            className="min-h-12 rounded-xl border-2 border-[#181713] bg-[#5c4cf2] px-5 font-black text-white shadow-[2px_2px_0_#181713] transition hover:-translate-y-0.5"
+            className="min-h-12 rounded-xl border border-black/10 bg-[#5c4cf2] px-3 font-bold text-white transition hover:-translate-y-0.5"
           >
             Guess
           </button>
@@ -387,7 +387,7 @@ export function CanvasLab() {
             className={
               keyboardOpen
                 ? 'sr-only'
-                : 'col-span-2 h-5 truncate px-1 text-xs text-black/55'
+                : 'col-span-2 min-h-5 [overflow-wrap:anywhere] px-1 text-xs text-black/55'
             }
           >
             {lastGuess
@@ -396,13 +396,13 @@ export function CanvasLab() {
           </p>
         </form>
 
-        <aside className="hidden min-h-0 overflow-y-auto border-l-2 border-[#181713] bg-[#fffdf7] p-5 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:flex lg:flex-col lg:gap-5">
+        <aside className="hidden min-h-0 overflow-y-auto border-l border-black/10 bg-[#fffdf7] p-3 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:flex lg:flex-col lg:gap-3">
           <section>
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-black/45">
               Hard word score preview
             </p>
-            <div className="mt-3 rounded-2xl border-2 border-[#181713] bg-[#f8ff80] p-4">
-              <p className="text-4xl font-black tracking-[-0.06em]">
+            <div className="mt-3 rounded-xl border border-black/10 bg-[#fbf3cf] p-4">
+              <p className="text-4xl font-bold tracking-[-0.06em]">
                 {SCORE_PREVIEW.total}
                 <span className="ml-1 text-base">pts</span>
               </p>
@@ -427,7 +427,7 @@ export function CanvasLab() {
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-black/45">
               Opponent preview contract
             </p>
-            <div className="mt-3 grid aspect-video grid-cols-8 overflow-hidden rounded-2xl border-2 border-[#181713] bg-[#ded8cc] blur-[1.5px]">
+            <div className="mt-3 grid aspect-video grid-cols-8 overflow-hidden rounded-xl border border-black/10 bg-[#ded8cc] blur-[1.5px]">
               {Array.from({ length: 48 }, (_, index) => (
                 <span
                   key={index}
@@ -449,7 +449,7 @@ export function CanvasLab() {
             </p>
           </section>
 
-          <div className="mt-auto rounded-2xl bg-[#181713] p-4 text-sm leading-6 text-white/70">
+          <div className="mt-auto rounded-xl bg-[#181713] p-4 text-sm leading-6 text-white/70">
             This lab is intentionally local. It proves the drawing model and
             keyboard layout before networking can disguise UI bugs.
           </div>

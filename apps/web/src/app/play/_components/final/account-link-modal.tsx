@@ -127,14 +127,14 @@ function AccountLinkForm({
   }
 
   const input =
-    'min-h-12 w-full rounded-xl border-2 border-[#181713] bg-white px-4 text-base outline-none focus:ring-4 focus:ring-[#5c4cf2]/25'
+    'min-h-12 w-full rounded-xl border border-black/10 bg-white px-4 text-base outline-none focus:ring-4 focus:ring-[#5c4cf2]/25'
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-4">
       <div
         role="group"
         aria-label="Account"
-        className="grid grid-cols-2 gap-1 rounded-2xl border-2 border-[#181713] bg-white p-1"
+        className="grid grid-cols-2 gap-1 rounded-xl border border-black/10 bg-white p-1"
       >
         {(['signup', 'login'] as const).map((option) => (
           <button
@@ -146,7 +146,7 @@ function AccountLinkForm({
               setError(null)
             }}
             className={cx(
-              'min-h-11 rounded-xl text-sm font-black transition',
+              'min-h-11 rounded-xl text-sm font-bold transition',
               mode === option
                 ? 'bg-[#181713] text-white'
                 : 'text-black/60 hover:bg-black/5',
@@ -157,7 +157,7 @@ function AccountLinkForm({
         ))}
       </div>
       <div className="grid gap-1.5">
-        <label htmlFor={`${id}-user`} className="text-sm font-black">
+        <label htmlFor={`${id}-user`} className="text-sm font-bold">
           Username
         </label>
         <input
@@ -173,7 +173,7 @@ function AccountLinkForm({
         />
       </div>
       <div className="grid gap-1.5">
-        <label htmlFor={`${id}-pass`} className="text-sm font-black">
+        <label htmlFor={`${id}-pass`} className="text-sm font-bold">
           Password
         </label>
         <input
@@ -194,7 +194,7 @@ function AccountLinkForm({
       {error ? (
         <p
           role="alert"
-          className="rounded-xl border-2 border-[#181713] bg-[#ff6b4a] px-4 py-3 text-sm font-bold text-[#181713]"
+          className="rounded-xl border border-black/10 bg-[#ff6b4a] px-4 py-3 text-sm font-bold text-[#181713]"
         >
           {error}
         </p>

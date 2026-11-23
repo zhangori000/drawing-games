@@ -18,7 +18,7 @@ import {
 } from './constants'
 import type { RoomContext } from './context'
 import { patchState } from './context'
-import { botPickWord } from './draft'
+import { botHighlightWord, botPickWord } from './draft'
 import { applyDrawerOps } from './drawing'
 import { applyGuess, checkGuess } from './guess'
 import { findActiveMember, findMember } from './members'
@@ -166,6 +166,9 @@ export function runBotItem(ctx: RoomContext, item: BotScheduleItem): void {
   switch (action.type) {
     case 'draft.pick':
       botPickWord(ctx, bot.id)
+      return
+    case 'draft.highlight':
+      botHighlightWord(ctx, bot.id)
       return
     case 'draw.next-stroke':
       // Retired: bots no longer write the answer out.

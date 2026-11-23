@@ -150,7 +150,7 @@ export const roomSettingsPatchSchema = z.strictObject({
     .optional(),
   wordLengthMode: z.enum(['hidden-vote', 'shown', 'hidden']).optional(),
   hintUnlockSeconds: z.number().int().min(0).max(600).optional(),
-  hintCost: z.number().int().min(0).max(100).optional(),
+  hintCost: z.number().int().min(0).max(1000).optional(),
   difficultyMix: z.enum(['balanced', 'easy', 'mixed', 'hard']).optional(),
   packIds: z
     .array(
@@ -199,6 +199,8 @@ export const roundContinueCommandSchema = z.strictObject({
  */
 export const devSkipPhaseCommandSchema = z.strictObject({
   type: z.literal('dev.skip-phase'),
+  /** End the round with the host's team winning or losing it. */
+  outcome: z.enum(['win', 'lose']).optional(),
 })
 
 export const draftSelectCommandSchema = z.strictObject({

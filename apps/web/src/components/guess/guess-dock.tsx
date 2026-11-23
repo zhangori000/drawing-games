@@ -62,7 +62,7 @@ export interface GuessDockProps {
 
 const TONE_CLASSES: Readonly<Record<FeedbackTone, string>> = {
   correct: 'bg-[#1f9d72] text-white',
-  warm: 'bg-[#f8ff80] text-[#181713]',
+  warm: 'bg-[#fbf3cf] text-[#181713]',
   neutral: 'text-black/60',
   error: 'bg-[#ff6b4a] text-[#181713]',
 }
@@ -286,7 +286,7 @@ export function GuessDock({
           enterKeyHint="send"
           inputMode={compact && !disabled ? 'none' : 'text'}
           maxLength={MAX_GUESS_LENGTH}
-          className="min-h-11 min-w-0 rounded-xl border-2 border-[#181713] bg-white px-4 text-base text-[#181713] outline-none placeholder:text-black/40 focus:ring-4 focus:ring-[#5c4cf2]/25 disabled:bg-white/60"
+          className="min-h-11 min-w-0 rounded-xl border border-black/10 bg-white px-4 text-base text-[#181713] outline-none placeholder:text-black/40 focus:ring-4 focus:ring-[#5c4cf2]/25 disabled:bg-white/60"
         />
         {showKeyboardSwitch ? (
           <button
@@ -296,7 +296,7 @@ export function GuessDock({
             aria-label={compact ? 'Use phone keyboard' : 'Use compact keyboard'}
             title={compact ? 'Use phone keyboard' : 'Use compact keyboard'}
             data-testid="keyboard-switch"
-            className="grid min-h-11 min-w-11 place-items-center rounded-xl border-2 border-[#181713]/20 bg-white text-black/65 transition active:scale-95"
+            className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-black/10/20 bg-white text-black/65 transition active:scale-95"
           >
             <KeyboardIcon width={20} height={20} />
           </button>
@@ -306,14 +306,14 @@ export function GuessDock({
           disabled={disabled || value.trim().length === 0}
           onPointerDown={(event) => event.preventDefault()}
           aria-label="Send guess"
-          className="inline-flex min-h-11 min-w-12 items-center justify-center gap-1.5 rounded-xl border-2 border-[#181713] bg-[#5c4cf2] px-4 font-black text-white shadow-[2px_2px_0_#181713] transition active:translate-x-px active:translate-y-px active:shadow-none disabled:opacity-45"
+          className="inline-flex min-h-11 min-w-12 items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-[#5c4cf2] px-4 font-bold text-white transition active:translate-x-px active:translate-y-px active:shadow-none disabled:opacity-45"
         >
           <SendIcon width={18} height={18} />
           <span className="hidden @min-[28rem]:inline">Guess</span>
         </button>
         <div
           className={cx(
-            'flex h-6 min-w-0 items-center gap-2',
+            'flex min-h-6 min-w-0 items-center gap-2',
             showKeyboardSwitch ? 'col-span-3' : 'col-span-2',
           )}
         >
@@ -327,20 +327,20 @@ export function GuessDock({
               <span
                 key={feedback?.id ?? 'error'}
                 className={cx(
-                  'truncate rounded-full px-2.5 py-0.5 text-sm font-bold',
+                  '[overflow-wrap:anywhere] rounded-lg px-2.5 py-0.5 text-sm font-bold leading-5',
                   TONE_CLASSES[status.tone],
                 )}
               >
                 {status.message}
               </span>
             ) : disabled ? (
-              <span className="truncate px-1 text-xs text-black/45">
+              <span className="[overflow-wrap:anywhere] px-1 text-xs text-black/45">
                 {disabledReason}
               </span>
             ) : idleStatus !== undefined ? (
               idleStatus
             ) : (
-              <span className="truncate px-1 text-xs text-black/45">
+              <span className="[overflow-wrap:anywhere] px-1 text-xs text-black/45">
                 {GUESS_PRIVACY_NOTE}
               </span>
             )}

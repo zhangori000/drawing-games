@@ -88,7 +88,7 @@ function announcement(view: RoomView): string {
 function ReconnectingBanner() {
   return (
     <div role="status" className="flex justify-center">
-      <p className="flex items-center gap-2 rounded-full border-2 border-[#181713] bg-[#f8ff80] px-4 py-2 text-sm font-black shadow-[3px_3px_0_#181713]">
+      <p className="flex items-center gap-2 rounded-full border border-black/10 bg-[#fbf3cf] px-4 py-2 text-sm font-bold">
         <Spinner />
         Reconnecting… your seat is saved
       </p>

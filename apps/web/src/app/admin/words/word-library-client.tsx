@@ -363,13 +363,13 @@ export function WordLibraryClient() {
 
   return (
     <main className="min-h-dvh bg-[#f5f0e8] text-[#181713]">
-      <header className="border-b-2 border-[#181713] bg-[#f8ff80]">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-12">
+      <header className="border-b border-black/10 bg-[#fbf3cf]">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-3 py-4 sm:px-8 lg:px-12">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/"
               aria-label="Back to home"
-              className="grid size-11 shrink-0 place-items-center rounded-xl border-2 border-[#181713] bg-white text-lg font-black"
+              className="grid size-11 shrink-0 place-items-center rounded-xl border border-black/10 bg-white text-lg font-bold"
             >
               ←
             </Link>
@@ -377,7 +377,7 @@ export function WordLibraryClient() {
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-black/50">
                 Local admin tool
               </p>
-              <h1 className="truncate text-xl font-black tracking-tight sm:text-2xl">
+              <h1 className="[overflow-wrap:anywhere] text-xl font-bold tracking-tight sm:text-2xl">
                 Word library
               </h1>
             </div>
@@ -386,16 +386,16 @@ export function WordLibraryClient() {
             type="button"
             onClick={() => void exportCatalog()}
             disabled={busy}
-            className="rounded-xl border-2 border-[#181713] bg-white px-4 py-2.5 text-sm font-bold shadow-[2px_2px_0_#181713] disabled:opacity-50"
+            className="rounded-xl border border-black/10 bg-white px-4 py-2.5 text-sm font-bold disabled:opacity-50"
           >
             Export backup
           </button>
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-7xl gap-6 px-5 py-8 sm:px-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:px-12">
-        <aside className="self-start rounded-3xl border-2 border-[#181713] bg-[#fffdf7] p-4 lg:sticky lg:top-6">
-          <div className="rounded-2xl bg-[#181713] p-4 text-white">
+      <div className="mx-auto grid w-full max-w-7xl gap-4 px-3 py-8 sm:px-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:px-12">
+        <aside className="self-start rounded-xl border border-black/10 bg-[#fffdf7] p-4 lg:sticky lg:top-6">
+          <div className="rounded-xl bg-[#181713] p-4 text-white">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-white/55">
               Storage boundary
             </p>
@@ -423,7 +423,9 @@ export function WordLibraryClient() {
                     onClick={() => setSelectedCollectionId(collection.id)}
                     className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold hover:bg-black/5 aria-current:bg-[#5c4cf2] aria-current:text-white"
                   >
-                    <span className="truncate">{collection.name}</span>
+                    <span className="[overflow-wrap:anywhere]">
+                      {collection.name}
+                    </span>
                     <span
                       data-testid={
                         collection.kind === 'master'
@@ -454,7 +456,7 @@ export function WordLibraryClient() {
                 placeholder="Game night"
                 required
                 maxLength={80}
-                className="min-h-11 rounded-xl border-2 border-[#181713] bg-white px-3 text-base outline-none focus:ring-4 focus:ring-[#5c4cf2]/20"
+                className="min-h-11 rounded-xl border border-black/10 bg-white px-3 text-base outline-none focus:ring-4 focus:ring-[#5c4cf2]/20"
               />
               <button
                 type="submit"
@@ -468,7 +470,7 @@ export function WordLibraryClient() {
         </aside>
 
         <div className="min-w-0">
-          <section className="rounded-3xl border-2 border-[#181713] bg-white/70 p-5 shadow-[5px_5px_0_#181713] sm:p-7">
+          <section className="rounded-xl border border-black/10 bg-white/70 p-3 sm:p-7">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
               <div>
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#5c4cf2]">
@@ -476,7 +478,7 @@ export function WordLibraryClient() {
                     ? 'Derived automatically'
                     : 'Custom collection'}
                 </p>
-                <h2 className="mt-2 text-4xl font-black tracking-[-0.055em]">
+                <h2 className="mt-2 text-4xl font-bold tracking-[-0.055em]">
                   {selectedCollection?.name ?? 'Loading…'}
                 </h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-black/55">
@@ -502,12 +504,12 @@ export function WordLibraryClient() {
             )}
           </section>
 
-          <section className="mt-6 grid gap-6 xl:grid-cols-2">
+          <section className="mt-6 grid gap-4 xl:grid-cols-2">
             <form
               onSubmit={addWord}
-              className="rounded-3xl border-2 border-[#181713] bg-[#fffdf7] p-5 sm:p-6"
+              className="rounded-xl border border-black/10 bg-[#fffdf7] p-3 sm:p-4"
             >
-              <h2 className="text-2xl font-black tracking-tight">
+              <h2 className="text-2xl font-bold tracking-tight">
                 Add one word
               </h2>
               <p className="mt-1 text-sm text-black/50">
@@ -529,7 +531,7 @@ export function WordLibraryClient() {
                     required
                     maxLength={1000}
                     rows={3}
-                    className="rounded-xl border-2 border-[#181713] bg-white px-3 py-2.5 text-base font-normal outline-none focus:ring-4 focus:ring-[#5c4cf2]/20"
+                    className="rounded-xl border border-black/10 bg-white px-3 py-2.5 text-base font-normal outline-none focus:ring-4 focus:ring-[#5c4cf2]/20"
                   />
                 </label>
                 <label className="grid gap-1.5 text-xs font-bold">
@@ -537,7 +539,7 @@ export function WordLibraryClient() {
                   <select
                     name="difficulty"
                     defaultValue="medium"
-                    className="min-h-11 rounded-xl border-2 border-[#181713] bg-white px-3 text-base font-normal"
+                    className="min-h-11 rounded-xl border border-black/10 bg-white px-3 text-base font-normal"
                   >
                     <option value="easy">Easy</option>
                     <option value="medium">Medium</option>
@@ -563,7 +565,7 @@ export function WordLibraryClient() {
               <button
                 type="submit"
                 disabled={busy}
-                className="mt-5 min-h-12 w-full rounded-xl border-2 border-[#181713] bg-[#5c4cf2] px-4 font-black text-white shadow-[2px_2px_0_#181713] disabled:opacity-50"
+                className="mt-5 min-h-12 w-full rounded-xl border border-black/10 bg-[#5c4cf2] px-4 font-bold text-white disabled:opacity-50"
               >
                 Add to catalog
               </button>
@@ -571,9 +573,9 @@ export function WordLibraryClient() {
 
             <form
               onSubmit={importWords}
-              className="rounded-3xl border-2 border-[#181713] bg-[#181713] p-5 text-white sm:p-6"
+              className="rounded-xl border border-black/10 bg-[#181713] p-3 text-white sm:p-4"
             >
-              <h2 className="text-2xl font-black tracking-tight">
+              <h2 className="text-2xl font-bold tracking-tight">
                 Atomic JSON import
               </h2>
               <p className="mt-1 text-sm leading-6 text-white/55">
@@ -591,13 +593,13 @@ export function WordLibraryClient() {
                   placeholder={
                     '[{"term":"Kite","definition":"A light frame flown in the wind.","difficulty":"easy"}]'
                   }
-                  className="rounded-xl border border-white/25 bg-white/10 px-3 py-3 font-mono text-base font-normal leading-6 text-white outline-none placeholder:text-white/30 focus:ring-4 focus:ring-[#f8ff80]/20"
+                  className="rounded-xl border border-white/25 bg-white/10 px-3 py-3 font-mono text-base font-normal leading-6 text-white outline-none placeholder:text-white/30 focus:ring-4 focus:ring-[#fbf3cf]/20"
                 />
               </label>
               <button
                 type="submit"
                 disabled={busy || importText.trim().length === 0}
-                className="mt-4 min-h-12 w-full rounded-xl bg-[#f8ff80] px-4 font-black text-[#181713] disabled:opacity-40"
+                className="mt-4 min-h-12 w-full rounded-xl bg-[#fbf3cf] px-4 font-bold text-[#181713] disabled:opacity-40"
               >
                 Validate and import all
               </button>
@@ -607,13 +609,13 @@ export function WordLibraryClient() {
           {customCollections.length > 0 && words.length > 0 && (
             <form
               onSubmit={assignExistingWord}
-              className="mt-6 grid gap-3 rounded-2xl border-2 border-dashed border-black/25 bg-white/45 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+              className="mt-6 grid gap-3 rounded-xl border-2 border-dashed border-black/25 bg-white/45 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
             >
               <label className="grid gap-1.5 text-xs font-bold">
                 Existing word
                 <select
                   name="wordId"
-                  className="min-h-11 rounded-xl border-2 border-[#181713] bg-white px-3 text-base font-normal"
+                  className="min-h-11 rounded-xl border border-black/10 bg-white px-3 text-base font-normal"
                 >
                   {words.map((word) => (
                     <option key={word.id} value={word.id}>
@@ -626,7 +628,7 @@ export function WordLibraryClient() {
                 Custom collection
                 <select
                   name="collectionId"
-                  className="min-h-11 rounded-xl border-2 border-[#181713] bg-white px-3 text-base font-normal"
+                  className="min-h-11 rounded-xl border border-black/10 bg-white px-3 text-base font-normal"
                 >
                   {customCollections.map((collection) => (
                     <option key={collection.id} value={collection.id}>
@@ -653,7 +655,7 @@ export function WordLibraryClient() {
                 </p>
                 <h2
                   id="catalog-words-heading"
-                  className="mt-1 text-2xl font-black"
+                  className="mt-1 text-2xl font-bold"
                 >
                   {selectedCollection?.name ?? 'Collection'} words
                 </h2>
@@ -664,7 +666,7 @@ export function WordLibraryClient() {
             </div>
 
             {visibleWords.length === 0 ? (
-              <div className="mt-4 rounded-3xl border-2 border-dashed border-black/20 p-10 text-center text-sm text-black/45">
+              <div className="mt-4 rounded-xl border-2 border-dashed border-black/20 p-10 text-center text-sm text-black/45">
                 No words are visible in this collection yet.
               </div>
             ) : (
@@ -699,7 +701,7 @@ function Metric({
 }) {
   return (
     <div className="rounded-xl bg-[#f5f0e8] px-3 py-2.5">
-      <p className="text-2xl font-black">{value}</p>
+      <p className="text-2xl font-bold">{value}</p>
       <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-black/40">
         {label}
       </p>
@@ -730,7 +732,7 @@ function Field({
         defaultValue={defaultValue}
         placeholder={placeholder}
         required={required}
-        className="min-h-11 rounded-xl border-2 border-[#181713] bg-white px-3 text-base font-normal outline-none focus:ring-4 focus:ring-[#5c4cf2]/20"
+        className="min-h-11 rounded-xl border border-black/10 bg-white px-3 text-base font-normal outline-none focus:ring-4 focus:ring-[#5c4cf2]/20"
       />
     </label>
   )
@@ -758,12 +760,12 @@ function WordCard({
   return (
     <article
       aria-label={`${word.term} word`}
-      className="rounded-3xl border-2 border-[#181713] bg-[#fffdf7] p-5"
+      className="rounded-xl border border-black/10 bg-[#fffdf7] p-3"
     >
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-2xl font-black tracking-tight">{word.term}</h3>
+            <h3 className="text-2xl font-bold tracking-tight">{word.term}</h3>
             <Badge>{word.locale}</Badge>
             <Badge>{word.difficulty}</Badge>
             <Badge
@@ -839,7 +841,7 @@ function WordCard({
               defaultValue={word.definition}
               required
               rows={3}
-              className="rounded-xl border-2 border-[#181713] bg-white px-3 py-2 text-base font-normal"
+              className="rounded-xl border border-black/10 bg-white px-3 py-2 text-base font-normal"
             />
           </label>
           <label className="grid gap-1.5 text-xs font-bold">
@@ -847,7 +849,7 @@ function WordCard({
             <select
               name="difficulty"
               defaultValue={word.difficulty}
-              className="min-h-11 rounded-xl border-2 border-[#181713] bg-white px-3 text-base font-normal"
+              className="min-h-11 rounded-xl border border-black/10 bg-white px-3 text-base font-normal"
             >
               <option value="easy">Easy</option>
               <option value="medium">Medium</option>

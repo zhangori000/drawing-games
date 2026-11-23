@@ -75,7 +75,7 @@ test('with one shared word, the notice says whose pick the new drawer makes or w
         wordPicker: 'B',
       }),
     ),
-  ).toBe('Max left the room. You’ll draw the word Moon picks for both teams.')
+  ).toBe('Max left the room. You’ll draw the word Team 2 picks for both teams.')
 })
 
 test('a drawer who lost connection mid-drawing is named as such', () => {

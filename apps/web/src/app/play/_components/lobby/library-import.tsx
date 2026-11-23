@@ -81,7 +81,7 @@ function LibraryPicker({
           <Link
             href="/admin/words"
             target="_blank"
-            className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-black text-[#5c4cf2] underline underline-offset-4"
+            className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-[#5c4cf2] underline underline-offset-4"
           >
             Open Word Library
           </Link>
@@ -107,9 +107,9 @@ function LibraryPicker({
             <label
               key={collection.id}
               className={cx(
-                'flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[#5c4cf2]/35',
+                'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[#5c4cf2]/35',
                 checked
-                  ? 'border-[#181713] bg-[#f8ff80]'
+                  ? 'border-[#181713] bg-[#fbf3cf]'
                   : 'border-black/15 bg-white',
                 empty && 'cursor-not-allowed opacity-50',
               )}
@@ -124,7 +124,7 @@ function LibraryPicker({
                 className="size-5 accent-[#181713]"
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-black">
+                <span className="block [overflow-wrap:anywhere] font-bold">
                   {collection.name}
                 </span>
                 <span className="block text-xs text-black/55">
@@ -133,7 +133,7 @@ function LibraryPicker({
                     : 'Custom collection'}
                 </span>
               </span>
-              <span className="shrink-0 font-mono text-sm font-black tabular-nums">
+              <span className="shrink-0 font-mono text-sm font-bold tabular-nums">
                 {collection.terms.length}
               </span>
             </label>

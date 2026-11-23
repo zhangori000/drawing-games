@@ -688,7 +688,7 @@ describe('near-miss feedback stays private', () => {
     driver.ok({ type: 'match.start', actorId: 'ana' })
     const drawer = driver.drawer('A')
     const [first, second] = ['ana', 'ben', 'dev'].filter((id) => id !== drawer)
-    // Deal until Sun's drawer holds a two-word card to pick.
+    // Deal until Team 1's drawer holds a two-word card to pick.
     const pick = () =>
       driver
         .teamRound('A')

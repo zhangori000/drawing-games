@@ -61,10 +61,10 @@ function Toast({
     <div
       role={item.tone === 'error' ? 'alert' : 'status'}
       className={cx(
-        'pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border-2 border-[#181713] px-4 py-3 text-sm font-semibold shadow-[4px_4px_0_#181713]',
+        'pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl border border-black/10 px-4 py-3 text-sm font-semibold',
         item.tone === 'error'
           ? 'bg-[#ff6b4a] text-[#181713]'
-          : 'bg-[#f8ff80] text-[#181713]',
+          : 'bg-[#fbf3cf] text-[#181713]',
       )}
     >
       <p className="min-w-0 flex-1 leading-5">{item.message}</p>

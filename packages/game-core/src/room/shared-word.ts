@@ -9,7 +9,7 @@ import type { RoomMember, RoomState, RoundState } from './types'
  * undefined when each team picks its own word. `trailing` gives the pick to
  * the team behind, `leading` to the team ahead; a tie, and `alternate`
  * always, give it to the team that did not pick the previous shared word in
- * this match (Sun picks the first). Deterministic: scores and history only.
+ * this match (Team 1 picks the first). Deterministic: scores and history only.
  */
 export function chooseWordPicker(
   settings: RoomSettings,

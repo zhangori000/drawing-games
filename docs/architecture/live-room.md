@@ -148,8 +148,8 @@ the next one.`), no hint vote, not counted as a possible guesser for a
   (`countFreshWords`, the draft's rule), so a custom "chair" (or "chairs")
   is not fresh for someone whose history holds `everyday/chair`.
 - `lobby.add-bot` (host, lobby): ids `bot_<n>`; names cycle through
-  `Pixel Pete, Doodlebot, Sketchy, Inkling, Scribbles, Smudge, Squiggles,
-Blotto`. Bots are always connected and ready and never have accounts.
+  `Maya, Leo, Nina, Sam, Zoe, Omar, Ivy,
+Jack`. Bots are always connected and ready and never have accounts.
 - `lobby.remove-member` (host, lobby, not self).
 - `match.start` (host, lobby): each team needs 2–8 members, at least 2 of
   them connected (bots always are), and every connected human other than
@@ -157,8 +157,8 @@ Blotto`. Bots are always connected and ready and never have accounts.
   is the `connected` flag, not the reconnect grace, so the projection needs
   no clock. Offline members beyond the minimum do not block. Blockers appear
   in `LobbyView.blockers` in plain words, e.g.
-  `Moon needs at least 2 players`,
-  `Dev is offline, so Moon would start with 1 player`,
+  `Team 2 needs at least 2 players`,
+  `Dev is offline, so Team 2 would start with 1 player`,
   `Waiting for Theo to ready up`.
 
 ### Drawer rotation
@@ -235,7 +235,7 @@ At round start, for team A then team B:
    cards).
 2. **Slots**: `difficultySlots(settings.difficultyMix, wordChoiceCount, rng)`.
    `balanced` means three cards are always one easy, one medium, one hard,
-   each labelled with its bonus (+0/+20/+40) so the choice is meaningful.
+   each labelled with its bonus (+0/+200/+400) so the choice is meaningful.
 3. **Exclusions, filled in stages** (`selectDraftWords`). Never offered:
    the drawer's own live cards and words replaced earlier this round. The
    slots are filled from the strictest stage that still has words, and a
@@ -343,7 +343,7 @@ increments per team draft. `canvas.reset` is emitted for both team canvases
   feed keeps the last 60 guesses; near-miss verdicts in it are private too
   (see projection secrecy).
 - A correct guess locks that team's points:
-  `round(50 + 50·remaining/drawingSeconds) + {0,20,40} − hintCost?`, never
+  `round(1000·2^(−3·elapsed/drawingSeconds)) + {0,200,400} − hintCost?`, never
   below 0. The other team keeps playing against the same deadline. Both
   solved ends the round early.
 - Length hint (`hidden-vote`): from `hintUnlockSeconds` after drawing starts,
@@ -411,9 +411,9 @@ increments per team draft. `canvas.reset` is emitted for both team canvases
   the latest change by a command or due work.
 - Showdown (if enabled and both teams have at least one card): each team
   redraws its own previously chosen words, shuffled, relay style. A correct
-  guess clears the card (+10), advances to the next card and the next relay
+  guess clears the card (+100), advances to the next card and the next relay
   drawer, and resets that team's canvas (`m<match>-sd-<team>-<index>`). The
-  first team to clear everything gets +20. Ends when both finish or at the
+  first team to clear everything gets +200. Ends when both finish or at the
   deadline. No difficulty, hint, or shutdown modifiers.
 - Final (`stats` phase, untimed): winner by total score; `largestLead` is
   the biggest margin each team held after any round end or showdown score

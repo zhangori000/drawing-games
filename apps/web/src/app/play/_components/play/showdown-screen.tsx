@@ -63,9 +63,12 @@ export function ShowdownScreen({
     ) : (
       <NoteBanner tone={mine.finished ? 'dark' : 'plain'}>
         <div className="min-w-0 flex-1">
-          <p className="flex min-w-0 items-center gap-2 font-black">
+          <p className="flex min-w-0 items-center gap-2 font-bold">
             <CardPips cleared={mine.cleared} count={mine.cardCount} />
-            <span className="truncate" data-testid="showdown-progress">
+            <span
+              className="[overflow-wrap:anywhere]"
+              data-testid="showdown-progress"
+            >
               {mine.finished
                 ? `All ${mine.cardCount} cards cleared!${firstClear ? ` +${showdown.finishBonus} for finishing first` : ''}`
                 : `Card ${mine.cardIndex + 1} of ${mine.cardCount} · ${presence?.short ?? `${mine.drawerName ?? 'Someone'} is drawing`}`}
@@ -73,7 +76,7 @@ export function ShowdownScreen({
           </p>
           <BannerDetail
             className={cx(
-              'line-clamp-2 text-xs font-semibold',
+              'text-xs font-semibold',
               mine.finished ? 'text-white/70' : 'text-black/55',
             )}
           >

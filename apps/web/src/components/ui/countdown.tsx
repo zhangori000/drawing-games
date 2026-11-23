@@ -70,7 +70,7 @@ export function Countdown({
       role="timer"
       aria-label={`${label}: ${secondsLeft} seconds`}
       className={cx(
-        'grid min-w-16 place-items-center rounded-full border-2 border-[#181713] px-3 py-1.5 font-mono text-base font-black tabular-nums transition-colors',
+        'grid min-w-16 place-items-center rounded-full border border-black/10 px-3 py-1.5 font-mono text-base font-bold tabular-nums transition-colors',
         // Ink on coral is about 6.4:1 (white on coral was 2.8:1).
         urgent
           ? 'animate-urgent-pulse bg-[#ff6b4a] text-[#181713] motion-reduce:animate-none'

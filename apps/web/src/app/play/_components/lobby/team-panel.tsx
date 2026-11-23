@@ -17,6 +17,7 @@ import { Modal } from '@/components/ui/modal'
 import { TEAM_COLORS, TeamBadge } from '@/components/ui/team-badge'
 
 import { useMembers, useRoomSession } from '../room-session'
+import { SECTION_CLASS } from '../shared/layout'
 
 /** One team's roster with join/host controls. */
 export function TeamPanel({ team }: { readonly team: TeamId }) {
@@ -38,15 +39,15 @@ export function TeamPanel({ team }: { readonly team: TeamId }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col rounded-3xl border-2 border-[#181713] bg-[#fffdf7] shadow-[4px_4px_0_#181713]"
+      className={cx(SECTION_CLASS, 'flex flex-col sm:overflow-hidden')}
     >
       <header
-        className="flex flex-wrap items-center gap-2 rounded-t-[1.35rem] border-b-2 border-[#181713] px-4 py-3"
+        className="flex flex-wrap items-center gap-2 border-b border-black/10 px-4 py-2"
         style={{ backgroundColor: `${TEAM_COLORS[team]}22` }}
       >
         <h2 id={headingId} className="flex items-center gap-2">
           <TeamBadge team={team} />
-          <span className="font-mono text-sm font-black tabular-nums text-black/60">
+          <span className="font-mono text-sm font-bold tabular-nums text-black/60">
             {members.length}/{MAX_MEMBERS_PER_TEAM}
           </span>
           {mine ? (
@@ -70,7 +71,7 @@ export function TeamPanel({ team }: { readonly team: TeamId }) {
           {me.isHost ? (
             <Button
               size="sm"
-              variant="dark"
+              variant="secondary"
               disabled={full}
               loading={pending.has(`bot-${team}`)}
               onClick={() =>
@@ -96,7 +97,7 @@ export function TeamPanel({ team }: { readonly team: TeamId }) {
           />
         ))}
         {members.length < MIN_MEMBERS_PER_TEAM ? (
-          <li className="rounded-2xl border-2 border-dashed border-black/20 px-3 py-3 text-sm text-black/50">
+          <li className="px-2 py-2 text-sm text-black/50">
             {members.length === 0
               ? `Nobody on ${TEAM_NAMES[team]} yet.`
               : `${TEAM_NAMES[team]} needs ${MIN_MEMBERS_PER_TEAM - members.length} more.`}
@@ -157,21 +158,23 @@ function MemberRow({
       data-testid="lobby-member"
       data-kind={member.kind}
       className={cx(
-        'flex min-h-12 items-center gap-2 rounded-2xl px-2 py-1.5',
-        isMe && 'bg-[#f8ff80]/60',
+        'flex min-h-12 items-center gap-2 rounded-xl px-2 py-1.5',
+        isMe && 'bg-[#fbf3cf]/60',
         !member.connected && 'opacity-55',
       )}
     >
       <span
         aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-[#181713] text-sm font-black text-white"
+        className="grid size-9 shrink-0 place-items-center rounded-full border border-black/10 text-sm font-bold text-white"
         style={{ backgroundColor: TEAM_COLORS[member.team] }}
       >
         {bot ? '🤖' : member.displayName.slice(0, 1).toUpperCase() || '?'}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate font-black">{member.displayName}</span>
+          <span className="[overflow-wrap:anywhere] font-bold">
+            {member.displayName}
+          </span>
           {isMe ? (
             <span className="shrink-0 text-xs font-bold text-black/50">
               (you)
@@ -188,7 +191,7 @@ function MemberRow({
       {bot || member.isHost ? null : (
         <span
           className={cx(
-            'shrink-0 rounded-full border-2 px-2 py-0.5 text-xs font-black',
+            'shrink-0 rounded-full border-2 px-2 py-0.5 text-xs font-bold',
             member.ready
               ? 'border-[#181713] bg-[#1f9d72] text-white'
               : 'border-black/15 text-black/50',
@@ -208,7 +211,7 @@ function MemberRow({
               )
             }
           >
-            <span aria-hidden="true" className="text-lg font-black">
+            <span aria-hidden="true" className="text-lg font-bold">
               ⇄
             </span>
           </IconButton>
@@ -217,10 +220,7 @@ function MemberRow({
             disabled={pending.has(`remove-${member.id}`)}
             onClick={onRemove}
           >
-            <span
-              aria-hidden="true"
-              className="text-xl font-black leading-none"
-            >
+            <span aria-hidden="true" className="text-xl font-bold leading-none">
               ×
             </span>
           </IconButton>
@@ -231,8 +231,8 @@ function MemberRow({
 }
 
 const TAG_TONES = {
-  lime: 'border-[#181713] bg-[#f8ff80] text-[#181713]',
-  ink: 'border-[#181713] bg-[#181713] text-white',
+  lime: 'border-[#181713] bg-[#fbf3cf] text-[#181713]',
+  ink: 'border-black/10 bg-black/5 text-black/60',
   violet: 'border-[#5c4cf2] bg-[#ded9ff] text-[#2d2190]',
   plain: 'border-black/20 bg-white text-black/60',
 } as const
@@ -247,7 +247,7 @@ function Tag({
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded-full border px-1.5 text-[10px] font-black uppercase tracking-wider',
+        'inline-flex items-center rounded-full border px-1.5 text-[10px] font-bold uppercase tracking-wider',
         TAG_TONES[tone],
       )}
     >

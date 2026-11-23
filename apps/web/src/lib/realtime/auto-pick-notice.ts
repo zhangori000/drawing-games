@@ -13,7 +13,7 @@ const LABELS: Readonly<Record<WordDifficulty, string>> = {
 /**
  * When the draft clock runs out before this drawer picks, the room picks a
  * card for them and the screen jumps straight to drawing. This says so, once,
- * on that switch: "Time's up! We picked paper shredder (Hard +40) for you."
+ * on that switch: "Time's up! We picked paper shredder (Hard +400) for you."
  * Null for every other view change (a reload mid-round included; the word
  * banner keeps a short note for the whole round).
  */

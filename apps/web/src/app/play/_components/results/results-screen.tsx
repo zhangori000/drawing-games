@@ -16,7 +16,13 @@ import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
 import { breakdownParts, formatSeconds, signedPoints } from '../../_lib/format'
 import { useRoomSession } from '../room-session'
 import { DifficultyChip } from '../shared/difficulty-chip'
-import { Eyebrow, ScrollPane } from '../shared/layout'
+import {
+  Eyebrow,
+  INSET_CLASS,
+  PAGE_CLASS,
+  ScrollPane,
+  SECTION_CLASS,
+} from '../shared/layout'
 import { ReadOnlyCanvas } from '../shared/room-canvas'
 
 const NEXT_LABELS = {
@@ -39,30 +45,29 @@ export function ResultsScreen({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ScrollPane>
-        <div className="mx-auto grid w-full max-w-5xl gap-4 px-3 py-4 sm:px-5 sm:py-6">
-          <header aria-live="polite">
+        <div className={PAGE_CLASS}>
+          <header aria-live="polite" className={INSET_CLASS}>
             <Eyebrow>Round {results.roundNumber} results</Eyebrow>
             <h2
-              className="text-3xl font-black tracking-[-0.04em] sm:text-4xl"
+              className="text-3xl font-bold tracking-[-0.04em] sm:text-4xl"
               data-testid="round-winner"
             >
               {winner
-                ? `${TEAM_SYMBOLS[winner]} ${TEAM_NAMES[winner]} takes round ${results.roundNumber}!`
+                ? `${TEAM_NAMES[winner]} wins round ${results.roundNumber}`
                 : results.teams.A.solved || results.teams.B.solved
-                  ? 'Dead heat — round tied'
-                  : 'Nobody cracked it this time'}
+                  ? 'Round tied'
+                  : 'Nobody solved it'}
             </h2>
             {winner && results.shutdownBonus > 0 ? (
-              <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-2xl border-2 border-[#181713] bg-[#f8ff80] px-3 py-2 text-sm font-black shadow-[3px_3px_0_#181713]">
-                <span aria-hidden="true">⚡</span>
-                Shutdown bonus {signedPoints(results.shutdownBonus)} —{' '}
-                {TEAM_NAMES[winner]} snapped {TEAM_NAMES[otherTeam(winner)]}’s
-                win streak.
+              <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-xl border border-black/10 bg-[#fbf3cf] px-3 py-2 text-sm font-bold">
+                Shutdown bonus {signedPoints(results.shutdownBonus)}:{' '}
+                {TEAM_NAMES[winner]} ended {TEAM_NAMES[otherTeam(winner)]}’s win
+                streak.
               </p>
             ) : null}
           </header>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-2 sm:gap-4 md:grid-cols-2">
             {TEAM_IDS.map((team) => (
               <TeamResult
                 key={team}
@@ -76,20 +81,20 @@ export function ResultsScreen({
 
           <section
             aria-label="Scores"
-            className="grid grid-cols-2 gap-3"
+            className={cx(INSET_CLASS, 'grid grid-cols-2 gap-3')}
             data-testid="results-scores"
           >
             {TEAM_IDS.map((team) => (
               <div
                 key={team}
-                className="rounded-2xl border-2 border-[#181713] px-4 py-3 text-white"
+                className="rounded-xl border border-black/10 px-4 py-3 text-white"
                 style={{ backgroundColor: TEAM_COLORS[team] }}
               >
-                <p className="text-sm font-black">
+                <p className="text-sm font-bold">
                   <span aria-hidden="true">{TEAM_SYMBOLS[team]} </span>
                   {TEAM_NAMES[team]}
                 </p>
-                <p className="font-mono text-3xl font-black tabular-nums">
+                <p className="font-mono text-3xl font-bold tabular-nums">
                   {results.scores[team]}
                   <span className="sr-only"> points</span>
                 </p>
@@ -99,9 +104,9 @@ export function ResultsScreen({
         </div>
       </ScrollPane>
 
-      <div className="shrink-0 border-t-2 border-[#181713] bg-[#fffdf7] px-3 py-3 sm:px-5">
+      <div className="shrink-0 border-t border-black/10 bg-[#fffdf7] px-4 py-3 sm:px-3">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-black" aria-live="off">
+          <p className="text-sm font-bold" aria-live="off">
             {next.countdown}{' '}
             <span className="font-mono tabular-nums">
               {secondsLeft ?? '…'}s
@@ -151,16 +156,13 @@ function TeamResult({
   return (
     <article
       aria-label={`${name} this round`}
-      className={cx(
-        'overflow-hidden rounded-3xl border-2 border-[#181713] bg-[#fffdf7]',
-        won ? 'shadow-[6px_6px_0_#181713]' : 'shadow-[3px_3px_0_#181713]',
-      )}
+      className={cx(SECTION_CLASS, 'sm:overflow-hidden')}
     >
       <header
-        className="flex items-center gap-2 border-b-2 border-[#181713] px-4 py-2.5 text-white"
+        className="flex items-center gap-2 border-b border-black/10 px-4 py-2 text-white"
         style={{ backgroundColor: TEAM_COLORS[result.team] }}
       >
-        <span className="font-black">
+        <span className="font-bold">
           <span aria-hidden="true">{TEAM_SYMBOLS[result.team]} </span>
           {name}
           {mine ? (
@@ -168,19 +170,19 @@ function TeamResult({
           ) : null}
         </span>
         {won ? (
-          <span className="ml-auto rounded-full bg-[#f8ff80] px-2 py-0.5 text-xs font-black text-[#181713]">
+          <span className="ml-auto rounded-full bg-[#fbf3cf] px-2 py-0.5 text-xs font-bold text-[#181713]">
             Round winner
           </span>
         ) : null}
       </header>
-      <div className="grid gap-3 p-4">
+      <div className="grid gap-3 px-4 py-3">
         <div>
           <p className="text-xs font-semibold text-black/55">
             {result.drawerName} drew
           </p>
           <p className="flex flex-wrap items-center gap-2">
             <strong
-              className="text-2xl font-black tracking-[-0.03em]"
+              className="text-2xl font-bold tracking-[-0.03em]"
               data-testid="result-word"
             >
               {result.term}
@@ -202,13 +204,13 @@ function TeamResult({
         />
         {result.solved && result.breakdown ? (
           <div className="grid gap-2">
-            <p className="text-sm font-black">
+            <p className="text-sm font-bold">
               {result.solverName} solved it
               {result.solveSeconds !== null
                 ? ` in ${formatSeconds(result.solveSeconds)}`
                 : ''}
             </p>
-            <dl className="grid gap-1 rounded-2xl bg-black/[0.04] p-3 text-sm">
+            <dl className="grid gap-1 text-sm">
               {breakdownParts(
                 result.breakdown,
                 result.difficulty,
@@ -216,7 +218,7 @@ function TeamResult({
               ).map((part) => (
                 <div key={part.label} className="flex justify-between gap-2">
                   <dt className="text-black/65">{part.label}</dt>
-                  <dd className="font-mono font-black tabular-nums">
+                  <dd className="font-mono font-bold tabular-nums">
                     {signedPoints(part.points)}
                   </dd>
                 </div>
@@ -224,21 +226,21 @@ function TeamResult({
               {shutdown > 0 ? (
                 <div className="flex justify-between gap-2">
                   <dt className="text-black/65">Shutdown bonus</dt>
-                  <dd className="font-mono font-black tabular-nums">
+                  <dd className="font-mono font-bold tabular-nums">
                     {signedPoints(shutdown)}
                   </dd>
                 </div>
               ) : null}
               <div className="mt-1 flex justify-between gap-2 border-t-2 border-black/10 pt-1">
-                <dt className="font-black">Round total</dt>
-                <dd className="font-mono text-base font-black tabular-nums">
+                <dt className="font-bold">Round total</dt>
+                <dd className="font-mono text-base font-bold tabular-nums">
                   {signedPoints(total)}
                 </dd>
               </div>
             </dl>
           </div>
         ) : (
-          <p className="rounded-2xl bg-black/[0.04] p-3 text-sm font-semibold text-black/60">
+          <p className="text-sm font-semibold text-black/60">
             Not solved · 0 points
           </p>
         )}

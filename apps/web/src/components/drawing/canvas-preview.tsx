@@ -56,7 +56,7 @@ export function CanvasPreview({
     <figure
       className={cx(
         // An inline-size container, so the blur grows with the tile.
-        'relative aspect-[4/3] w-full overflow-hidden rounded-xl border-2 border-[#181713] bg-[#ded8cc] [container-type:inline-size]',
+        'relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-black/10 bg-[#ded8cc] [container-type:inline-size]',
         className,
       )}
     >

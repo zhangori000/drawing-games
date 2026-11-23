@@ -46,23 +46,23 @@ The room server, not a browser, owns every transition and deadline.
 
 ## Proposed default settings
 
-| Setting                   |                                                Default | Allowed initially                          |
-| ------------------------- | -----------------------------------------------------: | ------------------------------------------ |
-| Players                   |                                              4 minimum | 2–8 per team, 16 total                     |
-| Standard rounds           |                                                      6 | 4–16, even numbers                         |
-| Word-selection time       |                                             15 seconds | Fixed for the first version                |
-| Drawing time              |                                             90 seconds | 15, 30, 45, 60, 75, 90, or 120 seconds     |
-| Round results             |                                              8 seconds | Fixed for the first version                |
-| Word choices              |                                                      3 | 2–7                                        |
-| Word replacements         |                                           1 per drawer | 0–5; shared across replacement reasons     |
-| Same word for both teams  |                                                     On | On or off                                  |
-| Who picks the shared word |                                            Team behind | Team behind, take turns, or team ahead     |
-| Opponent draft visibility |                                           Actions only | Options + actions, actions only, or hidden |
-| Word length               | Hidden; team-majority reveal after 30s costs 10 points | Shown, hidden, or reveal disabled          |
-| Prompt difficulty         |                                                  Mixed | Easy, mixed, or hard-biased                |
-| Colors                    |                   Accessible palette plus custom color | Host may restrict for modes later          |
-| Stroke sizes              |                                              4 presets | Thin through extra thick                   |
-| Showdown                  |                                        On; 120 seconds | On or off                                  |
+| Setting                   |                                                 Default | Allowed initially                          |
+| ------------------------- | ------------------------------------------------------: | ------------------------------------------ |
+| Players                   |                                               4 minimum | 2–8 per team, 16 total                     |
+| Standard rounds           |                                                       6 | 4–16, even numbers                         |
+| Word-selection time       |                                              15 seconds | Fixed for the first version                |
+| Drawing time              |                                              90 seconds | 15, 30, 45, 60, 75, 90, or 120 seconds     |
+| Round results             |                                               8 seconds | Fixed for the first version                |
+| Word choices              |                                                       3 | 2–7                                        |
+| Word replacements         |                                            1 per drawer | 0–5; shared across replacement reasons     |
+| Same word for both teams  |                                                      On | On or off                                  |
+| Who picks the shared word |                                             Losing team | Losing team, take turns, or winning team   |
+| Opponent draft visibility |                                            Actions only | Options + actions, actions only, or hidden |
+| Word length               | Hidden; team-majority reveal after 30s costs 100 points | Shown, hidden, or reveal disabled          |
+| Prompt difficulty         |                                                   Mixed | Easy, mixed, or hard-biased                |
+| Colors                    |                    Accessible palette plus custom color | Host may restrict for modes later          |
+| Stroke sizes              |                                               4 presets | Thin through extra thick                   |
+| Showdown                  |                                         On; 120 seconds | On or off                                  |
 
 Room settings are visible to everyone before ready-up. The host proposes
 changes; the game starts only when every connected player marks ready.
@@ -71,7 +71,7 @@ Only players who are here count toward the two-per-team minimum. A team of
 two with one teammate offline (a closed tab, a locked phone) would leave the
 other drawing for nobody, and in a pair the turn waits for the missing
 drawer, so that team could not score. The host sees why Start is off, e.g.
-"Dev is offline, so Moon would start with 1 player", and can wait, move
+"Dev is offline, so Team 2 would start with 1 player", and can wait, move
 someone, add a practice bot, or remove the missing player. Offline players
 beyond the minimum do not hold up the start; they rejoin the match when
 they come back. Dropping out of the lobby also clears that player's Ready,
@@ -126,13 +126,13 @@ section.
 
 - **One drawer picks.** At the start of each round one team is the picker
   (setting "Who picks the word"):
-  - **Team behind** (default): the team with fewer points picks, a comeback
+  - **Losing team** (default): the team with fewer points picks, a comeback
     lever, since the picker chooses the difficulty and bonus both teams
     play for.
-  - **Take turns:** Sun, then Moon, then Sun, whatever the score.
-  - **Team ahead:** the team with more points picks.
+  - **Take turns:** Team 1, then Team 2, then Team 1, whatever the score.
+  - **Winning team:** the team with more points picks.
   - **A tie** (including round 1, at 0–0) goes to the team that did not pick
-    the previous shared word in this match; Sun picks the first one.
+    the previous shared word in this match; Team 1 picks the first one.
 - Only the picker team's drawer gets draft cards, and swaps exactly as in
   the draft below (same allowance and reasons). Because the word reaches
   both teams, the cards steer away from words anyone in the room has met,
@@ -140,18 +140,27 @@ section.
 - **Picking is two steps, and the other drawer watches.** The picker taps a
   card to consider it (number keys on a keyboard) and presses **Lock in**
   (or Enter) to confirm. Until the lock-in the other team's drawer sees the
-  picker's cards and which one is being considered, live ("Ari is looking at
-  “coat hanger”"). The highlight goes through the room server like any draft
+  picker's cards and which one is being considered, live: that card is
+  highlighted and tagged "Ari is looking at this", with no second banner
+  repeating it. The highlight goes through the room server like any draft
   command (same rate limit). A swap of the considered card, or a drawer
   handoff, clears it. When the draft clock runs out, the considered card is
   locked in; with none, a random card as usual (the picker is told "Time ran
-  out").
+  out"). The watching drawer sees the cards as large as the picker's own,
+  each with its difficulty and bonus, and the considered one is marked. A
+  practice bot that picks takes four to seven seconds and marks one card
+  after another on the way (a different one each time); the last card it
+  marks is the one it locks in, so its choice can be watched the same way.
+- **Everyone sees who does what.** Under its heading the draft screen has a
+  small table, one row per team with the viewer's own first: who draws and
+  who guesses. On a phone the other team's tile on the drawing screen also
+  names its drawer.
 - The other team's drawer has nothing to pick. Their draft screen says
-  "Doodlebot (Moon) is picking the word for both teams…" and that they will
+  "Leo (Team 2) is picking the word for both teams…" and that they will
   draw the same word; trying to pick, swap, or highlight is refused with
-  "Moon's drawer picks the word for both teams this round." The moment the
+  "Team 2's drawer picks the word for both teams this round." The moment the
   picker locks a card (or the deadline does), both teams start drawing it,
-  and the other drawer's word banner says "Sun picked this word for both
+  and the other drawer's word banner says "Team 1 picked this word for both
   teams." That drawer is never told "time ran out": it was never their pick.
 - The other team's **guessers** never see the picker's cards or the
   highlight, whatever the draft visibility setting: the cards plus their own
@@ -182,7 +191,7 @@ not create an unlimited reroll path. At the deadline, the server randomly
 selects one of that drawer's remaining candidates. The two drafts do not block
 each other. A drawer whose card was picked this way is told so, never left
 guessing why the screen changed: a one-time toast on the switch to drawing
-("Time's up! We picked paper shredder (Hard +40) for you.") and a short line
+("Time's up! We picked paper shredder (Hard +400) for you.") and a short line
 in their word banner for the rest of the round ("Time ran out, so we picked
 this card for you."). Only the drawer learns this; guessers and the other
 team see nothing about it.
@@ -312,10 +321,10 @@ A host can tag a custom word with the difficulty it should score as by adding
 `|easy`, `|medium` or `|hard` after it (`paper shredder|hard`, spaces and
 capitals around the tag are fine). Tagged words are dealt like curated ones,
 so a tagged list gives balanced easy/medium/hard drafts with the usual
-bonuses. An untagged word has no rating: it scores like a medium word (+20),
+bonuses. An untagged word has no rating: it scores like a medium word (+200),
 and the drawer's card, word banner and the round results label it "Custom ·
-+20" instead of inventing a difficulty. Guessers' stake chip still reads
-"Medium +20", because "Custom" would tell them it is one of the host's words
++200" instead of inventing a difficulty. Guessers' stake chip still reads
+"Medium +200", because "Custom" would tell them it is one of the host's words
 even with the category hint off. An entry whose tag is not one of the three
 is skipped, so a typo never becomes part of an answer. The lobby names
 skipped entries (a bad tag, or too short or long) and counts removed
@@ -345,7 +354,7 @@ A word drawn in a room does not come back in that room (across rounds and
 rematches) while any never-drawn word is left. Only when the pool runs out
 does a draft deal a drawn word, and then the least recently drawn one. When
 the never-drawn words left cannot fill both hands, the two hands share them:
-each gets half, the odd one going to Sun in odd rounds and to Moon in even
+each gets half, the odd one going to Team 1 in odd rounds and to Team 2 in even
 rounds, so neither team is stuck choosing between drawn words while the
 other holds every fresh card. A scarce fresh word also goes to a slot of
 its own difficulty first, and a drawn word of the slot's difficulty comes
@@ -466,7 +475,19 @@ Phone choices that follow from this (portrait and landscape):
   the paper about 6% of its width, and larger phones keep the full-size
   paper. Nothing floats over the drawer's paper, so every corner can be
   drawn on. The drawer's word always shows in full on its own line (a long
-  one wraps), with "Draw this · pack" and the difficulty above it.
+  one wraps), with "Draw this" and the difficulty above it; the pack name
+  is in the word's meaning.
+- **Nothing is cut short.** No text ends in an ellipsis: names, guesses,
+  feedback and patterns wrap onto another line instead. On a phone the room
+  code leaves the top bar while a match runs, so the round, the clock and
+  both scores always fit in full.
+- **Edge to edge on a phone.** Bars and sections span the full width, text
+  that sits straight on the page keeps one 16 px margin, and no box sits
+  inside another box, so a 320 px screen keeps 288 px for content. From
+  640 px up a screen is a centered column of rounded cards.
+- **A short lobby.** Settings are three rows that open (Words, Match,
+  Advanced); each closed row says what is set. The shared-word options
+  live under Advanced.
 - **The whole draft fits.** On phones the three cards are compact rows with
   the difficulty and bonus side by side, so they compare at a glance during
   the 15-second pick; tapping a row picks it and its `?` shows the meaning
@@ -500,7 +521,7 @@ teammate leaves, drops past the grace, or takes over the drawing, and the yes
 votes already cast are now a majority, the reveal happens at that moment
 without anyone voting again.
 
-A successful reveal displays blanks only to that team and deducts 10 points if
+A successful reveal displays blanks only to that team and deducts 100 points if
 the team later solves the prompt. The other team's hint state and score are
 unaffected. The 30-second delay is a **playtest hypothesis**; team-local majority
 and the 10-point cost are current defaults.
@@ -517,17 +538,26 @@ receipt time of its first correct guess:
 
 ```text
 secondsRemaining = clamp((deadlineAt - receivedAt) / 1000, 0, roundSeconds)
-speedPoints      = round(50 + 50 * secondsRemaining / roundSeconds)
-difficultyBonus  = easy: 0, medium: 20, hard: 40
-hintCost         = revealedWordLength ? 10 : 0
+elapsed          = 1 - secondsRemaining / roundSeconds
+speedPoints      = round(1000 * 2 ^ (-3 * elapsed))
+difficultyBonus  = easy: 0, medium: 200, hard: 400
+hintCost         = revealedWordLength ? 100 : 0
 roundPoints      = speedPoints + difficultyBonus - hintCost
 ```
 
-An unhinted correct answer is bounded from 50 to 140 points; an easy hinted
-answer can be as low as 40. The continuous time term avoids a large “first
-place” step, so ordinary network jitter has limited impact. The active drawer
-receives a successful-drawing credit and difficulty credit in personal stats;
-team score remains the competitive source of truth.
+The speed points are a clock that starts at 1000 and halves three times over
+the round: 500 a third of the way in, 250 at two thirds, 125 at the buzzer.
+It is computed from the server's millisecond timestamps, not whole seconds,
+so every fraction of a second moves the score, and the first seconds cost
+the most (in a 15-second round, ten milliseconds is already a point). The
+curve has no step, so there is no large “first place” jump. The results
+screen shows the time left to the hundredth of a second beside the speed
+points.
+
+An unhinted correct answer is bounded from 125 to 1400 points; an easy hinted
+answer can be as low as 25. The active drawer receives a successful-drawing
+credit and difficulty credit in personal stats; team score remains the
+competitive source of truth.
 
 The first team to solve does **not** end the round. Its first accepted correct
 guess locks that team's points and ignores duplicate correct submissions for
@@ -557,10 +587,10 @@ When the team that was trailing before the round wins that round and breaks an
 opponent streak of at least two wins, add:
 
 ```text
-shutdown = min(30, 10 * (opponentWinStreak - 1))
+shutdown = min(300, 100 * (opponentWinStreak - 1))
 ```
 
-The bonus is 10, 20, or at most 30 points. A tied or leading team cannot collect
+The bonus is 100, 200, or at most 300 points. A tied or leading team cannot collect
 it, and it resets when the streak is broken. This is deliberately meaningful
 without tracking or refunding the point differential. The constants remain a
 playtest target, but the implementation and tests use this exact formula.
@@ -679,7 +709,7 @@ and is excluded only after grace expires. As with the hint vote, yes votes
 already cast count against the current electorate, so a teammate leaving or
 dropping past the grace can complete a forfeit without a new vote. A
 successful forfeit ends the match at once and records the opponent as winner
-without inventing extra points; the final screen says "Sun forfeited." A
+without inventing extra points; the final screen says "Team 1 forfeited." A
 round stopped by a forfeit is not scored or shown in the round list.
 
 - **Forfeit button:** a flag button in the match's top bar opens "Forfeit
@@ -724,8 +754,8 @@ drawer redraws the active card from scratch; a correct team guess advances
 immediately to the next card and next round-robin drawer. The schedule is
 balanced so teammates' draw counts differ by at most one turn.
 
-Each cleared card adds 10 points. The first team to clear its entire set earns a
-20-point finish bonus. Difficulty, normal-round speed scoring, word-length
+Each cleared card adds 100 points. The first team to clear its entire set earns a
+200-point finish bonus. Difficulty, normal-round speed scoring, word-length
 hints, and shutdown bonuses do not apply. If time expires, the team with more
 cleared cards earns only the points for those cards—there is no invented
 completion bonus.
@@ -733,9 +763,9 @@ completion bonus.
 Old images are not Showdown clues. They may appear afterward in the match recap,
 where players can compare the original and relay drawings.
 
-The winner banner's line fits the result: a loss within 30 points is "So
-close. Run it back?", up to 100 points "Not this time", and anything bigger
-"Their match. Shake it off and run it back?"; a win within 30 points is "Down
+The winner banner's line fits the result: a loss within 300 points is "So
+close. Run it back?", up to 1000 points "Not this time", and anything bigger
+"Their match. Shake it off and run it back?"; a win within 300 points is "Down
 to the wire".
 
 The final page should make different kinds of contribution visible:
@@ -776,7 +806,7 @@ contest, not a reading test or a walkover:
   fixed cell in the order they are revealed (itself random), so they say
   neither where each letter goes nor how long the word is. After a paid
   reveal the bot draws the blanks under the tiles and puts its later letters
-  in them, so the 10 points buy the length and positions the team did not
+  in them, so the 100 points buy the length and positions the team did not
   have.
 - **Both teams' bots play by the same clock.** A bot guesser gets the word at
   a random point of the round that depends only on its difficulty (easy

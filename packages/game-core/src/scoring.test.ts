@@ -10,9 +10,11 @@ import {
 
 describe('guess scoring', () => {
   it.each([
-    { secondsRemaining: 90, expected: 100 },
-    { secondsRemaining: 45, expected: 75 },
-    { secondsRemaining: 0, expected: 50 },
+    { secondsRemaining: 90, expected: 1000 },
+    { secondsRemaining: 60, expected: 500 },
+    { secondsRemaining: 45, expected: 354 },
+    { secondsRemaining: 30, expected: 250 },
+    { secondsRemaining: 0, expected: 125 },
   ])(
     'awards $expected easy points with $secondsRemaining seconds left',
     ({ secondsRemaining, expected }) => {
@@ -36,17 +38,17 @@ describe('guess scoring', () => {
     ).toEqual({
       secondsRemaining: 44,
       roundSeconds: 90,
-      speedScore: 74,
-      difficultyBonus: 20,
+      speedScore: 345,
+      difficultyBonus: 200,
       hintCost: 0,
-      total: 94,
+      total: 545,
     })
   })
 
   it.each([
-    { difficulty: 'easy' as const, expected: 75 },
-    { difficulty: 'medium' as const, expected: 95 },
-    { difficulty: 'hard' as const, expected: 115 },
+    { difficulty: 'easy' as const, expected: 354 },
+    { difficulty: 'medium' as const, expected: 554 },
+    { difficulty: 'hard' as const, expected: 754 },
   ])('adds the $difficulty difficulty bonus', ({ difficulty, expected }) => {
     expect(
       calculateGuessScore({
@@ -57,7 +59,7 @@ describe('guess scoring', () => {
     ).toBe(expected)
   })
 
-  it('deducts ten points when the team used the word-length hint', () => {
+  it('deducts the hint cost when the team used the word-length hint', () => {
     expect(
       calculateGuessScore({
         secondsRemaining: 45,
@@ -65,7 +67,21 @@ describe('guess scoring', () => {
         difficulty: 'hard',
         usedWordLengthHint: true,
       }),
-    ).toBe(105)
+    ).toBe(654)
+  })
+
+  it('counts every fraction of a second, most of all early in the round', () => {
+    const at = (secondsRemaining: number, roundSeconds: number) =>
+      getGuessScoreBreakdown({
+        secondsRemaining,
+        roundSeconds,
+        difficulty: 'easy',
+      }).speedScore
+    // Ten milliseconds later is already a point lower in a 15 s round.
+    expect(at(14.99, 15)).toBe(999)
+    expect(at(14.5, 15)).toBeLessThan(at(14.75, 15))
+    // The same half second costs more at the start than near the buzzer.
+    expect(at(90, 90) - at(89.5, 90)).toBeGreaterThan(at(1, 90) - at(0.5, 90))
   })
 
   it('clamps time above and below the authoritative round bounds', () => {
@@ -75,14 +91,14 @@ describe('guess scoring', () => {
         roundSeconds: 90,
         difficulty: 'easy',
       }),
-    ).toBe(100)
+    ).toBe(1000)
     expect(
       calculateGuessScore({
         secondsRemaining: -5,
         roundSeconds: 90,
         difficulty: 'easy',
       }),
-    ).toBe(50)
+    ).toBe(125)
   })
 
   it('normalizes non-finite and non-positive clock inputs safely', () => {
@@ -92,24 +108,24 @@ describe('guess scoring', () => {
         roundSeconds: 0,
         difficulty: 'easy',
       }),
-    ).toMatchObject({ secondsRemaining: 1, roundSeconds: 1, total: 100 })
+    ).toMatchObject({ secondsRemaining: 1, roundSeconds: 1, total: 1000 })
     expect(
       calculateGuessScore({
         secondsRemaining: Number.NaN,
         roundSeconds: Number.NaN,
         difficulty: 'easy',
       }),
-    ).toBe(50)
+    ).toBe(125)
   })
 })
 
 describe('shutdown bounty', () => {
   it.each([
     { wins: 1, expected: 0 },
-    { wins: 2, expected: 10 },
-    { wins: 3, expected: 20 },
-    { wins: 4, expected: 30 },
-    { wins: 9, expected: 30 },
+    { wins: 2, expected: 100 },
+    { wins: 3, expected: 200 },
+    { wins: 4, expected: 300 },
+    { wins: 9, expected: 300 },
   ])(
     'returns $expected after an opponent streak of $wins',
     ({ wins, expected }) => {
@@ -175,12 +191,12 @@ describe('showdown scoring', () => {
   it('keeps the relay score simple and bounded by cards completed', () => {
     expect(
       calculateShowdownScore({ cardsGuessed: 6, firstToClear: true }),
-    ).toBe(80)
+    ).toBe(800)
     expect(
       calculateShowdownScore({ cardsGuessed: 4, firstToClear: false }),
-    ).toBe(40)
+    ).toBe(400)
     expect(
       calculateShowdownScore({ cardsGuessed: -2, firstToClear: true }),
-    ).toBe(20)
+    ).toBe(200)
   })
 })

@@ -35,7 +35,7 @@ export function ChoiceGroup<T extends string | number>({
   const description = hint ?? selected?.description
   return (
     <div className={cx('grid gap-2', className)}>
-      <p id={labelId} className="text-sm font-black">
+      <p id={labelId} className="text-sm font-bold">
         {label}
       </p>
       <div
@@ -57,7 +57,7 @@ export function ChoiceGroup<T extends string | number>({
                 if (!readOnly && !checked) onChange(choice.value)
               }}
               className={cx(
-                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border-2 px-3 text-sm font-black transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35',
+                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border-2 px-3 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35',
                 checked
                   ? 'border-[#181713] bg-[#181713] text-white'
                   : 'border-black/15 bg-white text-black/70',
@@ -110,13 +110,13 @@ export function Toggle({
         if (!readOnly) onChange(!checked)
       }}
       className={cx(
-        'flex min-h-11 w-full items-center gap-3 rounded-2xl px-1 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35',
+        'flex min-h-11 w-full items-center gap-3 rounded-xl px-1 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35',
         readOnly ? 'cursor-default' : 'hover:bg-black/[0.03]',
         className,
       )}
     >
       <span className="min-w-0 flex-1">
-        <span id={labelId} className="block text-sm font-black">
+        <span id={labelId} className="block text-sm font-bold">
           {label}
         </span>
         {description ? (
@@ -131,14 +131,14 @@ export function Toggle({
       <span
         aria-hidden="true"
         className={cx(
-          'relative h-7 w-12 shrink-0 rounded-full border-2 border-[#181713] transition-colors',
+          'relative h-7 w-12 shrink-0 rounded-full border border-black/10 transition-colors',
           checked ? 'bg-[#1f9d72]' : 'bg-[#ded8cc]',
           readOnly && 'opacity-60',
         )}
       >
         <span
           className={cx(
-            'absolute top-0.5 size-5 rounded-full border-2 border-[#181713] bg-white transition-[left]',
+            'absolute top-0.5 size-5 rounded-full border border-black/10 bg-white transition-[left]',
             checked ? 'left-[calc(100%-1.375rem)]' : 'left-0.5',
           )}
         />
@@ -175,7 +175,7 @@ export function Stepper({
   return (
     <div className="flex min-h-11 items-center gap-3">
       <div className="min-w-0 flex-1">
-        <p id={labelId} className="text-sm font-black">
+        <p id={labelId} className="text-sm font-bold">
           {label}
         </p>
         {description ? (
@@ -200,7 +200,7 @@ export function Stepper({
         )}
         <output
           aria-live="polite"
-          className="min-w-14 text-center font-mono text-base font-black tabular-nums"
+          className="min-w-14 text-center font-mono text-base font-bold tabular-nums"
         >
           {format(value)}
         </output>
@@ -235,7 +235,7 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-11 place-items-center rounded-xl border-2 border-[#181713] bg-white text-xl font-black shadow-[2px_2px_0_#181713] transition active:translate-x-px active:translate-y-px active:shadow-none disabled:opacity-35 disabled:shadow-none"
+      className="grid size-11 place-items-center rounded-xl border border-black/10 bg-white text-xl font-bold transition active:translate-x-px active:translate-y-px active:shadow-none disabled:opacity-35 disabled:shadow-none"
     >
       {children}
     </button>

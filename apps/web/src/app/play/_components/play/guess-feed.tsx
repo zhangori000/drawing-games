@@ -19,7 +19,7 @@ export interface GuessFeedProps {
 }
 
 const VERDICT_BADGES = {
-  close: { text: 'So close', className: 'bg-[#f8ff80] text-[#181713]' },
+  close: { text: 'So close', className: 'bg-[#fbf3cf] text-[#181713]' },
   partial: { text: 'Part right', className: 'bg-[#ffe3a3] text-[#5c3d00]' },
 } as const
 
@@ -85,12 +85,12 @@ function GuessRow({
     return (
       <li
         className={cx(
-          'flex items-center gap-1.5 rounded-lg border-2 border-[#181713] bg-[#1f9d72] px-2 font-black text-white',
+          'flex items-center gap-1.5 rounded-lg border border-black/10 bg-[#1f9d72] px-2 font-bold text-white',
           compact ? 'py-0 text-xs' : 'py-1 text-sm',
         )}
       >
         <span aria-hidden="true">✓</span>
-        <span className="truncate">{who} guessed it!</span>
+        <span className="[overflow-wrap:anywhere]">{who} guessed it!</span>
       </li>
     )
   }
@@ -104,12 +104,14 @@ function GuessRow({
         compact ? 'text-xs' : 'text-sm',
       )}
     >
-      <span className="shrink-0 font-black">{who}</span>
-      <span className="min-w-0 truncate text-black/75">{guess.text}</span>
+      <span className="shrink-0 font-bold">{who}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere] text-black/75">
+        {guess.text}
+      </span>
       {badge ? (
         <span
           className={cx(
-            'shrink-0 rounded-full border border-[#181713] px-1.5 text-[10px] font-black uppercase tracking-wider',
+            'shrink-0 rounded-full border border-[#181713] px-1.5 text-[10px] font-bold uppercase tracking-wider',
             badge.className,
           )}
         >
@@ -129,7 +131,7 @@ export function PresenceNote({
   wrap = false,
 }: {
   readonly text: string
-  /** Wrap instead of truncating (the feed has room; the dock line not). */
+  /** A block of its own (in the feed) instead of sitting in the dock line. */
   readonly wrap?: boolean
 }) {
   return (
@@ -137,7 +139,8 @@ export function PresenceNote({
       data-testid="presence-note"
       className={cx(
         'rounded-lg bg-[#ffd9cf] px-2 py-0.5 text-xs font-bold text-[#181713]',
-        wrap ? 'block leading-4' : 'truncate',
+        'leading-4',
+        wrap && 'block',
       )}
     >
       {text}
@@ -162,7 +165,7 @@ export function LatestTeamGuess({
     : undefined
   if (!latest) {
     return (
-      <span className="truncate px-1 text-xs text-black/45">
+      <span className="[overflow-wrap:anywhere] px-1 text-xs text-black/45">
         {GUESS_PRIVACY_NOTE}
       </span>
     )
@@ -171,7 +174,7 @@ export function LatestTeamGuess({
     return (
       <span
         data-testid="latest-team-guess"
-        className="truncate px-1 text-xs font-black text-[#1f9d72]"
+        className="[overflow-wrap:anywhere] px-1 text-xs font-bold text-[#1f9d72]"
       >
         ✓ {latest.memberName} guessed it!
       </span>
@@ -182,8 +185,10 @@ export function LatestTeamGuess({
       data-testid="latest-team-guess"
       className="flex min-w-0 items-baseline gap-1.5 px-1 text-xs"
     >
-      <span className="shrink-0 font-black">{latest.memberName}</span>
-      <span className="min-w-0 truncate text-black/75">{latest.text}</span>
+      <span className="shrink-0 font-bold">{latest.memberName}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere] text-black/75">
+        {latest.text}
+      </span>
     </span>
   )
 }

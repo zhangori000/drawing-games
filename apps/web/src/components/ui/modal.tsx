@@ -53,13 +53,13 @@ export function Modal({
         if (event.target === event.currentTarget) onClose()
       }}
       className={cx(
-        'm-auto w-[min(100%-2rem,28rem)] rounded-3xl border-2 border-[#181713] bg-[#fffdf7] p-0 text-[#181713] shadow-[8px_8px_0_#181713] backdrop:bg-[#181713]/45',
+        'm-auto w-[min(100%-2rem,28rem)] rounded-xl border border-black/10 bg-[#fffdf7] p-0 text-[#181713] backdrop:bg-[#181713]/45',
         className,
       )}
     >
       {open ? (
-        <div className="p-5 sm:p-6">
-          <h2 id={titleId} className="text-2xl font-black tracking-[-0.03em]">
+        <div className="p-3 sm:p-4">
+          <h2 id={titleId} className="text-2xl font-bold tracking-[-0.03em]">
             {title}
           </h2>
           {description ? (

@@ -29,6 +29,7 @@ import {
 } from './format'
 import { playLayoutMode } from './layout-mode'
 import { claimPracticeSetup, practiceBotPlan } from './practice'
+import { roundRoles } from './round-roles'
 import { ROUND_CHOICES, stepValue } from './settings-options'
 import { parseWordLibrary } from './word-library'
 
@@ -52,7 +53,7 @@ function member(id: string, overrides: Partial<MemberView> = {}): MemberView {
 function team(id: 'A' | 'B', memberIds: string[]): TeamView {
   return {
     id,
-    name: id === 'A' ? 'Sun' : 'Moon',
+    name: id === 'A' ? 'Team 1' : 'Team 2',
     score: 0,
     roundsWon: 0,
     memberIds,
@@ -290,32 +291,76 @@ test('practice: setup is claimed once per room per tab', () => {
   expect(claimPracticeSetup('PRAC2')).toBe(true)
 })
 
+/* ---------------------------------- roles --------------------------------- */
+
+test('roles: each team lists its drawer and its guessers, my team first', () => {
+  const members = [
+    member('ari', { displayName: 'Ari' }),
+    member('mina', { displayName: 'Mina', team: 'B' }),
+    member('ben', { displayName: 'Ben' }),
+    member('noa', { displayName: 'Noa', team: 'B' }),
+    member('zed', { displayName: 'Zed', team: 'B' }),
+    member('me', { displayName: 'Me', team: 'B' }),
+  ]
+  const [mine, theirs] = roundRoles({
+    members,
+    meId: 'me',
+    mine: { team: 'B', drawerId: 'mina', drawerName: 'Mina' },
+    opponent: { team: 'A', drawerId: 'ari', drawerName: 'Ari' },
+  })
+  expect(mine.team).toBe('B')
+  expect(mine.drawer).toEqual({ id: 'mina', name: 'Mina', isMe: false })
+  // I come first among the guessers; the rest keep their join order.
+  expect(mine.guessers).toEqual([
+    { id: 'me', name: 'Me', isMe: true },
+    { id: 'noa', name: 'Noa', isMe: false },
+    { id: 'zed', name: 'Zed', isMe: false },
+  ])
+  expect(theirs).toEqual({
+    team: 'A',
+    drawer: { id: 'ari', name: 'Ari', isMe: false },
+    guessers: [{ id: 'ben', name: 'Ben', isMe: false }],
+  })
+})
+
+test('roles: the drawer is never also listed as a guesser', () => {
+  const [mine] = roundRoles({
+    members: [member('ari'), member('mina', { team: 'B' })],
+    meId: 'ari',
+    mine: { team: 'A', drawerId: 'ari', drawerName: 'ari' },
+    opponent: { team: 'B', drawerId: 'mina', drawerName: 'mina' },
+  })
+  expect(mine.drawer.isMe).toBe(true)
+  expect(mine.guessers).toEqual([])
+})
+
 /* --------------------------------- format --------------------------------- */
 
 test('format: stakes, seconds, and the points sentence', () => {
   expect(difficultyStake('easy')).toBe('Easy')
-  expect(difficultyStake('hard')).toBe('Hard · +40')
+  expect(difficultyStake('hard')).toBe('Hard · +400')
   expect(formatSeconds(12.34)).toBe('12.3s')
   expect(formatSeconds(75)).toBe('1:15')
   const breakdown = {
-    secondsRemaining: 84,
+    secondsRemaining: 84.317,
     roundSeconds: 90,
-    speedScore: 97,
-    difficultyBonus: 40,
-    hintCost: 10,
-    total: 127,
+    speedScore: 877,
+    difficultyBonus: 400,
+    hintCost: 100,
+    total: 1177,
   }
-  expect(breakdownParts(breakdown, 'hard').map((part) => part.points)).toEqual([
-    97, 40, -10,
-  ])
+  const parts = breakdownParts(breakdown, 'hard')
+  expect(parts.map((part) => part.points)).toEqual([877, 400, -100])
+  // The time shows hundredths: every fraction of a second moves the score.
+  expect(parts[0]?.label).toBe('Speed (84.32s left)')
   expect(
     breakdownSentence(
-      { ...breakdown, difficultyBonus: 0, hintCost: 0, total: 97 },
+      { ...breakdown, difficultyBonus: 0, hintCost: 0, total: 877 },
       'easy',
     ),
-  ).toBe('97 speed points for 84s left')
+  ).toBe('877 speed points for 84.32s left')
   expect(breakdownSentence(breakdown, 'hard')).toBe(
-    '97 speed + 40 hard − 10 letter hint = 127',
+    '877 speed + 400 hard − 100 letter hint = 1177',
   )
 })
 
@@ -393,14 +438,14 @@ test('clue: compact patterns drop letter spacing but keep words apart', () => {
 /* --------------------------- final and leave copy --------------------------- */
 
 test('the final banner only calls a loss "so close" when it was', () => {
-  expect(finalResultLine('lost', 87 - 217)).toBe(
+  expect(finalResultLine('lost', 870 - 2170)).toBe(
     'Their match. Shake it off and run it back?',
   )
-  expect(finalResultLine('lost', -20)).toBe('So close. Run it back?')
-  expect(finalResultLine('lost', 30)).toBe('So close. Run it back?')
-  expect(finalResultLine('lost', -75)).toBe('Not this time. Run it back?')
-  expect(finalResultLine('won', 12)).toBe('Down to the wire. Nicely drawn.')
-  expect(finalResultLine('won', -140)).toBe('Your team took it. Nicely drawn.')
+  expect(finalResultLine('lost', -200)).toBe('So close. Run it back?')
+  expect(finalResultLine('lost', 300)).toBe('So close. Run it back?')
+  expect(finalResultLine('lost', -750)).toBe('Not this time. Run it back?')
+  expect(finalResultLine('won', 120)).toBe('Down to the wire. Nicely drawn.')
+  expect(finalResultLine('won', -1400)).toBe('Your team took it. Nicely drawn.')
 })
 
 test('the leave dialog says a solo practice match ends when you leave', () => {
@@ -481,7 +526,7 @@ test('the draft announcement names who picks a shared word', () => {
     'Round 2. Your drawer is picking the word for both teams.',
   )
   expect(draft('drawer', 'B', 'A')).toBe(
-    'Round 2. Sun is picking the word for both teams.',
+    'Round 2. Team 1 is picking the word for both teams.',
   )
   expect(draft('drawer', 'A', null)).toBe("Round 2. Pick your team's word.")
 })

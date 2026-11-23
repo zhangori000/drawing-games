@@ -25,11 +25,11 @@ const PIPS: Readonly<Record<WordDifficulty, number>> = {
 
 export interface DifficultyChipProps {
   readonly difficulty: WordDifficulty
-  /** Append the solve bonus, e.g. "Hard · +40 pts". */
+  /** Append the solve bonus, e.g. "Hard · +400 pts". */
   readonly showBonus?: boolean
   /**
    * `xs` is the one-line banner chip used while a keyboard is up: pips plus
-   * the bonus ("+40"), or the label when there is no bonus.
+   * the bonus ("+400"), or the label when there is no bonus.
    */
   readonly size?: 'xs' | 'sm' | 'md'
   /**
@@ -54,7 +54,7 @@ export function DifficultyChip({
     return (
       <span
         className={cx(
-          'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-[#181713] px-1.5 text-[11px] font-black leading-5',
+          'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-black/10 px-1.5 text-[11px] font-bold leading-5',
           style,
           className,
         )}
@@ -77,7 +77,7 @@ export function DifficultyChip({
   return (
     <span
       className={cx(
-        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-[#181713] font-black',
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-black/10 font-bold',
         size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm',
         style,
         className,

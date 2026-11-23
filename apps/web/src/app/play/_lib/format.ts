@@ -19,8 +19,8 @@ export const DIFFICULTY_LABELS: Readonly<Record<WordDifficulty, string>> = {
 export const UNRATED_LABEL = 'Custom'
 
 /**
- * "Hard · +40" — the stake, said in words so color is never the only cue.
- * An unrated custom word reads "Custom · +20" (it scores as medium).
+ * "Hard · +400" — the stake, said in words so color is never the only cue.
+ * An unrated custom word reads "Custom · +200" (it scores as medium).
  */
 export function difficultyStake(
   difficulty: WordDifficulty,
@@ -57,9 +57,14 @@ export interface BreakdownPart {
   readonly points: number
 }
 
+/** Speed points count every fraction of a second, so the time shows two. */
+function secondsLeftLabel(breakdown: GuessScoreBreakdown): string {
+  return `${breakdown.secondsRemaining.toFixed(2)}s`
+}
+
 /**
  * The parts of a solve's points, in the order the formula adds them, e.g.
- * speed 97, hard bonus +40, length hint −10.
+ * speed 871, hard bonus +400, length hint −100.
  */
 export function breakdownParts(
   breakdown: GuessScoreBreakdown,
@@ -68,7 +73,7 @@ export function breakdownParts(
 ): BreakdownPart[] {
   const parts: BreakdownPart[] = [
     {
-      label: `Speed (${Math.round(breakdown.secondsRemaining)}s left)`,
+      label: `Speed (${secondsLeftLabel(breakdown)} left)`,
       points: breakdown.speedScore,
     },
   ]
@@ -88,15 +93,14 @@ export function breakdownParts(
   return parts
 }
 
-/** One-line summary: "97 speed + 40 hard − 10 hint = 127". */
+/** One-line summary: "871 speed + 400 hard − 100 letter hint = 1171". */
 export function breakdownSentence(
   breakdown: GuessScoreBreakdown,
   difficulty: WordDifficulty | null = null,
 ): string {
   const [speed, ...rest] = breakdownParts(breakdown, difficulty)
-  const secondsLeft = Math.round(breakdown.secondsRemaining)
   if (rest.length === 0) {
-    return `${breakdown.speedScore} speed points for ${secondsLeft}s left`
+    return `${breakdown.speedScore} speed points for ${secondsLeftLabel(breakdown)} left`
   }
   let text = `${speed?.points ?? 0} speed`
   for (const part of rest) {
@@ -208,11 +212,11 @@ export function plural(count: number, one: string, many = `${one}s`): string {
 }
 
 /** A final margin this small (points) is "so close": under one solve. */
-export const CLOSE_FINISH_POINTS = 30
+export const CLOSE_FINISH_POINTS = 300
 
 /**
  * The final banner's line for a player who played the match, by result and
- * margin, so a 130-point loss is not called "so close".
+ * margin, so a 1300-point loss is not called "so close".
  */
 export function finalResultLine(
   outcome: 'won' | 'lost',
@@ -225,7 +229,7 @@ export function finalResultLine(
       : 'Your team took it. Nicely drawn.'
   }
   if (gap <= CLOSE_FINISH_POINTS) return 'So close. Run it back?'
-  if (gap <= 100) return 'Not this time. Run it back?'
+  if (gap <= 1000) return 'Not this time. Run it back?'
   return 'Their match. Shake it off and run it back?'
 }
 

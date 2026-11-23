@@ -8,8 +8,8 @@ export const TEAM_COLORS: Readonly<Record<TeamId, string>> = {
 }
 
 export const TEAM_SYMBOLS: Readonly<Record<TeamId, string>> = {
-  A: '☀',
-  B: '☾',
+  A: '①',
+  B: '②',
 }
 
 export interface TeamBadgeProps {
@@ -20,7 +20,7 @@ export interface TeamBadgeProps {
   readonly className?: string
 }
 
-/** Team Sun (coral) or Team Moon (violet). */
+/** Team 1 (coral) or Team 2 (violet). */
 export function TeamBadge({
   team,
   size = 'md',
@@ -30,7 +30,7 @@ export function TeamBadge({
   return (
     <span
       className={cx(
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-[#181713] font-black text-white',
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-black/10 font-bold text-white',
         size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm',
         className,
       )}

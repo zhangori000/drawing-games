@@ -2,6 +2,8 @@
 
 import {
   DIFFICULTY_BONUSES,
+  MAX_SPEED_POINTS,
+  MIN_SPEED_POINTS,
   ownWordCluesAllowed,
   TEAM_NAMES,
   WORD_DIFFICULTIES,
@@ -15,18 +17,26 @@ import { cx } from '@/components/ui/cx'
 import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
 
 import { difficultyStake, plural } from '../../_lib/format'
+import { roundRoles } from '../../_lib/round-roles'
 import { useCompactScreen } from '../../_lib/use-media-query'
 import { useRoomSession } from '../room-session'
 import { DifficultyChip } from '../shared/difficulty-chip'
-import { Card, Eyebrow, ScrollPane } from '../shared/layout'
+import {
+  Card,
+  Eyebrow,
+  INSET_CLASS,
+  PAGE_CLASS,
+  ScrollPane,
+} from '../shared/layout'
 import { DraftCards } from './draft-cards'
+import { RoundRoles } from './round-roles'
 
 /**
  * Both drawers pick their team's word at the same time; with one shared
  * word, only the picker team's drawer picks and the other team waits for it.
  */
 export function DraftScreen({ round }: { readonly round: RoundView }) {
-  const { serverNow } = useRoomSession()
+  const { serverNow, view, me } = useRoomSession()
   const { secondsLeft, urgent } = useCountdown(
     round.draftDeadlineAtMs,
     serverNow,
@@ -47,18 +57,18 @@ export function DraftScreen({ round }: { readonly round: RoundView }) {
 
   return (
     <ScrollPane>
-      <div
-        className={cx(
-          'mx-auto grid w-full max-w-5xl px-3 sm:px-5',
-          compact ? 'gap-3 py-3' : 'gap-4 py-4 sm:py-6',
-        )}
-      >
-        <header className="flex flex-wrap items-end justify-between gap-3">
+      <div className={PAGE_CLASS}>
+        <header
+          className={cx(
+            INSET_CLASS,
+            'flex flex-wrap items-end justify-between gap-3',
+          )}
+        >
           <div>
             <Eyebrow>Round {round.number} · word draft</Eyebrow>
             <h2
               className={cx(
-                'font-black tracking-[-0.04em]',
+                'font-bold tracking-[-0.04em]',
                 compact ? 'text-2xl' : 'text-3xl sm:text-4xl',
               )}
             >
@@ -80,7 +90,7 @@ export function DraftScreen({ round }: { readonly round: RoundView }) {
           {secondsLeft !== null && !compact ? (
             <p
               className={cx(
-                'rounded-2xl border-2 border-[#181713] px-4 py-2 font-mono text-2xl font-black tabular-nums',
+                'rounded-xl border border-black/10 px-4 py-2 font-mono text-2xl font-bold tabular-nums',
                 urgent
                   ? 'animate-urgent-pulse bg-[#ff6b4a] text-[#181713] motion-reduce:animate-none'
                   : 'bg-white',
@@ -92,6 +102,19 @@ export function DraftScreen({ round }: { readonly round: RoundView }) {
           ) : null}
         </header>
 
+        {opponent ? (
+          <div className={INSET_CLASS}>
+            <RoundRoles
+              teams={roundRoles({
+                members: view.members,
+                meId: me.memberId,
+                mine,
+                opponent,
+              })}
+            />
+          </div>
+        ) : null}
+
         {mine.amDrawer && waiting ? (
           <WaitingDrawer pickerName={pickerName} opponent={opponent} />
         ) : mine.amDrawer ? (
@@ -99,7 +122,9 @@ export function DraftScreen({ round }: { readonly round: RoundView }) {
             mine={mine}
             compact={compact}
             sharedWith={
-              picker !== null && opponent ? TEAM_NAMES[opponent.team] : null
+              picker !== null && opponent
+                ? `${opponent.drawerName} (${TEAM_NAMES[opponent.team]})`
+                : null
             }
           />
         ) : (
@@ -107,16 +132,10 @@ export function DraftScreen({ round }: { readonly round: RoundView }) {
         )}
         {opponent && picker !== null && !waiting ? (
           <SharedWordNote opponent={opponent} />
-        ) : opponent ? (
-          // The waiting drawer already watches the picker's cards above;
-          // this box keeps to the swaps.
-          <OpponentDraft
-            opponent={
-              waiting && mine.amDrawer
-                ? { ...opponent, options: null }
-                : opponent
-            }
-          />
+        ) : opponent && !(waiting && mine.amDrawer) ? (
+          // The waiting drawer already watches the picker's cards above, a
+          // swapped card included, so they get no second block about it.
+          <OpponentDraft opponent={opponent} />
         ) : null}
       </div>
     </ScrollPane>
@@ -125,7 +144,9 @@ export function DraftScreen({ round }: { readonly round: RoundView }) {
 
 /**
  * The other team's drawer, waiting for the shared word: they watch the
- * picker's cards and the one being considered, live, until it is locked in.
+ * picker's cards, as large as the picker's own, with the one being
+ * considered marked live until it is locked in. The mark on the card is the
+ * whole indication; the same news is only spoken for screen readers.
  */
 function WaitingDrawer({
   pickerName,
@@ -136,55 +157,79 @@ function WaitingDrawer({
 }) {
   const cards = opponent?.options ?? []
   const considering = cards.find((card) => card.highlighted)
+  const name = opponent?.drawerName ?? 'They'
   return (
     <Card className="grid gap-3">
-      <div className="grid gap-1">
-        <p data-testid="shared-word-waiting" className="text-lg font-black">
-          You’ll draw the same word.
-        </p>
-        <p className="text-sm leading-6 text-black/65">
-          {pickerName} picks it for both teams. Drawing starts the moment they
-          lock it in. Both teams get the same bonus.
-        </p>
-      </div>
+      <p data-testid="shared-word-waiting" className="text-lg font-bold">
+        You’ll draw the word {name} locks in.
+      </p>
       {cards.length > 0 ? (
         <div className="grid gap-2">
           <p
             data-testid="shared-word-considering"
-            className="text-sm font-black"
+            className="sr-only"
             aria-live="polite"
           >
             {considering
-              ? `${opponent?.drawerName ?? 'They'} is looking at “${considering.term}”`
-              : `${opponent?.drawerName ?? 'They'} hasn’t chosen yet`}
+              ? `${name} is looking at “${considering.term}”`
+              : `${name} hasn’t chosen yet`}
           </p>
           <ul
-            className="flex flex-wrap gap-2"
+            className="grid gap-2 sm:grid-cols-3"
             aria-label={`${pickerName}’s cards`}
           >
-            {cards.map((card) => (
-              <li
-                key={`${card.term}-${card.difficulty}`}
-                data-testid="shared-word-card"
-                data-highlighted={card.highlighted ? '' : undefined}
-                className={cx(
-                  'flex items-center gap-2 rounded-2xl border-2 px-3 py-2 text-sm font-black transition',
-                  card.highlighted
-                    ? 'border-[#181713] bg-[#f8ff80]'
-                    : 'border-black/15 bg-white text-black/60',
-                )}
-              >
-                {card.term}
-                <span className="sr-only">
-                  , {difficultyStake(card.difficulty, card.unrated)}
-                  {card.highlighted ? ', being considered' : ''}
-                </span>
-                <DifficultyChip
-                  difficulty={card.difficulty}
-                  unrated={card.unrated}
-                />
-              </li>
-            ))}
+            {cards.map((card) => {
+              const bonus = DIFFICULTY_BONUSES[card.difficulty]
+              return (
+                <li
+                  key={`${card.term}-${card.difficulty}`}
+                  data-testid="shared-word-card"
+                  data-highlighted={card.highlighted ? '' : undefined}
+                  className={cx(
+                    'flex min-h-16 items-center gap-2 rounded-xl border px-3 py-2 transition',
+                    card.highlighted
+                      ? 'border-[#5c4cf2] bg-[#fbf3cf] ring-4 ring-[#5c4cf2]/40'
+                      : 'border-black/10 bg-[#fffdf7]',
+                    considering && !card.highlighted && 'opacity-55',
+                  )}
+                >
+                  <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <DifficultyChip
+                        difficulty={card.difficulty}
+                        unrated={card.unrated}
+                      />
+                      {card.highlighted ? (
+                        <span
+                          aria-hidden="true"
+                          className="rounded-full bg-[#5c4cf2] px-2 py-0.5 text-[11px] font-bold text-white"
+                        >
+                          {name} is looking at this
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="break-words text-xl font-bold leading-tight tracking-[-0.03em]">
+                      {card.term}
+                    </span>
+                    <span className="sr-only">
+                      , {difficultyStake(card.difficulty, card.unrated)}
+                      {card.highlighted ? ', being considered' : ''}
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={cx(
+                      'shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-bold',
+                      bonus > 0
+                        ? 'bg-[#181713] text-[#fbf3cf]'
+                        : 'bg-black/5 text-black/55',
+                    )}
+                  >
+                    {bonus > 0 ? `+${bonus} pts` : 'No bonus'}
+                  </span>
+                </li>
+              )
+            })}
           </ul>
         </div>
       ) : null}
@@ -199,16 +244,12 @@ function SharedWordNote({
   readonly opponent: OpponentRoundView
 }) {
   return (
-    <section
-      aria-label={`${TEAM_NAMES[opponent.team]} draws the same word`}
-      className="rounded-3xl border-2 border-dashed border-[#181713]/40 p-4 text-sm leading-6 text-black/60"
-    >
-      <span className="font-black text-[#181713]">
-        {TEAM_NAMES[opponent.team]}
+    <p className={cx(INSET_CLASS, 'text-sm leading-6 text-black/60')}>
+      <span className="font-bold text-[#181713]">
+        {opponent.drawerName} ({TEAM_NAMES[opponent.team]})
       </span>{' '}
-      draws the same word: {opponent.drawerName} watches the pick and gets the
-      word the moment it’s locked in, and both teams race to guess it.
-    </section>
+      watches your pick and draws the same word.
+    </p>
   )
 }
 
@@ -219,17 +260,17 @@ function DrawerDraft({
 }: {
   readonly mine: MyTeamRoundView
   readonly compact: boolean
-  /** The other team's name when it draws this word too. */
+  /** The other team's drawer, e.g. "Mina (Team 2)", when they draw this word too. */
   readonly sharedWith: string | null
 }) {
   if (mine.chosen && mine.word) {
     return (
-      <Card className="grid gap-2 bg-[#f8ff80]">
+      <Card className="grid gap-2 bg-[#fbf3cf]">
         <p className="text-sm font-bold text-black/60">You’ll draw</p>
         <p className="flex flex-wrap items-center gap-3">
           <strong
             data-testid="drawer-word"
-            className="text-4xl font-black tracking-[-0.04em]"
+            className="text-4xl font-bold tracking-[-0.04em]"
           >
             {mine.word.term}
           </strong>
@@ -251,27 +292,27 @@ function DrawerDraft({
     (option) => option.definition !== null,
   )
   return (
-    <div className={cx('grid', compact ? 'gap-2' : 'gap-3')}>
+    <div className={cx(INSET_CLASS, 'grid', compact ? 'gap-2' : 'gap-3')}>
       {sharedWith && !compact ? (
-        <p className="text-sm font-black leading-5">
-          Tap a card, then lock it in. {sharedWith}’s drawer sees the card you
-          tap; both teams draw it and get its bonus.
+        <p className="text-sm font-bold leading-5">
+          Tap a card, then lock it in. {sharedWith} sees the card you tap; both
+          teams draw it and get its bonus.
         </p>
       ) : null}
       {compact ? (
         <p className="text-sm leading-5 text-black/65">
           {sharedWith
-            ? `Tap a word, then lock it in (${sharedWith}’s drawer watches). `
+            ? 'Tap a word, then lock it in. '
             : 'Tap a word to pick it; harder ones earn a bigger bonus. '}
           Tap{' '}
           {anyDefinition ? (
             <>
-              <span className="font-black text-[#5c4cf2]">?</span> for its
+              <span className="font-bold text-[#5c4cf2]">?</span> for its
               meaning or to swap it.
             </>
           ) : (
             <>
-              <span className="font-black text-[#5c4cf2]">⇄</span> to swap it.
+              <span className="font-bold text-[#5c4cf2]">⇄</span> to swap it.
             </>
           )}
         </p>
@@ -310,13 +351,13 @@ function TeammateDraft({ mine }: { readonly mine: MyTeamRoundView }) {
   return (
     <Card className="grid gap-4">
       {mine.chosen && mine.difficulty ? (
-        <p className="flex flex-wrap items-center gap-2 text-lg font-black">
+        <p className="flex flex-wrap items-center gap-2 text-lg font-bold">
           Your word is
           <DifficultyChip difficulty={mine.difficulty} showBonus size="md" />—
           get ready to guess!
         </p>
       ) : mine.chosen ? (
-        <p className="text-lg font-black">
+        <p className="text-lg font-bold">
           {mine.drawerName} locked in a word—get ready to guess!
         </p>
       ) : (
@@ -329,14 +370,14 @@ function TeammateDraft({ mine }: { readonly mine: MyTeamRoundView }) {
         </p>
       )}
       <div>
-        <p className="mb-2 text-sm font-black">What a solve is worth</p>
+        <p className="mb-2 text-sm font-bold">What a solve is worth</p>
         <ul className="flex flex-wrap gap-2">
           {WORD_DIFFICULTIES.map((difficulty) => (
             <li key={difficulty}>
               <DifficultyChip difficulty={difficulty} size="md" />
               <span className="sr-only">: </span>
               <span className="ml-1 text-sm font-semibold text-black/60">
-                50–100 speed{' '}
+                {MIN_SPEED_POINTS}–{MAX_SPEED_POINTS} speed{' '}
                 {DIFFICULTY_BONUSES[difficulty] > 0
                   ? `+ ${DIFFICULTY_BONUSES[difficulty]}`
                   : ''}
@@ -355,16 +396,13 @@ function OpponentDraft({ opponent }: { readonly opponent: OpponentRoundView }) {
   const seen = swaps.filter((action) => action.reason === 'seen-before').length
   const unknown = swaps.length - seen
   return (
-    <section
-      aria-labelledby="opponent-draft-heading"
-      className="rounded-3xl border-2 border-dashed border-[#181713]/40 p-4"
-    >
+    <section aria-labelledby="opponent-draft-heading" className={INSET_CLASS}>
       <h3
         id="opponent-draft-heading"
-        className="flex flex-wrap items-center gap-2 text-base font-black"
+        className="flex flex-wrap items-center gap-2 text-base font-bold"
       >
         <span
-          className="inline-flex items-center gap-1 rounded-full border-2 border-[#181713] px-2 py-0.5 text-sm text-white"
+          className="inline-flex items-center gap-1 rounded-full border border-black/10 px-2 py-0.5 text-sm text-white"
           style={{ backgroundColor: TEAM_COLORS[opponent.team] }}
         >
           <span aria-hidden="true">{TEAM_SYMBOLS[opponent.team]}</span>
@@ -381,7 +419,7 @@ function OpponentDraft({ opponent }: { readonly opponent: OpponentRoundView }) {
           {opponent.options.map((option) => (
             <li
               key={`${option.term}-${option.difficulty}`}
-              className="flex items-center gap-2 rounded-2xl border-2 border-black/15 bg-white px-3 py-2 text-sm font-black"
+              className="flex items-center gap-2 rounded-xl border-2 border-black/15 bg-white px-3 py-2 text-sm font-bold"
             >
               {option.term}
               <span className="sr-only">

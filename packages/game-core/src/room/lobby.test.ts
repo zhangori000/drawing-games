@@ -204,7 +204,7 @@ describe('lobby controls', () => {
     expect(
       driver.fail({ type: 'lobby.add-bot', actorId: 'host', team: 'A' })
         .message,
-    ).toBe('Sun is full.')
+    ).toBe('Team 1 is full.')
     expect(
       driver.fail({
         type: 'lobby.set-team',
@@ -212,7 +212,7 @@ describe('lobby controls', () => {
         memberId: 'p2',
         team: 'A',
       }).message,
-    ).toBe('Sun is full.')
+    ).toBe('Team 1 is full.')
   })
 
   it('adds bots with cycling names, always ready, never with accounts', () => {
@@ -229,15 +229,15 @@ describe('lobby controls', () => {
       Array.from({ length: 9 }, (_, index) => `bot_${index + 1}`),
     )
     expect(bots.map((bot) => bot.displayName)).toEqual([
-      'Pixel Pete',
-      'Doodlebot',
-      'Sketchy',
-      'Inkling',
-      'Scribbles',
-      'Smudge',
-      'Squiggles',
-      'Blotto',
-      'Pixel Pete 2',
+      'Maya',
+      'Leo',
+      'Nina',
+      'Sam',
+      'Zoe',
+      'Omar',
+      'Ivy',
+      'Jack',
+      'Maya 2',
     ])
     expect(
       bots.every((bot) => bot.ready && bot.connected && bot.accountId === null),
@@ -289,7 +289,7 @@ describe('lobby controls', () => {
       { drawingSeconds: 50 },
       { wordChoiceCount: 6 },
       { replacementsPerDrawer: -1 },
-      { hintCost: 51 },
+      { hintCost: 501 },
       { showdownSeconds: 100 },
       { packIds: [] },
       { packIds: ['nope'] },
@@ -336,12 +336,12 @@ describe('lobby controls', () => {
     const driver = lobbyWithHost()
     driver.join('theo', 'Theo')
     expect(driver.view('host').lobby?.blockers).toEqual([
-      'Sun needs at least 2 players',
-      'Moon needs at least 2 players',
+      'Team 1 needs at least 2 players',
+      'Team 2 needs at least 2 players',
       'Waiting for Theo to ready up',
     ])
     expect(driver.fail({ type: 'match.start', actorId: 'host' }).message).toBe(
-      'Sun needs at least 2 players.',
+      'Team 1 needs at least 2 players.',
     )
     driver.ok({ type: 'lobby.add-bot', actorId: 'host', team: 'A' })
     driver.ok({ type: 'lobby.add-bot', actorId: 'host', team: 'B' })
@@ -351,11 +351,11 @@ describe('lobby controls', () => {
       minPerTeam: 2,
       maxPerTeam: 8,
     })
-    // Offline, Theo no longer counts toward Moon's minimum.
+    // Offline, Theo no longer counts toward Team 2's minimum.
     driver.ok({ type: 'member.presence', memberId: 'theo', connected: false })
     expect(driver.view('host').lobby).toMatchObject({
       canStart: false,
-      blockers: ['Theo is offline, so Moon would start with 1 player'],
+      blockers: ['Theo is offline, so Team 2 would start with 1 player'],
     })
     driver.ok({ type: 'member.presence', memberId: 'theo', connected: true })
     driver.ok({ type: 'lobby.set-ready', actorId: 'theo', ready: true })
@@ -392,7 +392,7 @@ describe('lobby controls', () => {
   })
 
   it('counts only players who are here toward a team minimum', () => {
-    // The playtest room: Sun is Ana, Ben and Eve; Moon is Cleo and Dev.
+    // The playtest room: Team 1 is Ana, Ben and Eve; Team 2 is Cleo and Dev.
     const driver = new RoomDriver()
     driver.join('ana', 'Ana')
     driver.join('ben', 'Ben', { team: 'A' })
@@ -408,19 +408,19 @@ describe('lobby controls', () => {
     driver.advanceBy(17_000)
     expect(driver.view('ana').lobby).toMatchObject({
       canStart: false,
-      blockers: ['Dev is offline, so Moon would start with 1 player'],
+      blockers: ['Dev is offline, so Team 2 would start with 1 player'],
     })
     expect(driver.fail({ type: 'match.start', actorId: 'ana' }).message).toBe(
-      'Dev is offline, so Moon would start with 1 player.',
+      'Dev is offline, so Team 2 would start with 1 player.',
     )
-    // Sun still has two here without Eve, so her absence does not block.
+    // Team 1 still has two here without Eve, so her absence does not block.
     driver.ok({ type: 'member.presence', memberId: 'eve', connected: false })
     expect(driver.view('ana').lobby?.blockers).toEqual([
-      'Dev is offline, so Moon would start with 1 player',
+      'Dev is offline, so Team 2 would start with 1 player',
     ])
     driver.ok({ type: 'member.presence', memberId: 'cleo', connected: false })
     expect(driver.view('ana').lobby?.blockers).toEqual([
-      'Cleo and Dev are offline, so Moon would start with nobody',
+      'Cleo and Dev are offline, so Team 2 would start with nobody',
     ])
 
     // A practice bot fills the gap like any player who is here.

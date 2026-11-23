@@ -141,9 +141,9 @@ export function DraftCards({
             highlighted ? `Lock in ${highlighted.term}` : 'Lock in a card'
           }
           className={cx(
-            'min-h-12 rounded-2xl border-2 border-[#181713] px-4 font-black transition disabled:border-black/20 disabled:bg-black/5 disabled:text-black/40',
+            'min-h-12 rounded-xl border border-black/10 px-4 font-bold transition disabled:border-black/20 disabled:bg-black/5 disabled:text-black/40',
             highlighted
-              ? 'bg-[#181713] text-[#f8ff80] shadow-[3px_3px_0_#5c4cf2] hover:translate-y-px'
+              ? 'bg-[#181713] text-[#fbf3cf] hover:translate-y-px'
               : '',
           )}
         >
@@ -196,8 +196,10 @@ function OptionCard({
       data-testid="draft-card"
       data-selected={selected === true ? '' : undefined}
       className={cx(
-        'flex flex-col overflow-hidden rounded-3xl border-2 border-[#181713] bg-[#fffdf7] shadow-[4px_4px_0_#181713] transition',
-        selected === true && 'bg-[#f8ff80] ring-4 ring-[#5c4cf2]/40',
+        'flex flex-col overflow-hidden rounded-xl border border-black/10 transition',
+        selected === true
+          ? 'bg-[#fbf3cf] ring-4 ring-[#5c4cf2]/40'
+          : 'bg-[#fffdf7]',
         replacing && 'opacity-60',
       )}
     >
@@ -207,7 +209,7 @@ function OptionCard({
         onClick={onPick}
         aria-label={pickLabel(option)}
         aria-pressed={selected}
-        className="group flex min-h-36 flex-1 flex-col items-start gap-3 p-4 text-left transition hover:bg-[#f8ff80] focus-visible:bg-[#f8ff80] focus-visible:outline-none disabled:cursor-wait"
+        className="group flex min-h-36 flex-1 flex-col items-start gap-3 p-4 text-left transition hover:bg-[#fbf3cf] focus-visible:bg-[#fbf3cf] focus-visible:outline-none disabled:cursor-wait"
       >
         <span className="flex w-full items-center justify-between gap-2">
           <span className="flex flex-wrap items-center gap-1.5">
@@ -220,7 +222,7 @@ function OptionCard({
               // Only dealt once the room has run out of never-drawn words.
               <span
                 data-testid="drawn-before"
-                className="rounded-full border-2 border-[#181713] bg-[#ffd9cf] px-2 py-0.5 text-xs font-black"
+                className="rounded-full border border-black/10 bg-[#ffd9cf] px-2 py-0.5 text-xs font-bold"
               >
                 Drawn here before
               </span>
@@ -228,21 +230,21 @@ function OptionCard({
           </span>
           <kbd
             aria-hidden="true"
-            className="hidden rounded-lg border-2 border-black/20 px-2 font-mono text-xs font-black text-black/45 sm:inline"
+            className="hidden rounded-lg border-2 border-black/20 px-2 font-mono text-xs font-bold text-black/45 sm:inline"
           >
             {index + 1}
           </kbd>
         </span>
-        <span className="text-3xl font-black leading-none tracking-[-0.04em] break-words">
+        <span className="text-3xl font-bold leading-none tracking-[-0.04em] break-words">
           {option.term}
         </span>
         <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-2 text-sm">
           <span className="font-semibold text-black/55">{option.packName}</span>
           <span
             className={cx(
-              'rounded-full px-2 py-0.5 font-mono text-xs font-black',
+              'rounded-full px-2 py-0.5 font-mono text-xs font-bold',
               option.bonus > 0
-                ? 'bg-[#181713] text-[#f8ff80]'
+                ? 'bg-[#181713] text-[#fbf3cf]'
                 : 'bg-black/5 text-black/55',
             )}
           >
@@ -257,7 +259,7 @@ function OptionCard({
               type="button"
               aria-expanded={showDefinition}
               onClick={() => setShowDefinition((value) => !value)}
-              className="min-h-11 w-full rounded-xl px-2 text-left text-sm font-black text-[#5c4cf2] hover:bg-black/5"
+              className="min-h-11 w-full rounded-xl px-2 text-left text-sm font-bold text-[#5c4cf2] hover:bg-black/5"
             >
               {showDefinition ? 'Hide meaning' : 'What’s this?'}
             </button>
@@ -363,8 +365,10 @@ function OptionRow({
       data-compact=""
       data-selected={selected === true ? '' : undefined}
       className={cx(
-        'overflow-hidden rounded-2xl border-2 border-[#181713] bg-[#fffdf7] shadow-[3px_3px_0_#181713] transition',
-        selected === true && 'bg-[#f8ff80] ring-4 ring-[#5c4cf2]/40',
+        'overflow-hidden rounded-xl border border-black/10 transition',
+        selected === true
+          ? 'bg-[#fbf3cf] ring-4 ring-[#5c4cf2]/40'
+          : 'bg-[#fffdf7]',
         replacing && 'opacity-60',
       )}
     >
@@ -375,7 +379,7 @@ function OptionRow({
           onClick={onPick}
           aria-label={pickLabel(option)}
           aria-pressed={selected}
-          className="flex min-h-16 min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2 text-left transition hover:bg-[#f8ff80] focus-visible:bg-[#f8ff80] focus-visible:outline-none disabled:cursor-wait sm:flex-col sm:items-start sm:gap-1"
+          className="flex min-h-16 min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2 text-left transition hover:bg-[#fbf3cf] focus-visible:bg-[#fbf3cf] focus-visible:outline-none disabled:cursor-wait sm:flex-col sm:items-start sm:gap-1"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-1 sm:w-full sm:flex-none">
             <span className="flex min-w-0 items-center gap-1.5">
@@ -386,25 +390,25 @@ function OptionRow({
               {option.drawnBefore ? (
                 <span
                   data-testid="drawn-before"
-                  className="shrink-0 rounded-full border-2 border-[#181713] bg-[#ffd9cf] px-1.5 text-[10px] font-black"
+                  className="shrink-0 rounded-full border border-black/10 bg-[#ffd9cf] px-1.5 text-[10px] font-bold"
                 >
                   Drawn before
                 </span>
               ) : (
-                <span className="min-w-0 truncate text-[11px] font-semibold text-black/50">
+                <span className="min-w-0 [overflow-wrap:anywhere] text-[11px] font-semibold text-black/50">
                   {option.packName}
                 </span>
               )}
             </span>
-            <span className="line-clamp-1 break-words text-xl font-black leading-tight tracking-[-0.03em] sm:line-clamp-2">
+            <span className="break-words text-xl font-bold leading-tight tracking-[-0.03em] ">
               {option.term}
             </span>
           </span>
           <span
             className={cx(
-              'shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-black',
+              'shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-bold',
               option.bonus > 0
-                ? 'bg-[#181713] text-[#f8ff80]'
+                ? 'bg-[#181713] text-[#fbf3cf]'
                 : 'bg-black/5 text-black/55',
             )}
           >
@@ -422,7 +426,7 @@ function OptionRow({
           }
           onClick={() => setExpanded((value) => !value)}
           className={cx(
-            'grid w-12 shrink-0 place-items-center border-l-2 border-dashed border-black/15 text-base font-black text-[#5c4cf2] transition hover:bg-black/5',
+            'grid w-12 shrink-0 place-items-center border-l-2 border-dashed border-black/15 text-base font-bold text-[#5c4cf2] transition hover:bg-black/5',
             expanded && 'bg-[#efe9de]',
           )}
         >
@@ -442,7 +446,7 @@ function OptionRow({
         >
           {option.definition !== null ? (
             <p className="pb-2 text-sm leading-5 text-black/70">
-              <strong className="font-black text-[#181713]">
+              <strong className="font-bold text-[#181713]">
                 {option.term}:
               </strong>{' '}
               {option.definition}
@@ -482,7 +486,7 @@ function SwapButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="min-h-11 rounded-xl border-2 border-[#181713] bg-white px-2 text-xs font-black transition hover:bg-[#ffd9cf] disabled:border-black/15 disabled:text-black/35 disabled:hover:bg-white"
+      className="min-h-11 rounded-xl border border-black/10 bg-white px-2 text-xs font-bold transition hover:bg-[#ffd9cf] disabled:border-black/15 disabled:text-black/35 disabled:hover:bg-white"
     >
       {children}
     </button>

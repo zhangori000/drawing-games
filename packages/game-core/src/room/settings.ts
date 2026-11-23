@@ -25,7 +25,7 @@ export type CustomWordsMode = 'mix' | 'only'
  * - `leading`: the team ahead on score;
  * - `alternate`: the team that did not pick last time.
  * A tie (and round 1) goes to the team that did not pick the previous
- * shared word; Sun picks the first one.
+ * shared word; Team 1 picks the first one.
  */
 export type SharedWordPicker = 'trailing' | 'alternate' | 'leading'
 
@@ -74,7 +74,7 @@ export const ROOM_SETTINGS_LIMITS = Object.freeze({
   wordChoiceCount: Object.freeze({ min: 2, max: 5 }),
   replacementsPerDrawer: Object.freeze({ min: 0, max: 5 }),
   hintUnlockSeconds: Object.freeze({ min: 0, max: 90 }),
-  hintCost: Object.freeze({ min: 0, max: 50 }),
+  hintCost: Object.freeze({ min: 0, max: 500 }),
   showdownSeconds: Object.freeze([60, 90, 120, 180] as const),
   customWords: Object.freeze({
     maxCount: 300,
@@ -132,7 +132,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = Object.freeze({
   opponentDraftVisibility: 'actions-only',
   wordLengthMode: 'hidden-vote',
   hintUnlockSeconds: 30,
-  hintCost: 10,
+  hintCost: 100,
   difficultyMix: 'balanced',
   packIds: DEFAULT_ROOM_PACK_IDS,
   customWords: Object.freeze([]) as readonly string[],
@@ -142,7 +142,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = Object.freeze({
   showdownSeconds: 120,
 })
 
-export const TEAM_NAMES = Object.freeze({ A: 'Sun', B: 'Moon' } as const)
+export const TEAM_NAMES = Object.freeze({ A: 'Team 1', B: 'Team 2' } as const)
 
 /** Whether both teams draw one shared word (absent in older saved rooms). */
 export function sharedWordOn(settings: RoomSettings): boolean {

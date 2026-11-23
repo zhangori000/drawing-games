@@ -186,13 +186,13 @@ test('send resolves on ack, rejects on protocol.error, and times out after 8 s',
   ctx.socket().receive({
     type: 'protocol.error',
     code: 'NOT_ALLOWED',
-    message: 'Moon needs at least 2 players',
+    message: 'Team 2 needs at least 2 players',
     retryable: false,
     commandId: startEnvelope.commandId,
   })
   await expect(start).rejects.toMatchObject({
     code: 'NOT_ALLOWED',
-    message: 'Moon needs at least 2 players',
+    message: 'Team 2 needs at least 2 players',
   })
 
   const shuffle = ctx.connection.send({ type: 'lobby.shuffle' })

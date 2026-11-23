@@ -74,7 +74,16 @@ test('every text field is at least 16px on a phone', async ({ page }) => {
   await expect(page.getByLabel('Your name')).toBeVisible({ timeout: 30_000 })
   expect(await smallFields(page), 'join gate').toEqual([])
   await page.getByLabel('Your name').fill('Mina')
-  await page.getByRole('button', { name: 'Join Sun' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Join Team 1' }).click()
+  // The lobby's settings start as closed rows.
+  const settings = page.locator('details[data-settings-section]')
+  await expect(settings.first()).toBeVisible({ timeout: 30_000 })
+  await settings.evaluateAll((sections) => {
+    for (const section of sections) {
+      ;(section as HTMLDetailsElement).open = true
+    }
+  })
   await expect(page.getByLabel('Custom words')).toBeVisible({
     timeout: 30_000,
   })

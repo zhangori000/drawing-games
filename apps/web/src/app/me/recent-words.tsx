@@ -33,7 +33,7 @@ export function RecentWords({
 
   return (
     <section aria-labelledby="words-heading" className="mt-10">
-      <h2 id="words-heading" className="text-2xl font-black tracking-[-0.03em]">
+      <h2 id="words-heading" className="text-2xl font-bold tracking-[-0.03em]">
         Recent words
       </h2>
       <div
@@ -53,13 +53,13 @@ export function RecentWords({
       </div>
 
       {visible.length === 0 ? (
-        <p className="mt-4 rounded-2xl border-2 border-dashed border-black/20 p-6 text-center text-black/55">
+        <p className="mt-4 rounded-xl border-2 border-dashed border-black/20 p-4 text-center text-black/55">
           {words.length === 0
             ? 'Play a match and your words will show up here.'
             : 'No words with this role yet.'}
         </p>
       ) : (
-        <ul className="mt-4 divide-y-2 divide-black/5 overflow-hidden rounded-2xl border-2 border-[#181713] bg-white">
+        <ul className="mt-4 divide-y-2 divide-black/5 overflow-hidden rounded-xl border border-black/10 bg-white">
           {visible.slice(0, 100).map((word, index) => {
             const context = wordEventContext(word)
             return (
@@ -69,8 +69,10 @@ export function RecentWords({
                 className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto_auto]"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-lg font-black">{word.term}</p>
-                  <p className="truncate text-xs text-black/50">
+                  <p className="[overflow-wrap:anywhere] text-lg font-bold">
+                    {word.term}
+                  </p>
+                  <p className="[overflow-wrap:anywhere] text-xs text-black/50">
                     {getWordPackName(word.packId)}
                   </p>
                 </div>

@@ -30,7 +30,7 @@ import {
 import { finalResultLine, formatSeconds, plural } from '../../_lib/format'
 import { useRoomSession } from '../room-session'
 import { DifficultyChip } from '../shared/difficulty-chip'
-import { Eyebrow, ScrollPane } from '../shared/layout'
+import { Eyebrow, PAGE_CLASS, ScrollPane } from '../shared/layout'
 import { CanvasThumb } from '../shared/room-canvas'
 import { AccountLinkModal, type LinkPurpose } from './account-link-modal'
 import { StatsTable } from './stats-table'
@@ -47,7 +47,7 @@ export function FinalScreen({ final }: { readonly final: FinalView }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ScrollPane>
-        <div className="mx-auto grid w-full max-w-5xl gap-5 px-3 py-4 sm:px-5 sm:py-6">
+        <div className={PAGE_CLASS}>
           <WinnerBanner final={final} />
           <Facts final={final} />
           <AccountStatusPanel
@@ -62,7 +62,7 @@ export function FinalScreen({ final }: { readonly final: FinalView }) {
           <section aria-labelledby="stats-heading" className="grid gap-2">
             <h3
               id="stats-heading"
-              className="px-1 text-xl font-black tracking-[-0.02em]"
+              className="px-4 text-xl font-bold tracking-[-0.02em] sm:px-1"
             >
               Who did what
             </h3>
@@ -109,7 +109,7 @@ function useFocusAfterLink(
 }
 
 const PANEL =
-  'rounded-3xl border-2 border-[#181713] bg-[#ded9ff] p-4 outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/40'
+  'border-y border-black/10 bg-[#ded9ff] px-4 py-3 outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/40 sm:rounded-xl sm:border sm:p-4'
 
 /**
  * Says what happened to this match for this seat's account, only as the
@@ -163,7 +163,7 @@ function AccountStatusPanel({
           aria-label="Where this match is saved"
           className={cx(PANEL, 'py-3 text-sm leading-6')}
         >
-          <strong className="font-black">
+          <strong className="font-bold">
             This match is saved to @{status.savedTo}
           </strong>
           <span className="text-black/65">
@@ -190,9 +190,7 @@ function AccountStatusPanel({
           aria-label="Stats from the next match"
           className={cx(PANEL, 'py-3 text-sm leading-6')}
         >
-          <strong className="font-black">
-            Signed in as @{status.username}
-          </strong>
+          <strong className="font-bold">Signed in as @{status.username}</strong>
           <span className="text-black/65">
             {' '}
             · {why} Your next matches here will be saved.
@@ -220,7 +218,7 @@ function AccountOffer({
       className={cx(PANEL, 'grid gap-3 sm:flex sm:items-center')}
     >
       <p className="min-w-0 flex-1 text-sm leading-6">
-        <strong className="block text-base font-black">{heading}</strong>
+        <strong className="block text-base font-bold">{heading}</strong>
         {children}
       </p>
       <Button variant="primary" onClick={onLink}>
@@ -249,16 +247,16 @@ function StatsSaved({
     <section
       data-testid="stats-saved"
       aria-label="Stats saved"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl border-2 border-[#181713] bg-[#ded9ff] px-4 py-3"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-black/10 bg-[#ded9ff] px-4 py-3 sm:rounded-xl sm:border"
     >
       <p className="min-w-0 flex-1 text-sm leading-6">
         <span
           aria-hidden="true"
-          className="mr-2 inline-grid size-6 place-items-center rounded-full bg-[#181713] align-middle text-xs font-black text-[#f8ff80]"
+          className="mr-2 inline-grid size-6 place-items-center rounded-full bg-[#181713] align-middle text-xs font-bold text-[#fbf3cf]"
         >
           ✓
         </span>
-        <strong className="font-black">Stats saved to @{username}</strong>
+        <strong className="font-bold">Stats saved to @{username}</strong>
         <span className="text-black/65"> · this match is in your history.</span>
       </p>
       <Link
@@ -295,7 +293,7 @@ function WinnerBanner({ final }: { readonly final: FinalView }) {
   return (
     <section
       aria-labelledby="final-heading"
-      className="rounded-3xl border-2 border-[#181713] p-5 text-white shadow-[6px_6px_0_#181713] sm:p-7"
+      className="border-y border-black/10 px-4 py-4 text-white sm:rounded-xl sm:border sm:p-7"
       style={{ backgroundColor: winner ? TEAM_COLORS[winner] : '#181713' }}
     >
       <Eyebrow className="text-white/70">Final score</Eyebrow>
@@ -303,13 +301,13 @@ function WinnerBanner({ final }: { readonly final: FinalView }) {
         id="final-heading"
         aria-live="polite"
         data-testid="final-winner"
-        className="mt-1 text-4xl font-black tracking-[-0.05em] sm:text-6xl"
+        className="mt-1 text-4xl font-bold tracking-[-0.05em] sm:text-6xl"
       >
         {headline}
       </h2>
       <p className="mt-2 text-base font-semibold text-white/85">{sub}</p>
       <div
-        className="mt-5 flex flex-wrap items-end gap-6"
+        className="mt-5 flex flex-wrap items-end gap-4"
         data-testid="final-scores"
       >
         {TEAM_IDS.map((team) => (
@@ -317,11 +315,11 @@ function WinnerBanner({ final }: { readonly final: FinalView }) {
             key={team}
             className={cx(team !== winner && winner !== null && 'opacity-75')}
           >
-            <span className="block text-sm font-black">
+            <span className="block text-sm font-bold">
               <span aria-hidden="true">{TEAM_SYMBOLS[team]} </span>
               {TEAM_NAMES[team]}
             </span>
-            <span className="font-mono text-5xl font-black tabular-nums">
+            <span className="font-mono text-5xl font-bold tabular-nums">
               {final.scores[team]}
             </span>
           </p>
@@ -356,11 +354,11 @@ function Facts({ final }: { readonly final: FinalView }) {
     })
   }
   return (
-    <dl className="grid gap-3 sm:grid-cols-3">
+    <dl className="grid divide-y divide-black/10 border-y border-black/10 bg-[#fffdf7] sm:grid-cols-3 sm:gap-3 sm:divide-y-0 sm:border-0 sm:bg-transparent">
       {facts.map((fact) => (
         <div
           key={fact.label}
-          className="rounded-2xl border-2 border-[#181713] bg-[#fffdf7] p-3"
+          className="px-4 py-2.5 sm:rounded-xl sm:border sm:border-black/10 sm:bg-[#fffdf7] sm:p-3"
         >
           <dt className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-black/55">
             {fact.label}
@@ -369,7 +367,7 @@ function Facts({ final }: { readonly final: FinalView }) {
             {TEAM_IDS.map((team) => (
               <span
                 key={team}
-                className="font-mono text-xl font-black tabular-nums"
+                className="font-mono text-xl font-bold tabular-nums"
                 style={{ color: TEAM_COLORS[team] }}
               >
                 <span aria-hidden="true">{TEAM_SYMBOLS[team]}</span>
@@ -395,21 +393,21 @@ function Timeline({ rounds }: { readonly rounds: readonly FinalRoundView[] }) {
     <section aria-labelledby="timeline-heading" className="grid gap-3">
       <h3
         id="timeline-heading"
-        className="px-1 text-xl font-black tracking-[-0.02em]"
+        className="px-4 text-xl font-bold tracking-[-0.02em] sm:px-1"
       >
         Round by round
       </h3>
-      <ol className="grid gap-3">
+      <ol className="grid gap-2 sm:gap-3">
         {rounds.map((round) => (
           <li
             key={round.number}
-            className="rounded-3xl border-2 border-[#181713] bg-[#fffdf7] p-3 sm:p-4"
+            className="border-y border-black/10 bg-[#fffdf7] px-4 py-3 sm:rounded-xl sm:border sm:p-4"
           >
-            <p className="mb-2 flex items-center gap-2 text-sm font-black">
+            <p className="mb-2 flex items-center gap-2 text-sm font-bold">
               Round {round.number}
               {round.winner ? (
                 <span
-                  className="rounded-full border-2 border-[#181713] px-2 py-0.5 text-xs text-white"
+                  className="rounded-full border border-black/10 px-2 py-0.5 text-xs text-white"
                   style={{ backgroundColor: TEAM_COLORS[round.winner] }}
                 >
                   {TEAM_SYMBOLS[round.winner]} {TEAM_NAMES[round.winner]} won
@@ -434,7 +432,7 @@ function Timeline({ rounds }: { readonly rounds: readonly FinalRoundView[] }) {
                       label={`${TEAM_NAMES[team]}: ${entry.drawerName}'s drawing of ${entry.term}`}
                     />
                     <p className="flex flex-wrap items-center gap-1.5">
-                      <strong className="font-black">{entry.term}</strong>
+                      <strong className="font-bold">{entry.term}</strong>
                       <DifficultyChip difficulty={entry.difficulty} />
                     </p>
                     <p className="text-xs leading-5 text-black/60">
@@ -469,7 +467,7 @@ function FinalActions({ final }: { readonly final: FinalView }) {
       router.push('/')
     })
   return (
-    <div className="shrink-0 border-t-2 border-[#181713] bg-[#fffdf7] px-3 py-3 sm:px-5">
+    <div className="shrink-0 border-t border-black/10 bg-[#fffdf7] px-4 py-3 sm:px-3">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-2">
         {final.canRematch ? (
           <>

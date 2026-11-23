@@ -15,6 +15,15 @@ import type { BotScheduleItem, RoomState } from './types'
 
 /** Bot drawers pick a card this long into the draft. */
 const DRAFT_PICK_DELAY_MS = { min: 2_000, max: 5_000 } as const
+/**
+ * A bot picking the one shared word takes a little longer and goes from
+ * card to card on the way, marking each one it looks at, so the other
+ * team's drawer watches the choice being made as they would with a person.
+ * The last card it marks is the one it locks in.
+ */
+const SHARED_PICK_DELAY_MS = { min: 4_000, max: 7_000 } as const
+const SHARED_FIRST_LOOK_MS = 900
+const SHARED_LOOK_INTERVAL_MS = 1_200
 /** A bot drawer lays out its blanks one stroke at a time, this fast. */
 const OUTLINE_INTERVAL_MS = { min: 250, max: 450 } as const
 /**
@@ -74,7 +83,9 @@ export function dropBotCanvas(ctx: RoomContext, canvasId: string): void {
   const { schedule, strokesDrawn } = ctx.state.bots
   const remaining = schedule.filter(
     (item) =>
-      item.action.type === 'draft.pick' || item.action.canvasId !== canvasId,
+      item.action.type === 'draft.pick' ||
+      item.action.type === 'draft.highlight' ||
+      item.action.canvasId !== canvasId,
   )
   if (remaining.length === schedule.length && !(canvasId in strokesDrawn)) {
     return
@@ -92,10 +103,26 @@ export function clearBots(ctx: RoomContext): void {
 }
 
 export function planBotDraftPick(ctx: RoomContext, drawerId: string): void {
-  if (findMember(ctx.state, drawerId)?.kind !== 'bot') return
+  const bot = findMember(ctx.state, drawerId)
+  if (bot?.kind !== 'bot') return
+  const shared = ctx.state.match?.round?.wordPicker === bot.team
+  const delay = shared ? SHARED_PICK_DELAY_MS : DRAFT_PICK_DELAY_MS
+  const pickAtMs = ctx.now + ctx.rng.int(delay.min, delay.max)
+  if (shared) {
+    for (
+      let atMs = ctx.now + SHARED_FIRST_LOOK_MS;
+      atMs <= pickAtMs - SHARED_LOOK_INTERVAL_MS;
+      atMs += SHARED_LOOK_INTERVAL_MS
+    ) {
+      scheduleBotItem(ctx, {
+        atMs,
+        botId: drawerId,
+        action: { type: 'draft.highlight' },
+      })
+    }
+  }
   scheduleBotItem(ctx, {
-    atMs:
-      ctx.now + ctx.rng.int(DRAFT_PICK_DELAY_MS.min, DRAFT_PICK_DELAY_MS.max),
+    atMs: pickAtMs,
     botId: drawerId,
     action: { type: 'draft.pick' },
   })

@@ -63,7 +63,7 @@ function requireRound(view: RoomView): NonNullable<RoomView['round']> {
 }
 
 /**
- * Ana + Ben on Sun (A), Cy + a bot on Moon (B); both human drawers pick their
+ * Ana + Ben on Team 1 (A), Cy + a bot on Team 2 (B); both human drawers pick their
  * first card. Each team picks its own word here (the canvases, not the word
  * draft, are under test), so the two words differ.
  */
@@ -281,7 +281,7 @@ describe('live drawing', () => {
 			const cyView = await cy.view((view) => view.round?.opponent?.solved === true, 'opponent sees solve');
 			expect(cyView.round?.mine?.solved).toBe(false);
 
-			// Solving widens Sun's access to Moon's canvas.
+			// Solving widens Team 1's access to Team 2's canvas.
 			await ben.domain('canvas.snapshot', (payload) => payload.canvasId === opponentCanvas);
 			await cy.barrier();
 			expect(cy.hasDomain('guess.feedback')).toBe(false);
@@ -303,19 +303,19 @@ describe('one word for both teams (the default)', () => {
 			await run(cy, { type: 'lobby.ready', ready: true });
 			await run(ana, { type: 'match.start' });
 
-			// Round 1 is 0–0, so Sun picks first.
+			// Round 1 is 0–0, so Team 1 picks first.
 			const anaDraft = requireRound(await ana.view((view) => view.phase === 'word-draft', 'draft'));
 			const cyDraft = requireRound(await cy.view((view) => view.phase === 'word-draft', 'draft'));
 			expect(anaDraft.wordPicker).toBe('A');
 			expect(anaDraft.mine?.options).toHaveLength(3);
 			expect(cyDraft.mine).toMatchObject({ amDrawer: true, options: [] });
-			// Cy (Moon's drawer) watches Ana's cards; Ben (Sun's guesser) does not.
+			// Cy (Team 2's drawer) watches Ana's cards; Ben (Team 1's guesser) does not.
 			expect(cyDraft.opponent?.options?.map((option) => option.highlighted)).toEqual([false, false, false]);
 
 			const card = anaDraft.mine?.options?.[1];
 			if (card === undefined) throw new Error('Ana has no cards');
 			await expect(run(cy, { type: 'draft.select', optionId: card.wordId })).rejects.toThrow(
-				"Sun's drawer picks the word for both teams this round.",
+				"Team 1's drawer picks the word for both teams this round.",
 			);
 
 			// Ana considers a card: Cy sees it highlighted, live.
@@ -338,7 +338,7 @@ describe('one word for both teams (the default)', () => {
 	});
 });
 
-/** A seed whose first practice round has the Moon bot guesser solve (see `pinRoomSeed`). */
+/** A seed whose first practice round has the Team 2 bot guesser solve (see `pinRoomSeed`). */
 const PRACTICE_SEED = 3;
 
 describe('practice match on alarms', () => {
@@ -351,7 +351,7 @@ describe('practice match on alarms', () => {
 		const roomCode = await createRoom();
 		// Bots miss on purpose now and then (8-20% per word), so a random seed
 		// would make "the bot team solves" fail some runs. With this seed the
-		// Moon bot guesser plans the answer in round 1 (checked below).
+		// Team 2 bot guesser plans the answer in round 1 (checked below).
 		await pinRoomSeed(roomCode, PRACTICE_SEED);
 		const stub = env.GAME_ROOM.getByName(roomCode);
 		const host = await joinRoom(roomCode, 'Ana');

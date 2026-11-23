@@ -274,8 +274,8 @@ export function PlayLayout(props: PlayLayoutProps) {
               className={cx(
                 'relative min-w-0 bg-[#fffdf7]',
                 mode === 'wide-short'
-                  ? 'border-b-2 border-l-2 border-[#181713]'
-                  : 'border-t-2 border-[#181713]',
+                  ? 'border-b-2 border-l border-black/10'
+                  : 'border-t border-black/10',
               )}
               style={{ gridArea: 'tools' }}
             >
@@ -293,10 +293,10 @@ export function PlayLayout(props: PlayLayoutProps) {
                 'flex min-h-0 min-w-0 bg-[#efe9de]',
                 // Portrait: as tall as its grid row, at least 5.25rem.
                 mode === 'stacked'
-                  ? 'gap-2 border-t-2 border-[#181713] px-2 py-1.5'
+                  ? 'gap-2 border-t border-black/10 px-2 py-1.5'
                   : mode === 'wide'
-                    ? 'flex-col gap-3 overflow-y-auto overscroll-contain border-l-2 border-[#181713] p-3'
-                    : 'flex-col overflow-y-auto overscroll-contain border-l-2 border-[#181713]',
+                    ? 'flex-col gap-3 overflow-y-auto overscroll-contain border-l border-black/10 p-3'
+                    : 'flex-col overflow-y-auto overscroll-contain border-l border-black/10',
               )}
               style={{ gridArea: 'side' }}
             >

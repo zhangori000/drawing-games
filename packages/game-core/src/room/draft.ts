@@ -226,6 +226,14 @@ function automaticPick(
   ctx: RoomContext,
   teamRound: TeamRoundState,
 ): DraftOption {
+  return ctx.rng.pick(automaticCandidates(ctx, teamRound))
+}
+
+/** The cards an automatic pick chooses among (see `automaticPick`). */
+function automaticCandidates(
+  ctx: RoomContext,
+  teamRound: TeamRoundState,
+): readonly DraftOption[] {
   const usedKeys = roomUsedKeys(
     roomPool(ctx.state.settings),
     ctx.state.wordMemory.usedWordIds,
@@ -233,7 +241,7 @@ function automaticPick(
   const fresh = teamRound.options.filter(
     (option) => !drawnInRoom(usedKeys, option),
   )
-  return ctx.rng.pick(fresh.length > 0 ? fresh : teamRound.options)
+  return fresh.length > 0 ? fresh : teamRound.options
 }
 
 /**
@@ -255,17 +263,57 @@ export function autoPickAndStartDrawing(ctx: RoomContext): void {
   }
 }
 
-/**
- * A practice bot drawer picks one of its cards at random. A bot waiting for
- * the other team's shared pick has no cards and does nothing.
- */
-export function botPickWord(ctx: RoomContext, botId: string): void {
-  if (ctx.state.phase !== 'word-draft') return
+/** The bot's cards, while it is the drawer of a draft it still has to pick. */
+function botOpenDraft(
+  ctx: RoomContext,
+  botId: string,
+): { readonly bot: RoomMember; readonly teamRound: TeamRoundState } | null {
+  if (ctx.state.phase !== 'word-draft') return null
   const bot = findActiveMember(ctx.state, botId)
-  if (bot === undefined) return
+  if (bot === undefined) return null
   const round = requireRound(ctx.state)
   const teamRound = round.teams[bot.team]
-  if (teamRound.drawerId !== bot.id || teamRound.chosenWordId !== null) return
-  if (!picksOwnWord(round, bot.team)) return
-  lockWord(ctx, bot.team, automaticPick(ctx, teamRound).wordId, 'drawer')
+  if (teamRound.drawerId !== bot.id || teamRound.chosenWordId !== null) {
+    return null
+  }
+  return picksOwnWord(round, bot.team) ? { bot, teamRound } : null
+}
+
+/**
+ * A practice bot drawer picks one of its cards: the one it marked as the
+ * shared word, otherwise one at random. A bot waiting for the other team's
+ * shared pick has no cards and does nothing.
+ */
+export function botPickWord(ctx: RoomContext, botId: string): void {
+  const draft = botOpenDraft(ctx, botId)
+  if (draft === null) return
+  const { bot, teamRound } = draft
+  const considered = teamRound.options.find(
+    (option) => option.wordId === teamRound.highlightedWordId,
+  )
+  const card = considered ?? automaticPick(ctx, teamRound)
+  lockWord(ctx, bot.team, card.wordId, 'drawer')
+}
+
+/**
+ * A practice bot picking the shared word marks a card it is considering (a
+ * different one each time), so the other team's drawer watches a bot's
+ * choice as they would a person's. The last card it marks is the one it
+ * locks in.
+ */
+export function botHighlightWord(ctx: RoomContext, botId: string): void {
+  const draft = botOpenDraft(ctx, botId)
+  if (draft === null) return
+  const { bot, teamRound } = draft
+  if (requireRound(ctx.state).wordPicker !== bot.team) return
+  // Each look moves to another card it could pick, so the watcher sees it.
+  const candidates = automaticCandidates(ctx, teamRound)
+  const others = candidates.filter(
+    (option) => option.wordId !== teamRound.highlightedWordId,
+  )
+  const wordId = ctx.rng.pick(others.length > 0 ? others : candidates).wordId
+  updateTeamRound(ctx, bot.team, (current) => ({
+    ...current,
+    highlightedWordId: wordId,
+  }))
 }

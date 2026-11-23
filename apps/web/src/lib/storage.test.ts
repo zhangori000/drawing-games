@@ -1,10 +1,14 @@
 import { expect, test } from 'vitest'
 
 import {
+  clearJoinName,
   forgetSeat,
+  getRememberedDisplayName,
   getTabSessionId,
+  loadJoinName,
   loadLatestSeat,
   loadTabSeat,
+  saveJoinName,
   saveSeat,
   updateSeatDisplayName,
 } from './identity'
@@ -157,6 +161,27 @@ test('a v1 history (one soft list) moves into v2 once', () => {
     avoid: ['food/pizza'],
     soft: ['animals/cat'],
   })
+})
+
+test('a name typed with the code on the home page is kept for that room in this tab', () => {
+  const { session } = installMemoryStorage()
+  saveJoinName('ABCDE', '  Mina   Lee ')
+  expect(loadJoinName('ABCDE')).toBe('Mina Lee')
+  expect(loadJoinName('OTHER')).toBeNull()
+  // It is also the name the next join form starts with.
+  expect(getRememberedDisplayName()).toBe('Mina Lee')
+
+  // A blank name hands nothing over and keeps the last one.
+  saveJoinName('OTHER', '   ')
+  expect(loadJoinName('OTHER')).toBeNull()
+
+  // Another tab (fresh sessionStorage) is asked for its own name.
+  session.clear()
+  expect(loadJoinName('ABCDE')).toBeNull()
+
+  saveJoinName('ABCDE', 'Mina')
+  clearJoinName('ABCDE')
+  expect(loadJoinName('ABCDE')).toBeNull()
 })
 
 test('room code input is trimmed, uppercased, and stripped of spaces/dashes', () => {

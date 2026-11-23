@@ -37,10 +37,7 @@ export function ForfeitButton({
     <IconButton
       label="Forfeit the match"
       onClick={onClick}
-      className={cx(
-        slim ? 'size-9!' : 'max-[389px]:size-9',
-        'max-[359px]:hidden',
-      )}
+      className={cx(slim ? 'size-9!' : 'max-sm:size-10', 'max-[359px]:hidden')}
       data-testid="forfeit-button"
     >
       <FlagIcon width={20} height={20} />
@@ -135,11 +132,11 @@ export function ForfeitVotePrompt() {
     <section
       aria-labelledby="forfeit-vote-heading"
       data-testid="forfeit-prompt"
-      className="pointer-events-auto flex w-full max-w-md flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border-2 border-[#181713] bg-[#fffdf7] px-3 py-2 shadow-[3px_3px_0_#181713]"
+      className="pointer-events-auto flex w-full max-w-md flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-black/10 bg-[#fffdf7] px-3 py-2"
     >
       <p
         id="forfeit-vote-heading"
-        className="min-w-0 flex-1 text-sm font-black"
+        className="min-w-0 flex-1 text-sm font-bold"
         aria-live="polite"
       >
         {asked

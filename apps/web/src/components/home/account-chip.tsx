@@ -27,8 +27,8 @@ export function AccountChip({ className }: { readonly className?: string }) {
     <Link
       href={signedIn ? '/me' : '/account'}
       className={cx(
-        'inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-[#181713] px-4 text-sm font-black transition hover:-translate-y-0.5',
-        signedIn ? 'bg-[#f8ff80]' : 'bg-white',
+        'inline-flex min-h-11 items-center gap-2 rounded-full border border-black/10 px-4 text-sm font-bold transition hover:-translate-y-0.5',
+        signedIn ? 'bg-[#fbf3cf]' : 'bg-white',
         className,
       )}
     >
@@ -36,7 +36,7 @@ export function AccountChip({ className }: { readonly className?: string }) {
         <>
           <span
             aria-hidden="true"
-            className="grid size-6 place-items-center rounded-full bg-[#181713] text-xs text-[#f8ff80]"
+            className="grid size-6 place-items-center rounded-full bg-[#181713] text-xs text-[#fbf3cf]"
           >
             {(account.profile?.displayName ?? account.username ?? '?')
               .slice(0, 1)

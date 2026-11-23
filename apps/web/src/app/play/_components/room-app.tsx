@@ -1,6 +1,6 @@
 'use client'
 
-import type { MeView, RoomView } from '@drawing-games/game-core'
+import type { MeView, RoomView, TeamId } from '@drawing-games/game-core'
 import Link from 'next/link'
 import { useEffect, useMemo, type ReactNode } from 'react'
 
@@ -24,10 +24,17 @@ export interface RoomAppProps {
   readonly packs: readonly PackInfo[]
   /** `?practice=1`: fill a solo host's room with bots once. */
   readonly practice: boolean
+  /** The team a practice player is seated on; null lets the room choose. */
+  readonly practiceTeam: TeamId | null
 }
 
 /** Connects to the room and routes between the gate, status, and match. */
-export function RoomApp({ roomCode, packs, practice }: RoomAppProps) {
+export function RoomApp({
+  roomCode,
+  packs,
+  practice,
+  practiceTeam,
+}: RoomAppProps) {
   const room = useRoom(roomCode)
   const pending = usePending()
 
@@ -38,6 +45,7 @@ export function RoomApp({ roomCode, packs, practice }: RoomAppProps) {
         roomCode={roomCode}
         packs={packs}
         practice={practice}
+        practiceTeam={practiceTeam}
         pending={pending}
       />
       <Toasts items={room.errors.items} onDismiss={room.errors.dismiss} />
@@ -50,12 +58,14 @@ function RoomContent({
   roomCode,
   packs,
   practice,
+  practiceTeam,
   pending,
 }: {
   readonly room: UseRoomResult
   readonly roomCode: string
   readonly packs: readonly PackInfo[]
   readonly practice: boolean
+  readonly practiceTeam: TeamId | null
   readonly pending: Pending
 }) {
   const { status, view, actions } = room
@@ -127,6 +137,8 @@ function RoomContent({
           status={status}
           savedSeat={room.savedSeat}
           actions={actions}
+          practice={practice}
+          practiceTeam={practiceTeam}
         />
       )
     case 'open':

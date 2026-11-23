@@ -86,10 +86,11 @@ export interface RoomActions {
   voteSurrender(approve: boolean): Promise<void>
   continueRound(): Promise<void>
   /**
-   * Development only: the host ends the current phase now. The room server
-   * refuses it unless its dev tools are on (local `pnpm dev`).
+   * Development only: the host ends the current phase now, or with an
+   * outcome ends the round with their team winning or losing it. The room
+   * server refuses it unless its dev tools are on (local `pnpm dev`).
    */
-  devSkipPhase(): Promise<void>
+  devSkipPhase(outcome?: 'win' | 'lose'): Promise<void>
   rematch(mode: 'same-settings' | 'change-settings'): Promise<void>
   /**
    * Links (or with null, unlinks) a quick account to this seat. The client
@@ -291,7 +292,7 @@ export class RoomClient {
     })
     // e.g. "Max left the room. You're drawing now…", with the new screen.
     if (handoff) this.pushToast(handoff, 'info')
-    // "Time's up! We picked paper shredder (Hard +40) for you."
+    // "Time's up! We picked paper shredder (Hard +400) for you."
     if (autoPick) this.pushToast(autoPick, 'info')
     // "Saved to @mina: this match is in your stats.", once the room says so.
     if (accountNotice) this.pushToast(accountNotice, 'info')
@@ -494,7 +495,8 @@ export class RoomClient {
         this.run({ type: 'hint.vote', hint: 'word-length', approve }),
       voteSurrender: (approve) => this.run({ type: 'surrender.vote', approve }),
       continueRound: () => this.run({ type: 'round.continue' }),
-      devSkipPhase: () => this.run({ type: 'dev.skip-phase' }),
+      devSkipPhase: (outcome) =>
+        this.run({ type: 'dev.skip-phase', ...(outcome ? { outcome } : {}) }),
       rematch: (mode) => this.run({ type: 'rematch.vote', mode }),
       linkAccount: (accountToken) => this.linkAccount(accountToken),
       sendDrawing: (canvasId, ops) =>

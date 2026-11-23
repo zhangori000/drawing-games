@@ -28,11 +28,11 @@ export function StatsTable({
     left.team === right.team ? 0 : left.team === 'A' ? -1 : 1,
   )
   return (
-    <div className="overflow-x-auto overscroll-x-contain rounded-3xl border-2 border-[#181713] bg-[#fffdf7]">
+    <div className="overflow-x-auto overscroll-x-contain border-y border-black/10 bg-[#fffdf7] sm:rounded-xl sm:border">
       <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
         <caption className="sr-only">Per-player stats for this match</caption>
         <thead>
-          <tr className="border-b-2 border-[#181713] font-mono text-[11px] uppercase tracking-[0.12em] text-black/55">
+          <tr className="border-b border-black/10 font-mono text-[11px] uppercase tracking-[0.12em] text-black/55">
             <th scope="col" className="px-3 py-2">
               Player
             </th>
@@ -77,11 +77,11 @@ export function StatsTable({
                 data-left={member.left ? 'true' : undefined}
                 className={cx(
                   'border-b border-black/10 last:border-b-0',
-                  member.memberId === myId && 'bg-[#f8ff80]/50',
+                  member.memberId === myId && 'bg-[#fbf3cf]/50',
                   member.left && 'text-black/70',
                 )}
               >
-                <th scope="row" className="px-3 py-2 font-black">
+                <th scope="row" className="px-3 py-2 font-bold">
                   <span className="flex items-center gap-1.5">
                     <span
                       aria-hidden="true"
@@ -90,16 +90,18 @@ export function StatsTable({
                       {TEAM_SYMBOLS[member.team]}
                     </span>
                     <span className="sr-only">{TEAM_NAMES[member.team]}: </span>
-                    <span className="truncate">{member.displayName}</span>
+                    <span className="[overflow-wrap:anywhere]">
+                      {member.displayName}
+                    </span>
                     {member.kind === 'bot' ? (
-                      <span className="rounded-full bg-[#181713] px-1.5 text-[10px] font-black uppercase text-white">
+                      <span className="rounded-full bg-[#181713] px-1.5 text-[10px] font-bold uppercase text-white">
                         Bot
                       </span>
                     ) : null}
                     {member.left ? (
                       <span
                         data-testid="left-tag"
-                        className="shrink-0 rounded-full border border-black/40 px-1.5 text-[10px] font-black uppercase text-black/70"
+                        className="shrink-0 rounded-full border border-black/40 px-1.5 text-[10px] font-bold uppercase text-black/70"
                       >
                         Left
                       </span>
@@ -143,7 +145,7 @@ function Cell({
     <td
       className={cx(
         'px-2 py-2 text-right font-mono tabular-nums',
-        strong && 'font-black',
+        strong && 'font-bold',
       )}
     >
       {children}

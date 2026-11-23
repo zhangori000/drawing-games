@@ -82,9 +82,9 @@ describe('short drawing times', () => {
     expect(driver.teamRound('A').solution?.breakdown).toMatchObject({
       secondsRemaining: 5,
       roundSeconds: 15,
-      // round(50 + 50 * 5 / 15)
-      speedScore: 67,
-      hintCost: 10,
+      // 1000 * 2 ** (-3 * 10 / 15): two thirds in, so two halvings.
+      speedScore: 250,
+      hintCost: 100,
     })
 
     driver.advanceTo(start + 15_000)

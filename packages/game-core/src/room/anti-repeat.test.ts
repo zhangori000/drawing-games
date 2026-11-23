@@ -140,7 +140,7 @@ describe('anti-repeat word memory', () => {
             driver
               .view(driver.drawer(team))
               .round?.mine?.options?.map((o) => o.bonus),
-          ).toEqual([0, 20, 40])
+          ).toEqual([0, 200, 400])
         }
         driver.pickWords()
       } else {
@@ -342,7 +342,7 @@ describe('anti-repeat word memory', () => {
   it('shares the last never-drawn words between both hands, and marks drawn cards', () => {
     // Six words, three cards: round 2 has four never-drawn words for six
     // cards, so each hand gets two fresh cards and one drawn one, instead of
-    // Sun taking three and Moon getting two drawn cards.
+    // Team 1 taking three and Team 2 getting two drawn cards.
     const driver = room({
       rounds: 2,
       showdown: false,
@@ -407,7 +407,7 @@ describe('anti-repeat word memory', () => {
         driver
           .teamRound(team)
           .options.filter((option) => fresh.includes(option.wordId))
-      // Round 1 (odd): Sun gets two of the three, Moon the third.
+      // Round 1 (odd): Team 1 gets two of the three, Team 2 the third.
       expect(freshIn('A')).toHaveLength(2)
       expect(freshIn('B')).toHaveLength(1)
       // Balanced hands stay one easy, one medium, one hard.
@@ -451,7 +451,7 @@ describe('anti-repeat word memory', () => {
             )!
             const drawn = new Set(driver.state.wordMemory.usedWordIds)
             const fresh = moon.options.filter((o) => !drawn.has(o.wordId))
-            // Sun picks by hand; Moon is left to its bot or the deadline.
+            // Team 1 picks by hand; Team 2 is left to its bot or the deadline.
             if (driver.teamRound('A').chosenWordId === null) {
               driver.ok({
                 type: 'draft.select',

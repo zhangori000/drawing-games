@@ -52,17 +52,17 @@ export function ProfileHeader({
   // stays wide on a phone instead of sharing a row with the avatar and the
   // buttons; long names wrap rather than truncate.
   return (
-    <section className="rounded-3xl border-2 border-[#181713] bg-[#fffdf7] p-5 shadow-[6px_6px_0_#181713] sm:p-6">
-      <div className="flex items-center gap-5">
+    <section className="rounded-xl border border-black/10 bg-[#fffdf7] p-3 sm:p-4">
+      <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="grid size-16 shrink-0 rotate-[-4deg] place-items-center rounded-2xl bg-[#181713] text-3xl font-black text-[#f8ff80] shadow-[3px_3px_0_#ff6b4a]"
+          className="grid size-16 shrink-0 place-items-center rounded-xl bg-[#181713] text-3xl font-bold text-[#fbf3cf]"
         >
           {profile.displayName.slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="min-w-0 text-3xl font-black leading-tight tracking-[-0.04em] wrap-anywhere sm:text-4xl">
+            <h1 className="min-w-0 text-3xl font-bold leading-tight tracking-[-0.04em] wrap-anywhere sm:text-4xl">
               {profile.displayName}
             </h1>
             {editing ? null : (
@@ -108,7 +108,7 @@ export function ProfileHeader({
             enterKeyHint="done"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${inputId}-error` : undefined}
-            className="min-h-12 w-full min-w-0 rounded-xl border-2 border-[#181713] bg-white px-4 text-base font-bold outline-none focus:ring-4 focus:ring-[#5c4cf2]/25"
+            className="min-h-12 w-full min-w-0 rounded-xl border border-black/10 bg-white px-4 text-base font-bold outline-none focus:ring-4 focus:ring-[#5c4cf2]/25"
           />
           <div className="flex gap-2">
             <Button type="submit" loading={saving}>

@@ -275,7 +275,7 @@ test.describe('320 px /me', () => {
       expect(box.right).toBeLessThanOrEqual(320)
     }
     // The team badge sits inside its card, not cut off at the screen edge.
-    const badge = cards.nth(1).getByText('Moon')
+    const badge = cards.nth(1).getByText('Team 2')
     await expect(badge).toBeVisible()
     const badgeBox = await badge.boundingBox()
     expect((badgeBox?.x ?? 0) + (badgeBox?.width ?? 0)).toBeLessThanOrEqual(320)
@@ -304,7 +304,7 @@ test('signing out in another tab stops the open room seat saving stats', async (
   await expect(
     page.getByRole('heading', { name: 'Join the room' }),
   ).toBeVisible({ timeout: 30_000 })
-  await page.getByRole('button', { name: 'Join Sun' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
   const me = page
     .locator('[data-testid="lobby-member"]')
     .filter({ hasText: '(you)' })

@@ -23,8 +23,8 @@ export function MeClient() {
           aria-label="Loading your profile"
           className="grid gap-4"
         >
-          <div className="h-28 animate-pulse rounded-3xl bg-black/10" />
-          <div className="h-48 animate-pulse rounded-3xl bg-black/5" />
+          <div className="h-28 animate-pulse rounded-xl bg-black/10" />
+          <div className="h-48 animate-pulse rounded-xl bg-black/5" />
         </div>
       </Page>
     )
@@ -36,8 +36,8 @@ export function MeClient() {
   if (!profile) {
     return (
       <Page>
-        <section className="rounded-3xl border-2 border-[#181713] bg-white p-6 shadow-[4px_4px_0_#181713]">
-          <h1 className="text-3xl font-black tracking-[-0.04em]">
+        <section className="rounded-xl border border-black/10 bg-white p-4">
+          <h1 className="text-3xl font-bold tracking-[-0.04em]">
             @{account.username}
           </h1>
           <p role="alert" className="mt-3 text-black/65">
@@ -61,7 +61,7 @@ export function MeClient() {
       <section aria-labelledby="stats-heading" className="mt-10">
         <h2
           id="stats-heading"
-          className="text-2xl font-black tracking-[-0.03em]"
+          className="text-2xl font-bold tracking-[-0.03em]"
         >
           Lifetime stats
         </h2>
@@ -69,12 +69,12 @@ export function MeClient() {
           {lifetimeStatCards(profile.stats).map((card) => (
             <div
               key={card.id}
-              className="rounded-2xl border-2 border-[#181713] bg-white p-4"
+              className="rounded-xl border border-black/10 bg-white p-4"
             >
               <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-black/50">
                 {card.label}
               </dt>
-              <dd className="mt-2 text-3xl font-black tabular-nums tracking-[-0.04em]">
+              <dd className="mt-2 text-3xl font-bold tabular-nums tracking-[-0.04em]">
                 {card.value}
               </dd>
               <dd className="mt-1 text-xs text-black/50">{card.detail}</dd>
@@ -83,12 +83,12 @@ export function MeClient() {
         </dl>
       </section>
 
-      <section className="mt-8 flex flex-wrap items-center gap-4 rounded-3xl border-2 border-[#181713] bg-[#f8ff80] p-5 shadow-[4px_4px_0_#181713]">
-        <p className="text-5xl font-black tabular-nums tracking-[-0.05em]">
+      <section className="mt-8 flex flex-wrap items-center gap-4 rounded-xl border border-black/10 bg-[#fbf3cf] p-3">
+        <p className="text-5xl font-bold tabular-nums tracking-[-0.05em]">
           {profile.avoidedWordCount}
         </p>
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-black">
+          <p className="text-lg font-bold">
             Words you will never be offered again: {profile.avoidedWordCount}
           </p>
           <p className="text-sm text-black/60">
@@ -120,11 +120,11 @@ function GuestCallToAction() {
   )
   return (
     <Page>
-      <section className="rounded-3xl border-2 border-[#181713] bg-[#fffdf7] p-6 shadow-[6px_6px_0_#181713] sm:p-8">
+      <section className="rounded-xl border border-black/10 bg-[#fffdf7] p-4 sm:p-8">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#5c4cf2]">
           Guest
         </p>
-        <h1 className="mt-2 text-4xl font-black tracking-[-0.05em]">
+        <h1 className="mt-2 text-4xl font-bold tracking-[-0.05em]">
           Keep your words and stats
         </h1>
         <p className="mt-3 max-w-lg leading-7 text-black/65">
@@ -159,7 +159,7 @@ function GuestCallToAction() {
 
 function Page({ children }: { readonly children: ReactNode }) {
   return (
-    <main className="min-h-dvh bg-[#f5f0e8] px-5 py-6 text-[#181713] sm:px-8 sm:py-10">
+    <main className="min-h-dvh bg-[#f5f0e8] px-3 py-6 text-[#181713] sm:px-8 sm:py-10">
       <div className="mx-auto max-w-5xl">
         <Link
           href="/"

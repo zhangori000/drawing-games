@@ -366,6 +366,8 @@ export interface BotScheduleItem {
   readonly botId: string
   readonly action:
     | { readonly type: 'draft.pick' }
+    /** A shared-word picker marks the card it is about to lock in. */
+    | { readonly type: 'draft.highlight' }
     /** Retired (the bot wrote the word out); ignored if still stored. */
     | { readonly type: 'draw.next-stroke'; readonly canvasId: string }
     /** One blank (or hyphen/apostrophe) of the letter puzzle. */
@@ -536,7 +538,12 @@ export type RoomCommand =
    * deadline would. The room server forwards it only when its dev tools are
    * on; the reducer itself treats it like any host command.
    */
-  | { readonly type: 'dev.skip-phase'; readonly actorId: string }
+  | {
+      readonly type: 'dev.skip-phase'
+      readonly actorId: string
+      /** End the round with the host's team winning or losing it. */
+      readonly outcome?: 'win' | 'lose'
+    }
   | {
       readonly type: 'match.rematch'
       readonly actorId: string

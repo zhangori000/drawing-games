@@ -60,22 +60,20 @@ export function ClueBanner({
         // reveal vote, even while it is still locked, or a chip) must not
         // take focus from the guess input and close the phone keyboard.
         onPointerDown={(event) => event.preventDefault()}
-        className="flex h-11 shrink-0 items-center gap-1.5 border-b-2 border-[#181713] bg-[#fffdf7] px-2"
+        // One 44 px line when everything fits; a long pattern or category
+        // wraps onto a second line rather than being cut short.
+        className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 border-b border-black/10 bg-[#fffdf7] px-2 py-0.5"
       >
         <p
-          className={cx(
-            'flex flex-auto items-baseline gap-1 overflow-hidden whitespace-nowrap',
-            // Long patterns may give way a little; "? letters" never does.
-            pattern ? 'min-w-0' : 'shrink-0',
-          )}
+          className="flex flex-auto flex-wrap items-baseline gap-x-1"
           data-testid="word-pattern"
         >
           {pattern ? (
             <span
-              className="flex min-w-0 items-baseline gap-1"
+              className="flex flex-wrap items-baseline gap-x-1"
               aria-label={`The word: ${describePattern(pattern)}`}
             >
-              <span className="flex min-w-0 gap-2 overflow-hidden font-mono text-base font-black tracking-[0.2em]">
+              <span className="flex flex-wrap gap-x-2 font-mono text-base font-bold tracking-[0.2em]">
                 {patternWords(pattern).map((word, index) => (
                   <span key={index}>{word}</span>
                 ))}
@@ -85,7 +83,7 @@ export function ClueBanner({
               </span>
             </span>
           ) : (
-            <span className="text-sm font-black">
+            <span className="text-sm font-bold">
               <span aria-hidden="true" className="font-mono">
                 ?{' '}
               </span>
@@ -94,7 +92,7 @@ export function ClueBanner({
           )}
         </p>
         {category ? (
-          <span className="min-w-10 max-w-[40%] shrink-[4] truncate rounded-full border-2 border-[#181713] bg-white px-1.5 text-[11px] font-black leading-5">
+          <span className="shrink-0 whitespace-nowrap rounded-full border border-black/10 bg-white px-1.5 text-[11px] font-bold leading-5">
             {category}
           </span>
         ) : null}
@@ -110,22 +108,31 @@ export function ClueBanner({
   return (
     <div
       data-testid="clue-banner"
-      className="flex min-h-[3.75rem] shrink-0 flex-col justify-center gap-1 border-b-2 border-[#181713] bg-[#fffdf7] px-3 py-1.5"
+      className="flex min-h-[3.75rem] shrink-0 flex-col justify-center gap-1 border-b border-black/10 bg-[#fffdf7] px-3 py-1.5"
     >
       <div className="flex min-w-0 items-center gap-2">
-        <p className="min-w-0 flex-1 truncate" data-testid="word-pattern">
+        <p className="min-w-0 flex-1" data-testid="word-pattern">
           {pattern ? (
+            // Each word of the pattern stays whole; a long answer wraps
+            // between words instead of running off the banner.
             <span
-              className="font-mono text-lg font-black tracking-[0.08em] whitespace-pre"
+              className="flex flex-wrap items-baseline gap-x-5 font-mono text-lg font-bold tracking-[0.08em]"
               aria-label={`The word: ${describePattern(pattern)}`}
             >
-              {pattern}
-              <span className="ml-2 align-middle text-xs font-bold tracking-normal text-black/50">
+              {pattern
+                .trim()
+                .split(/\s{2,}/)
+                .map((word, index) => (
+                  <span key={index} className="whitespace-pre">
+                    {word}
+                  </span>
+                ))}
+              <span className="text-xs font-bold tracking-normal text-black/50">
                 {letterCount}
               </span>
             </span>
           ) : (
-            <span className="text-base font-black">
+            <span className="text-base font-bold">
               <span aria-hidden="true" className="font-mono">
                 ?{' '}
               </span>
@@ -135,9 +142,9 @@ export function ClueBanner({
         </p>
         <RevealButton reveal={reveal} hint={hint} />
       </div>
-      <div className="flex min-w-0 items-center gap-1.5 overflow-hidden text-xs">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
         {category ? (
-          <span className="shrink-0 rounded-full border-2 border-[#181713] bg-white px-2 py-0.5 font-black">
+          <span className="shrink-0 rounded-full border border-black/10 bg-white px-2 py-0.5 font-bold">
             {category}
           </span>
         ) : null}
@@ -147,12 +154,12 @@ export function ClueBanner({
         {drawerNotice ? (
           <span
             data-testid="drawer-notice"
-            className="min-w-0 truncate rounded-full bg-[#ffd9cf] px-2 py-0.5 font-bold text-[#181713]"
+            className="min-w-0 [overflow-wrap:anywhere] rounded-lg bg-[#ffd9cf] px-2 py-0.5 font-bold text-[#181713]"
           >
             {drawerNotice}
           </span>
         ) : (
-          <span className="min-w-0 truncate font-semibold text-black/55">
+          <span className="min-w-0 [overflow-wrap:anywhere] font-semibold text-black/55">
             {drawerName} is drawing
           </span>
         )}
@@ -208,13 +215,13 @@ function RevealButton({
       onPointerDown={(event) => event.preventDefault()}
       onClick={() => void pending.run('hint', () => actions.voteHint(!voted))}
       className={cx(
-        'inline-flex shrink-0 items-center rounded-xl border-2 border-[#181713] font-black transition disabled:cursor-not-allowed',
+        'inline-flex shrink-0 items-center rounded-xl border border-black/10 font-bold transition disabled:cursor-not-allowed',
         compact
           ? 'min-h-10 gap-1 px-1.5 text-[11px]'
           : 'min-h-11 gap-1.5 px-2.5 text-xs',
-        voted ? 'bg-[#f8ff80]' : 'bg-white',
+        voted ? 'bg-[#fbf3cf]' : 'bg-white',
         !disabled &&
-          'shadow-[2px_2px_0_#181713] active:translate-x-px active:translate-y-px active:shadow-none',
+          'active:translate-x-px active:translate-y-px active:shadow-none',
         disabled && 'opacity-60',
       )}
     >

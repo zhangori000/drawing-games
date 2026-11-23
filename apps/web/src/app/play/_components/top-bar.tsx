@@ -56,8 +56,10 @@ export function TopBar() {
     <header
       data-testid="top-bar"
       className={cx(
-        // Narrow phones tighten up so the forfeit button still fits.
-        'relative z-10 flex shrink-0 items-center gap-1.5 border-b-2 border-[#181713] bg-[#fffdf7] px-2 max-[389px]:gap-1 sm:gap-3 sm:px-4',
+        // Phones tighten up so leave, forfeit, the round, the clock and both
+        // scores fit on one line in full (390 px with the dev skip too); the
+        // room code gives up its place while a match runs.
+        'relative z-10 flex shrink-0 items-center gap-1 border-b border-black/10 bg-[#fffdf7] px-2 sm:gap-3 sm:px-4',
         slim ? 'h-11' : 'h-14',
         hidden && 'hidden',
       )}
@@ -65,19 +67,23 @@ export function TopBar() {
       <IconButton
         label="Leave room"
         onClick={() => setConfirmLeave(true)}
-        className={slim ? 'size-9!' : 'max-[389px]:size-9'}
+        className={slim ? 'size-9!' : 'max-sm:size-10'}
       >
-        <span aria-hidden="true" className="text-xl font-black leading-none">
+        <span aria-hidden="true" className="text-xl font-bold leading-none">
           ←
         </span>
       </IconButton>
       <ForfeitButton slim={slim} onClick={() => setConfirmForfeit(true)} />
-      <InviteChip roomCode={roomCode} slim={slim} />
-      <p className="min-w-0 truncate text-xs font-black sm:text-sm">
+      <InviteChip
+        roomCode={roomCode}
+        slim={slim}
+        inMatch={MATCH_PHASES.has(view.phase)}
+      />
+      <p className="shrink-0 whitespace-nowrap text-xs font-bold sm:text-sm">
         <span className="sm:hidden">{shortPhaseLabel(view)}</span>
         <span className="hidden sm:inline">{phaseLabel(view)}</span>
       </p>
-      <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         <DevSkipButton slim={slim} />
         <Countdown
           deadlineAtMs={view.phaseDeadlineAtMs}
@@ -114,33 +120,96 @@ const DEV_SKIP_LABELS: Readonly<Partial<Record<RoomPhase, string>>> = {
   showdown: 'Dev: end showdown',
 }
 
+/** Phases in which the dev skip can also decide who wins the round. */
+const DEV_OUTCOME_PHASES: ReadonlySet<RoomPhase> = new Set([
+  'word-draft',
+  'drawing',
+])
+
+const DEV_MENU_ITEM_CLASS =
+  'min-h-11 rounded-md px-3 text-left text-sm font-bold text-[#181713] hover:bg-black/5 focus-visible:bg-black/5 focus-visible:outline-none'
+
 /**
  * Lets the host jump ahead while testing (`next dev` only): it ends the
  * current phase as its clock would, so the next round, the results and the
- * bots' turns come without waiting.
+ * bots' turns come without waiting. During a round it opens a short menu
+ * instead, to end the round as it stands or with the host's team winning
+ * or losing it.
  */
 function DevSkipButton({ slim }: { readonly slim: boolean }) {
   const { view, me, actions, pending } = useRoomSession()
+  // The menu belongs to the phase it was opened in: a new phase closes it.
+  const [openPhase, setOpenPhase] = useState<RoomPhase | null>(null)
   const label = DEV_SKIP_LABELS[view.phase]
   if (!DEV_TOOLS || !me.isHost || label === undefined) return null
+  const canDecide = DEV_OUTCOME_PHASES.has(view.phase)
+  const open = canDecide && openPhase === view.phase
+  const run = (outcome?: 'win' | 'lose') => {
+    setOpenPhase(null)
+    void pending.run('dev-skip', () => actions.devSkipPhase(outcome))
+  }
+  const plain = label.replace('Dev: ', '')
   return (
-    <button
-      type="button"
-      data-testid="dev-skip"
-      aria-label={label}
-      title={label}
-      disabled={pending.has('dev-skip')}
-      onClick={() => void pending.run('dev-skip', () => actions.devSkipPhase())}
-      className={cx(
-        'inline-flex shrink-0 items-center gap-1 rounded-lg border border-dashed border-black/40 px-2 text-xs font-bold text-black/70 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 disabled:opacity-50',
-        slim ? 'min-h-9' : 'min-h-10',
-      )}
-    >
-      <span aria-hidden="true">⏭</span>
-      <span aria-hidden="true" className="hidden sm:inline">
-        {label.replace('Dev: ', '')}
-      </span>
-    </button>
+    // Not a positioning box: the menu hangs from the top bar's right edge,
+    // so it stays on a 320 px screen wherever the button sits.
+    <div className="shrink-0">
+      <button
+        type="button"
+        data-testid="dev-skip"
+        aria-label={canDecide ? 'Dev: skip ahead' : label}
+        aria-haspopup={canDecide ? 'menu' : undefined}
+        aria-expanded={canDecide ? open : undefined}
+        title={canDecide ? 'Dev: skip ahead' : label}
+        disabled={pending.has('dev-skip')}
+        onClick={() => {
+          if (canDecide) setOpenPhase(open ? null : view.phase)
+          else run()
+        }}
+        className={cx(
+          'inline-flex shrink-0 items-center gap-1 rounded-lg border border-dashed border-black/40 px-1.5 text-xs font-bold text-black/70 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 disabled:opacity-50',
+          slim ? 'min-h-9' : 'min-h-10',
+        )}
+      >
+        <span aria-hidden="true">⏭</span>
+        <span aria-hidden="true" className="hidden sm:inline">
+          {canDecide ? 'skip' : plain}
+        </span>
+        {canDecide ? <span aria-hidden="true">▾</span> : null}
+      </button>
+      {open ? (
+        <div
+          role="menu"
+          aria-label="Dev: skip ahead"
+          data-testid="dev-skip-menu"
+          className="absolute right-2 top-full z-40 mt-1 grid w-60 max-w-[calc(100vw-1rem)] gap-0.5 rounded-lg border border-dashed border-black/40 bg-white p-1 shadow-lg"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className={DEV_MENU_ITEM_CLASS}
+            onClick={() => run()}
+          >
+            {plain.charAt(0).toUpperCase() + plain.slice(1)}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={DEV_MENU_ITEM_CLASS}
+            onClick={() => run('win')}
+          >
+            End round: my team wins
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={DEV_MENU_ITEM_CLASS}
+            onClick={() => run('lose')}
+          >
+            End round: my team loses
+          </button>
+        </div>
+      ) : null}
+    </div>
   )
 }
 
@@ -156,7 +225,7 @@ function Scores() {
       {TEAM_IDS.map((team) => (
         <span
           key={team}
-          className="inline-flex min-w-12 items-center justify-center gap-1 rounded-full border-2 border-[#181713] px-2 py-1 font-mono text-sm font-black tabular-nums text-white"
+          className="inline-flex min-w-10 items-center justify-center gap-0.5 rounded-full px-1.5 py-1 font-mono text-sm font-bold tabular-nums text-white sm:min-w-12 sm:gap-1 sm:px-2"
           style={{ backgroundColor: TEAM_COLORS[team] }}
         >
           <span aria-hidden="true">{TEAM_SYMBOLS[team]}</span>
@@ -168,12 +237,23 @@ function Scores() {
   )
 }
 
+/** Phases in which a phone's top bar has no room for the room code. */
+const MATCH_PHASES: ReadonlySet<RoomPhase> = new Set([
+  'word-draft',
+  'drawing',
+  'round-results',
+  'showdown',
+])
+
 function InviteChip({
   roomCode,
   slim,
+  inMatch,
 }: {
   readonly roomCode: string
   readonly slim: boolean
+  /** A match is running: phones hide the chip (the lobby shows the code). */
+  readonly inMatch: boolean
 }) {
   const link = useInviteLink(roomCode)
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -193,11 +273,12 @@ function InviteChip({
       aria-label={`Room ${roomCode}. Copy invite link`}
       title="Copy invite link"
       className={cx(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-[#181713] px-2.5 font-mono text-sm font-black tracking-[0.12em] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 max-[389px]:px-1.5 max-[389px]:tracking-[0.04em] sm:px-3',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-black/10 px-2.5 font-mono text-sm font-bold tracking-[0.12em] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 max-sm:px-2 max-sm:tracking-[0.06em] sm:px-3',
         slim ? 'min-h-9' : 'min-h-11',
+        inMatch && 'max-sm:hidden',
         state === 'copied'
           ? 'bg-[#1f9d72] text-white'
-          : 'bg-white hover:bg-[#f8ff80]',
+          : 'bg-white hover:bg-[#fbf3cf]',
       )}
     >
       <span data-testid="room-code">{roomCode}</span>

@@ -378,11 +378,11 @@ describe('guessing', () => {
     const solution = driver.teamRound('A').solution
     expect(solution).toMatchObject({ guesserId: 'ben', atMs: start + 9_000 })
     expect(solution?.breakdown).toMatchObject({
-      speedScore: 95,
-      difficultyBonus: 20,
+      speedScore: 812,
+      difficultyBonus: 200,
       hintCost: 0,
     })
-    expect(solution?.points).toBe(115)
+    expect(solution?.points).toBe(1012)
 
     const benView = driver.view('ben').round?.mine
     expect(benView?.solved).toBe(true)
@@ -447,7 +447,7 @@ describe('scoring across rounds', () => {
       canVote: false,
       unlocksAtMs: start + 30_000,
       votesNeeded: 1,
-      cost: 10,
+      cost: 100,
     })
     driver.now = start + 30_000
     expect(
@@ -468,10 +468,10 @@ describe('scoring across rounds', () => {
     expect(driver.teamRound('A').solution?.breakdown).toEqual({
       secondsRemaining: 50,
       roundSeconds: 90,
-      speedScore: 78,
+      speedScore: 397,
       difficultyBonus: bonus,
-      hintCost: 10,
-      total: 78 + bonus - 10,
+      hintCost: 100,
+      total: 397 + bonus - 100,
     })
 
     driver.advanceTo(start + 90_000)
@@ -482,7 +482,7 @@ describe('scoring across rounds', () => {
       winner: 'A',
       shutdownBonus: 0,
     })
-    const scoreA = 78 + bonus - 10
+    const scoreA = 397 + bonus - 100
     expect(driver.state.match?.scores).toEqual({ A: scoreA, B: 0 })
     expect(driver.view('ana').results?.teams.A.hintUsed).toBe(true)
 
@@ -501,7 +501,7 @@ describe('scoring across rounds', () => {
     expect(driver.state.match?.winStreak).toEqual({ team: 'A', wins: 2 })
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
 
-    // Round 3: trailing B breaks the streak and collects 10.
+    // Round 3: trailing B breaks the streak and collects 100.
     expect([driver.drawer('A'), driver.drawer('B')]).toEqual(['ana', 'cy'])
     const before = driver.state.match!.scores
     driver.pickWords('easy')
@@ -509,14 +509,14 @@ describe('scoring across rounds', () => {
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     const round3 = driver.state.match!.round!
     expect(round3.winner).toBe('B')
-    expect(round3.shutdownBonus).toBe(10)
+    expect(round3.shutdownBonus).toBe(100)
     const pointsB = round3.teams.B.solution!.points
     expect(driver.state.match?.scores).toEqual({
       A: before.A,
-      B: before.B + pointsB + 10,
+      B: before.B + pointsB + 100,
     })
     expect(driver.state.match?.winStreak).toEqual({ team: 'B', wins: 1 })
-    expect(driver.view('cy').results?.shutdownBonus).toBe(10)
+    expect(driver.view('cy').results?.shutdownBonus).toBe(100)
 
     // Round 4 then final stats (showdown off).
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
@@ -692,7 +692,7 @@ describe('surrender (forfeit)', () => {
 })
 
 describe('showdown relay', () => {
-  it('clears cards for +10, rotates drawers, resets canvases, and pays +20 first', () => {
+  it('clears cards for +100, rotates drawers, resets canvases, and pays +200 first', () => {
     const driver = startHumanRoom({
       settings: { rounds: 2, showdownSeconds: 120 },
     })
@@ -740,7 +740,7 @@ describe('showdown relay', () => {
       cardIndex: 1,
       drawerId: 'ben',
     })
-    expect(driver.state.match!.showdownPoints.A).toBe(10)
+    expect(driver.state.match!.showdownPoints.A).toBe(100)
     driver.ok({ type: 'drawing.ops', actorId: 'ben', ops: stroke('sd1') })
     expect(
       driver.fail({ type: 'drawing.ops', actorId: 'ana', ops: stroke('sd2') })
@@ -751,7 +751,7 @@ describe('showdown relay', () => {
     const afterA = driver.state.match!
     expect(afterA.showdown!.teams.A.finishedAtMs).toBe(driver.now)
     expect(afterA.showdown!.firstClearTeam).toBe('A')
-    expect(afterA.showdownPoints.A).toBe(40)
+    expect(afterA.showdownPoints.A).toBe(400)
     expect(driver.view('ana').showdown?.opponent?.canvasAccess).toBe('full')
 
     driver.solve('B', 'di')
@@ -762,9 +762,9 @@ describe('showdown relay', () => {
       cleared: { A: 2, B: 2 },
       cardCounts: { A: 2, B: 2 },
       firstClearTeam: 'A',
-      points: { A: 40, B: 20 },
+      points: { A: 400, B: 200 },
     })
-    expect(final.scores).toEqual({ A: 40, B: 20 })
+    expect(final.scores).toEqual({ A: 400, B: 200 })
     expect(final.winner).toBe('A')
     expect(
       final.members.find((member) => member.memberId === 'ben')?.stats,
@@ -786,7 +786,7 @@ describe('showdown relay', () => {
     driver.solve('B', 'di')
     driver.advanceTo(driver.state.match!.showdown!.deadlineAtMs)
     expect(driver.state.phase).toBe('stats')
-    expect(driver.state.match?.showdownPoints).toEqual({ A: 0, B: 10 })
+    expect(driver.state.match?.showdownPoints).toEqual({ A: 0, B: 100 })
     expect(driver.state.match?.winner).toBe('B')
   })
 
@@ -802,14 +802,14 @@ describe('showdown relay', () => {
     expect(driver.state.phase).toBe('showdown')
     expect(driver.state.match?.largestLead).toEqual({ A: 0, B: 0 })
     driver.solve('A')
-    expect(driver.state.match?.largestLead).toEqual({ A: 10, B: 0 })
+    expect(driver.state.match?.largestLead).toEqual({ A: 100, B: 0 })
     driver.solve('A')
     driver.advanceTo(driver.state.match!.showdown!.deadlineAtMs)
     expect(driver.state.phase).toBe('stats')
-    // Two cards (+10 each) and the first-clear bonus (+20).
+    // Two cards (+100 each) and the first-clear bonus (+200).
     expect(driver.view('ana').final).toMatchObject({
-      scores: { A: 40, B: 0 },
-      largestLead: { A: 40, B: 0 },
+      scores: { A: 400, B: 0 },
+      largestLead: { A: 400, B: 0 },
     })
   })
 })
@@ -891,7 +891,7 @@ describe('rematch and membership mid-match', () => {
     expect(driver.state.phase).toBe('round-results')
     driver.ok({ type: 'member.leave', memberId: 'ana' })
     expect(driver.state.hostId).toBe('ben')
-    // From round 2 Eve plays like everyone else: she draws for Moon.
+    // From round 2 Eve plays like everyone else: she draws for Team 2.
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.state.phase).toBe('word-draft')
     expect(driver.drawer('B')).toBe('eve')
@@ -919,7 +919,7 @@ describe('rematch and membership mid-match', () => {
       'eve',
     ])
     expect(driver.view('ben').lobby?.blockers).toContain(
-      'Sun needs at least 2 players',
+      'Team 1 needs at least 2 players',
     )
   })
 
@@ -929,7 +929,7 @@ describe('rematch and membership mid-match', () => {
     driver.pickWords()
     driver.solve('A', 'ben')
     driver.solve('B', 'di')
-    // Cy drew round 1 for Sun, leaves, and comes back as "Cy" (a new seat),
+    // Cy drew round 1 for Team 1, leaves, and comes back as "Cy" (a new seat),
     // then leaves and rejoins once more before doing anything.
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     driver.ok({ type: 'member.leave', memberId: 'cy' })

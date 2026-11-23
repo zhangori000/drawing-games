@@ -10,7 +10,7 @@ import { chooseWordPicker } from './shared-word'
 import { customWordList, RoomDriver, startHumanRoom } from './test-driver'
 import type { RoundState } from './types'
 
-/** A started 2v2 room (Ana/Ben on Sun, Cy/Di on Moon) with one shared word. */
+/** A started 2v2 room (Ana/Ben on Team 1, Cy/Di on Team 2) with one shared word. */
 function sharedRoom(settings: Partial<RoomSettings> = {}): RoomDriver {
   return startHumanRoom({
     settings: {
@@ -88,7 +88,7 @@ describe('chooseWordPicker', () => {
     ).toBe('A')
   })
 
-  it('a tie goes to the team that did not pick the previous shared word; Sun picks first', () => {
+  it('a tie goes to the team that did not pick the previous shared word; Team 1 picks first', () => {
     for (const mode of ['trailing', 'leading', 'alternate'] as const) {
       expect(chooseWordPicker(settings(mode), scores(0, 0), [])).toBe('A')
       expect(
@@ -151,7 +151,7 @@ describe('one word for both teams', () => {
         actorId: waiting,
         wordId: card.wordId,
       }).message,
-    ).toBe("Sun's drawer picks the word for both teams this round.")
+    ).toBe("Team 1's drawer picks the word for both teams this round.")
     expect(
       driver.fail({
         type: 'draft.replace',
@@ -159,7 +159,7 @@ describe('one word for both teams', () => {
         wordId: card.wordId,
         reason: 'seen-before',
       }).message,
-    ).toBe("Sun's drawer picks the word for both teams this round.")
+    ).toBe("Team 1's drawer picks the word for both teams this round.")
   })
 
   it("hands the picker's card to the other team and starts drawing", () => {
@@ -209,7 +209,7 @@ describe('one word for both teams', () => {
       options: null,
       actions: [{ reason: 'unknown-definition' }],
     })
-    // Moon's drawer watches the pick (they will draw it anyway).
+    // Team 2's drawer watches the pick (they will draw it anyway).
     expect(
       driver.view(driver.drawer('B')).round?.opponent?.options,
     ).toHaveLength(3)
@@ -258,8 +258,8 @@ describe('one word for both teams', () => {
     const [a, b] = (['A', 'B'] as const).map(
       (team) => driver.teamRound(team).solution!.breakdown,
     )
-    expect(a!.difficultyBonus).toBe(40)
-    expect(b!.difficultyBonus).toBe(40)
+    expect(a!.difficultyBonus).toBe(400)
+    expect(b!.difficultyBonus).toBe(400)
     expect(a!.speedScore).toBeGreaterThan(b!.speedScore)
   })
 
@@ -267,19 +267,19 @@ describe('one word for both teams', () => {
     const driver = sharedRoom()
     expect(picker(driver)).toBe('A')
 
-    // Nobody solves: 0–0, so Moon picks (Sun picked last).
+    // Nobody solves: 0–0, so Team 2 picks (Team 1 picked last).
     nextRound(driver)
     expect(picker(driver)).toBe('B')
     expect(driver.teamRound('A').options).toEqual([])
     expect(driver.teamRound('B').options).toHaveLength(3)
 
-    // Moon solves: Sun is behind and picks.
+    // Team 2 solves: Team 1 is behind and picks.
     driver.pickWords()
     driver.solve('B')
     nextRound(driver)
     expect(picker(driver)).toBe('A')
 
-    // Sun is still behind, so Sun picks again.
+    // Team 1 is still behind, so Team 1 picks again.
     nextRound(driver)
     expect(picker(driver)).toBe('A')
   })
@@ -365,7 +365,7 @@ describe('one word for both teams', () => {
         actorId: driver.drawer('B'),
         wordId: card.wordId,
       }).message,
-    ).toBe("Sun's drawer picks the word for both teams this round.")
+    ).toBe("Team 1's drawer picks the word for both teams this round.")
     expect(
       driver.fail({ type: 'draft.highlight', actorId: 'ana', wordId: 'nope' })
         .message,
@@ -472,7 +472,7 @@ describe('practice bots with one shared word', () => {
 
   it('bots wait for a human picker, and a bot picker picks for both teams', () => {
     const driver = soloRoom()
-    // Round 1: Sun's human drawer picks; Moon's bots wait.
+    // Round 1: Team 1's human drawer picks; Team 2's bots wait.
     expect(picker(driver)).toBe('A')
     expect(driver.drawer('A')).toBe('solo')
     driver.advanceBy(5_000)
@@ -481,7 +481,7 @@ describe('practice bots with one shared word', () => {
     driver.pickWords()
     expect(driver.teamRound('B').chosenBy).toBe('shared')
 
-    // Round 2 (alternate): Moon's bot drawer picks for both teams.
+    // Round 2 (alternate): Team 2's bot drawer picks for both teams.
     for (
       let step = 0;
       step < 500 && driver.state.phase !== 'word-draft';
@@ -490,7 +490,7 @@ describe('practice bots with one shared word', () => {
       driver.wake()
     expect(driver.state.phase).toBe('word-draft')
     expect(picker(driver)).toBe('B')
-    for (let step = 0; step < 5 && driver.state.phase === 'word-draft'; step++)
+    for (let step = 0; step < 10 && driver.state.phase === 'word-draft'; step++)
       driver.wake()
     expect(driver.state.phase).toBe('drawing')
     expect(driver.teamRound('B').chosenBy).toBe('drawer')
@@ -498,5 +498,40 @@ describe('practice bots with one shared word', () => {
       chosenBy: 'shared',
       chosenWordId: driver.teamRound('B').chosenWordId,
     })
+  })
+
+  it('a bot picker marks its card before locking it in, as a person would', () => {
+    const driver = soloRoom()
+    driver.pickWords()
+    for (
+      let step = 0;
+      step < 500 && driver.state.phase !== 'word-draft';
+      step++
+    )
+      driver.wake()
+    expect(picker(driver)).toBe('B')
+    expect(driver.teamRound('B').highlightedWordId ?? null).toBeNull()
+
+    // First the cards the other drawer gets to watch, still unlocked: the
+    // bot goes from one card to another before it settles...
+    const looks: (string | null | undefined)[] = []
+    for (let step = 0; step < 10; step++) {
+      driver.wake()
+      if (driver.state.phase !== 'word-draft') break
+      looks.push(driver.teamRound('B').highlightedWordId)
+      expect(driver.teamRound('B').chosenWordId).toBeNull()
+    }
+    expect(looks.length).toBeGreaterThanOrEqual(2)
+    const cards = driver.teamRound('B').options.map((option) => option.wordId)
+    for (const [index, look] of looks.entries()) {
+      expect(cards).toContain(look)
+      if (index > 0) expect(look).not.toBe(looks[index - 1])
+    }
+    const considered = looks.at(-1)
+
+    // ...then the last card it marked, for both teams.
+    expect(driver.state.phase).toBe('drawing')
+    expect(driver.teamRound('B').chosenWordId).toBe(considered)
+    expect(driver.teamRound('A').chosenWordId).toBe(considered)
   })
 })

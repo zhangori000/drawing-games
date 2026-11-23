@@ -20,7 +20,7 @@ a room choice, defaulting to the team that is behind.
 - At round start game-core's `chooseWordPicker` names the picker team from
   the match score and history: `trailing` picks the team behind, `leading`
   the team ahead, `alternate` ignores the score. A tie (round 1 included)
-  goes to the team that did not pick the previous shared word; Sun picks the
+  goes to the team that did not pick the previous shared word; Team 1 picks the
   first. The round records it as `RoundState.wordPicker` (and the view as
   `RoundView.wordPicker`).
 - Only the picker's drawer is dealt cards, steered away from words anyone in
@@ -84,5 +84,5 @@ a room choice, defaulting to the team that is behind.
 - `apps/realtime/test/room-match.test.ts` ("one word for both teams"): the
   same flow, including the live highlight, through the room server and its
   protocol.
-- `e2e/play.spec.ts`: Moon's drawer watches Sun's drawer highlight a card,
+- `e2e/play.spec.ts`: Team 2's drawer watches Team 1's drawer highlight a card,
   then both draw the locked-in word.

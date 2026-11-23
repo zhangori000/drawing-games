@@ -72,13 +72,23 @@ export default async function PlayPage({
   if (!roomCode) notFound()
 
   const practice = query.practice === '1'
+  // `&team=B` seats the player on Team 2, so Team 1's bot picks first.
+  const practiceTeam = practice && query.team === 'B' ? 'B' : null
   if (roomCode !== rawCode) {
-    redirect(`/play/${roomCode}${practice ? '?practice=1' : ''}`)
+    const search = practice
+      ? `?practice=1${practiceTeam ? `&team=${practiceTeam}` : ''}`
+      : ''
+    redirect(`/play/${roomCode}${search}`)
   }
 
   return (
     <GameViewport>
-      <RoomApp roomCode={roomCode} packs={PACKS} practice={practice} />
+      <RoomApp
+        roomCode={roomCode}
+        packs={PACKS}
+        practice={practice}
+        practiceTeam={practiceTeam}
+      />
     </GameViewport>
   )
 }

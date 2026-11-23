@@ -20,8 +20,7 @@ export const metadata: Metadata = {
     default: 'drawing.games',
     template: '%s · drawing.games',
   },
-  description:
-    'Dual Draw: two teams draw at the same time. Fresh words, a keyboard that stays put, and optional stats.',
+  description: 'Dual Draw: a drawing game for two teams.',
 }
 
 export const viewport: Viewport = {

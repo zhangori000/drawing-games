@@ -23,7 +23,7 @@ describe('DEFAULT_GAME_SETTINGS', () => {
     expect(DEFAULT_GAME_SETTINGS.wordLength).toEqual({
       initialVisibility: 'hidden',
       revealPolicy: 'team-majority',
-      hintCost: 10,
+      hintCost: 100,
     })
   })
 })

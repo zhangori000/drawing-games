@@ -13,7 +13,12 @@ import { Button, buttonClassName } from '@/components/ui/button'
 import { cx } from '@/components/ui/cx'
 import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
 import { useAccount } from '@/lib/account/account-provider'
-import { getRememberedDisplayName } from '@/lib/identity'
+import {
+  clearJoinName,
+  getRememberedDisplayName,
+  loadJoinName,
+  normalizeDisplayName,
+} from '@/lib/identity'
 import { isRoomCommandError } from '@/lib/realtime/command-error'
 import type { RoomInfo, RoomInfoSeat } from '@/lib/realtime/rooms-api'
 import { useRoomInfo } from '@/lib/realtime/use-room-info'
@@ -32,6 +37,10 @@ export interface SeatGateProps {
   readonly status: RoomConnectionStatus
   readonly savedSeat: SavedSeatSummary | null
   readonly actions: RoomActions
+  /** `?practice=1`: a solo room with bots, so there is no team to pick. */
+  readonly practice: boolean
+  /** The team a practice player is seated on; null lets the room choose. */
+  readonly practiceTeam: TeamId | null
 }
 
 /**
@@ -44,6 +53,8 @@ export function SeatGate({
   status,
   savedSeat,
   actions,
+  practice,
+  practiceTeam,
 }: SeatGateProps) {
   const [joinAsNew, setJoinAsNew] = useState(false)
   const [full, setFull] = useState(false)
@@ -108,6 +119,8 @@ export function SeatGate({
     <JoinForm
       roomCode={roomCode}
       joining={status === 'joining'}
+      practice={practice}
+      practiceTeam={practiceTeam}
       actions={actions}
       onFull={() => setFull(true)}
     />
@@ -125,43 +138,47 @@ const MATCH_PHASES: ReadonlySet<RoomInfo['phase']> = new Set([
   'showdown',
 ])
 
+const NAME_NEEDED = 'Type a name so your team knows who you are.'
+
 /**
- * The join screen everyone sees, the room's creator too: a name (prefilled
- * with the account's or the last one typed) and both teams as they are right
- * now (refreshed every few seconds). Tapping a team joins it; there is no
- * separate join button. Enter in the name field joins whichever team has
- * room (the server's choice).
+ * Joining takes two steps, for the room's creator too. First a name
+ * (prefilled with the account's or the last one typed), then both teams as
+ * they are right now, where tapping a team joins it. A player who typed
+ * their name with the code on the home page starts on the teams. A practice
+ * room has no team to pick, so its name step joins.
  */
 function JoinForm({
   roomCode,
   joining,
+  practice,
+  practiceTeam,
   actions,
   onFull,
 }: {
   readonly roomCode: string
   readonly joining: boolean
+  readonly practice: boolean
+  readonly practiceTeam: TeamId | null
   readonly actions: RoomActions
   readonly onFull: () => void
 }) {
   const account = useAccount()
   const baseId = useId()
-  const info = useRoomInfo(roomCode)
   const [remembered] = useState(getRememberedDisplayName)
-  const [name, setName] = useState<string | null>(null)
+  const [nameFromHome] = useState(() => loadJoinName(roomCode))
+  const [name, setName] = useState<string | null>(nameFromHome)
+  const [step, setStep] = useState<'name' | 'team'>(
+    nameFromHome && !practice ? 'team' : 'name',
+  )
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<TeamChoice | null>(null)
 
   const accountName = account.profile?.displayName ?? null
   const value = name ?? (accountName || remembered)
+  const displayName = normalizeDisplayName(value)
   const busy = pending !== null || joining
 
   const join = async (team: TeamChoice) => {
-    const displayName = value.trim().replace(/\s+/g, ' ')
-    if (!displayName) {
-      setError('Type a name so your team knows who you are.')
-      document.getElementById(`${baseId}-name`)?.focus()
-      return
-    }
     if (busy) return
     setPending(team)
     setError(null)
@@ -170,6 +187,7 @@ function JoinForm({
         displayName,
         ...(team === 'any' ? {} : { team }),
       })
+      clearJoinName(roomCode)
     } catch (caught) {
       if (isRoomCommandError(caught) && caught.code === 'ROOM_FULL') {
         onFull()
@@ -185,21 +203,44 @@ function JoinForm({
     }
   }
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submitName = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    void join('any')
+    if (!displayName) {
+      setError(NAME_NEEDED)
+      document.getElementById(`${baseId}-name`)?.focus()
+      return
+    }
+    setError(null)
+    if (practice) void join(practiceTeam ?? 'any')
+    else setStep('team')
+  }
+
+  if (step === 'team') {
+    return (
+      <TeamStep
+        roomCode={roomCode}
+        displayName={displayName}
+        error={error}
+        pending={pending}
+        busy={busy}
+        onJoin={(team) => void join(team)}
+        onChangeName={() => {
+          setError(null)
+          setStep('name')
+        }}
+      />
+    )
   }
 
   const next = encodeURIComponent(`/play/${roomCode}`)
-  const midMatch = info !== null && MATCH_PHASES.has(info.phase)
 
   return (
     <StatusScreen roomCode={roomCode} title="Join the room">
-      <form onSubmit={submit} noValidate className="grid gap-5">
+      <form onSubmit={submitName} noValidate className="grid gap-3">
         <div className="grid gap-1.5">
           <label
             htmlFor={`${baseId}-name`}
-            className="text-sm font-black text-[#181713]"
+            className="text-sm font-bold text-[#181713]"
           >
             Your name
           </label>
@@ -207,9 +248,10 @@ function JoinForm({
             id={`${baseId}-name`}
             name="displayName"
             value={value}
-            onChange={(event) =>
+            onChange={(event) => {
               setName(event.target.value.slice(0, MAX_NAME_LENGTH))
-            }
+              setError(null)
+            }}
             maxLength={MAX_NAME_LENGTH}
             autoComplete="off"
             autoCorrect="off"
@@ -235,38 +277,83 @@ function JoinForm({
           </p>
         </div>
 
-        <div className="grid gap-2">
-          <h2 className="text-sm font-black text-[#181713]">
-            Pick a team to join
-          </h2>
-          {midMatch ? (
-            <p
-              data-testid="join-mid-match"
-              className="text-sm leading-6 text-black/60"
-            >
-              A match is under way. You&apos;ll join as a guesser and draw when
-              your turn comes.
-            </p>
-          ) : null}
-          <div className="grid grid-cols-2 gap-3">
-            {TEAM_IDS.map((team) => (
-              <TeamColumn
-                key={team}
-                team={team}
-                seats={info?.teams[team] ?? null}
-                pending={pending === team}
-                disabled={busy}
-                onJoin={() => void join(team)}
-              />
-            ))}
-          </div>
-        </div>
+        <Button type="submit" size="lg" block loading={busy}>
+          Continue
+        </Button>
 
         <AccountLine
           loginHref={`/account?mode=login&next=${next}`}
           signupHref={`/account?mode=signup&next=${next}`}
         />
       </form>
+    </StatusScreen>
+  )
+}
+
+/** Step two: both teams as they stand (refreshed every few seconds). */
+function TeamStep({
+  roomCode,
+  displayName,
+  error,
+  pending,
+  busy,
+  onJoin,
+  onChangeName,
+}: {
+  readonly roomCode: string
+  readonly displayName: string
+  readonly error: string | null
+  readonly pending: TeamChoice | null
+  readonly busy: boolean
+  readonly onJoin: (team: TeamId) => void
+  readonly onChangeName: () => void
+}) {
+  const info = useRoomInfo(roomCode)
+  const midMatch = info !== null && MATCH_PHASES.has(info.phase)
+
+  return (
+    <StatusScreen roomCode={roomCode} title="Pick a team">
+      <div className="grid gap-2">
+        <p className="flex min-w-0 items-center gap-2 text-sm text-black/65">
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            Playing as <strong className="text-[#181713]">{displayName}</strong>
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onChangeName}
+            className={cx(INLINE_LINK_CLASS, 'shrink-0 disabled:opacity-45')}
+          >
+            Change name
+          </button>
+        </p>
+        {midMatch ? (
+          <p
+            data-testid="join-mid-match"
+            className="text-sm leading-6 text-black/60"
+          >
+            A match is under way. You&apos;ll join as a guesser and draw when
+            your turn comes.
+          </p>
+        ) : null}
+        {error ? (
+          <p role="alert" className="text-sm font-bold text-[#c2361b]">
+            {error}
+          </p>
+        ) : null}
+        <div className="grid grid-cols-2 gap-3">
+          {TEAM_IDS.map((team) => (
+            <TeamColumn
+              key={team}
+              team={team}
+              seats={info?.teams[team] ?? null}
+              pending={pending === team}
+              disabled={busy}
+              onJoin={() => onJoin(team)}
+            />
+          ))}
+        </div>
+      </div>
     </StatusScreen>
   )
 }
@@ -302,12 +389,12 @@ function TeamColumn({
         onJoin()
       }}
       className={cx(
-        'flex min-w-0 flex-col gap-2 rounded-2xl border border-black/10 bg-white p-3 transition-colors',
+        'flex min-w-0 flex-col gap-2 rounded-xl border border-black/10 bg-white p-3 transition-colors',
         joinable && 'cursor-pointer hover:border-black/30',
       )}
     >
       <header className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5 font-black text-[#181713]">
+        <span className="flex min-w-0 items-center gap-1.5 font-bold text-[#181713]">
           <span aria-hidden="true" style={{ color: TEAM_COLORS[team] }}>
             {TEAM_SYMBOLS[team]}
           </span>
@@ -332,7 +419,7 @@ function TeamColumn({
               key={`${index}-${seat.name}`}
               className="flex min-w-0 items-center gap-1.5 text-sm text-[#181713]"
             >
-              <span className="truncate">{seat.name}</span>
+              <span className="[overflow-wrap:anywhere]">{seat.name}</span>
               {seat.bot ? (
                 <span className="shrink-0 rounded-full bg-black/5 px-1.5 text-[10px] font-bold uppercase tracking-wide text-black/50">
                   Bot
@@ -371,7 +458,7 @@ function AccountLine({
   }
   if (account.status !== 'guest' && account.username) {
     return (
-      <p className="rounded-2xl border-2 border-[#181713] bg-[#f8ff80] px-4 py-3 text-sm font-semibold text-[#181713]">
+      <p className="rounded-xl border border-black/10 bg-[#fbf3cf] px-4 py-3 text-sm font-semibold text-[#181713]">
         Playing as <strong>@{account.username}</strong> — stats will be saved
       </p>
     )
@@ -379,15 +466,15 @@ function AccountLine({
   return (
     // Flex items wrap whole, so on a phone the text takes one line and the
     // two links (44 px tall) share the next instead of splitting a sentence.
-    <p className="flex flex-wrap items-center gap-x-1.5 rounded-2xl border-2 border-dashed border-black/25 px-4 py-1 text-sm text-black/65">
+    <p className="flex flex-wrap items-center gap-x-1.5 rounded-xl border-2 border-dashed border-black/25 px-4 py-1 text-sm text-black/65">
       <span className="py-1">Playing as a guest · Save your stats:</span>
       {/* Each link opens the matching tab of /account. */}
       <span className="flex items-center gap-x-1.5">
-        <Link href={loginHref} className={ACCOUNT_LINK_CLASS}>
+        <Link href={loginHref} className={INLINE_LINK_CLASS}>
           Log in
         </Link>
         or
-        <Link href={signupHref} className={ACCOUNT_LINK_CLASS}>
+        <Link href={signupHref} className={INLINE_LINK_CLASS}>
           sign up
         </Link>
       </span>
@@ -395,5 +482,5 @@ function AccountLine({
   )
 }
 
-const ACCOUNT_LINK_CLASS =
+const INLINE_LINK_CLASS =
   'inline-flex min-h-11 items-center align-middle font-bold text-[#5c4cf2] underline underline-offset-4'

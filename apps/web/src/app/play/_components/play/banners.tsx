@@ -15,7 +15,7 @@ import { DifficultyChip } from '../shared/difficulty-chip'
 import { usePlayChrome } from './play-layout'
 
 const BANNER =
-  'relative flex min-h-[3.75rem] shrink-0 items-center gap-2 border-b-2 border-[#181713] px-3 py-1.5'
+  'relative flex min-h-[3.75rem] shrink-0 items-center gap-2 border-b border-black/10 px-3 py-1.5'
 
 export interface WordBannerProps {
   readonly term: string
@@ -27,7 +27,7 @@ export interface WordBannerProps {
   /** Extra line, e.g. showdown card progress. */
   readonly note?: ReactNode
   /**
-   * Show the difficulty solve bonus ("+20 pts"). Off for Showdown cards,
+   * Show the difficulty solve bonus ("+200 pts"). Off for Showdown cards,
    * which score a flat amount whatever their difficulty.
    */
   readonly showBonus?: boolean
@@ -48,19 +48,16 @@ export function WordBanner({
 }: WordBannerProps) {
   const [open, setOpen] = useState(false)
   return (
-    <div className={cx(BANNER, 'bg-[#f8ff80]')}>
+    <div className={cx(BANNER, 'bg-[#fbf3cf]')}>
       <div className="min-w-0 flex-1">
-        {/* "Draw this · pack" and the difficulty share the first line; the
-            pack name gives way on a narrow banner (it has a tooltip). The
-            word gets a line of its own, so the drawer always reads all of it
-            (a long one wraps) on a 320 px phone or a landscape phone beside
-            the tool panel, and the banner keeps one height for any word. */}
-        <div className="flex min-w-0 items-center gap-2">
-          <p
-            className="min-w-0 truncate font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-black/55"
-            title={packName ?? undefined}
-          >
-            Draw this{packName ? ` · ${packName}` : ''}
+        {/* "Draw this" and the difficulty share the first line, short
+            enough to fit in full on a 320 px phone or a landscape phone
+            beside the tool panel (the pack name is in the meaning). The
+            word gets a line of its own, so the drawer always reads all of
+            it (a long one wraps). */}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+          <p className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-black/55">
+            Draw this
           </p>
           {/* No vertical padding: the two lines fit the banner's usual
               height, so the paper below keeps its size. */}
@@ -73,12 +70,14 @@ export function WordBanner({
         </div>
         <strong
           data-testid="drawer-word"
-          className="block break-words text-xl font-black leading-7 tracking-[-0.02em] sm:text-2xl"
+          className="block break-words text-xl font-bold leading-7 tracking-[-0.02em] sm:text-2xl"
         >
           {term}
         </strong>
         {note ? (
-          <p className="truncate text-xs font-semibold text-black/60">{note}</p>
+          <p className="[overflow-wrap:anywhere] text-xs font-semibold text-black/60">
+            {note}
+          </p>
         ) : null}
       </div>
       {definition ? (
@@ -87,16 +86,19 @@ export function WordBanner({
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((value) => !value)}
-            className="min-h-11 shrink-0 rounded-xl border-2 border-[#181713] bg-white px-3 text-xs font-black"
+            className="min-h-11 shrink-0 rounded-xl border border-black/10 bg-white px-3 text-xs font-bold"
           >
             {open ? 'Hide' : 'What’s this?'}
           </button>
           {open ? (
             <p
               role="note"
-              className="absolute inset-x-3 top-full z-20 mt-1 rounded-2xl border-2 border-[#181713] bg-white p-3 text-sm leading-6 shadow-[4px_4px_0_#181713]"
+              className="absolute inset-x-3 top-full z-20 mt-1 rounded-xl border border-black/10 bg-white p-3 text-sm leading-6"
             >
-              <strong className="font-black">{term}:</strong> {definition}{' '}
+              <strong className="font-bold">{term}:</strong> {definition}{' '}
+              {packName ? (
+                <span className="text-black/50">From {packName}. </span>
+              ) : null}
               <span className="text-black/50">Only you can see this.</span>
             </p>
           ) : null}
@@ -111,7 +113,7 @@ export interface SolvedBannerProps {
   readonly points: number
   readonly breakdown: GuessScoreBreakdown | null
   readonly difficulty: WordDifficulty | null
-  /** e.g. a "Watch Moon" toggle. */
+  /** e.g. a "Watch Team 2" toggle. */
   readonly action?: ReactNode
 }
 
@@ -130,19 +132,21 @@ export function SolvedBanner({
     >
       <span
         aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-[#181713] bg-white text-lg font-black text-[#1f9d72]"
+        className="grid size-9 shrink-0 place-items-center rounded-full border border-black/10 bg-white text-lg font-bold text-[#1f9d72]"
       >
         ✓
       </span>
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 items-baseline gap-2">
-          <strong className="truncate text-lg font-black">{title}</strong>
-          <span className="shrink-0 font-mono text-lg font-black tabular-nums text-[#f8ff80]">
+          <strong className="[overflow-wrap:anywhere] text-lg font-bold">
+            {title}
+          </strong>
+          <span className="shrink-0 font-mono text-lg font-bold tabular-nums text-[#fbf3cf]">
             {signedPoints(points)}
           </span>
         </p>
         {breakdown ? (
-          <p className="truncate text-xs font-semibold text-white/85">
+          <p className="[overflow-wrap:anywhere] text-xs font-semibold text-white/85">
             {breakdownSentence(breakdown, difficulty)}
           </p>
         ) : null}

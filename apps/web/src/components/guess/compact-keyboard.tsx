@@ -96,7 +96,7 @@ export function CompactKeyboard({
       data-testid="compact-keyboard"
       data-layer={numbers ? 'numbers' : 'letters'}
       className={cx(
-        'select-none border-t-2 border-[#181713] bg-[#e9e3d8] px-1 pb-1 pt-1',
+        'select-none border-t border-black/10 bg-[#e9e3d8] px-1 pb-1 pt-1',
         disabled && 'opacity-50',
         className,
       )}
@@ -143,7 +143,7 @@ export function CompactKeyboard({
             tone="action"
             className="max-w-12 flex-[1.2]"
           >
-            <span className="text-xs font-black normal-case">
+            <span className="text-xs font-bold normal-case">
               {numbers ? 'ABC' : '123'}
             </span>
           </Key>
@@ -192,7 +192,7 @@ export function CompactKeyboard({
             className="max-w-24 flex-[1.8]"
           >
             <SendIcon width={18} height={18} />
-            <span className="text-sm font-black">Send</span>
+            <span className="text-sm font-bold">Send</span>
           </Key>
         </div>
       </div>

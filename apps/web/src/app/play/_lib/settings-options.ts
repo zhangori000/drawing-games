@@ -58,7 +58,7 @@ export const HINT_UNLOCK_STEPPER: StepperSpec = {
   ...limits.hintUnlockSeconds,
   step: 10,
 }
-export const HINT_COST_STEPPER: StepperSpec = { ...limits.hintCost, step: 5 }
+export const HINT_COST_STEPPER: StepperSpec = { ...limits.hintCost, step: 50 }
 
 export const DIFFICULTY_MIX_CHOICES: readonly Choice<DifficultyMix>[] = [
   {

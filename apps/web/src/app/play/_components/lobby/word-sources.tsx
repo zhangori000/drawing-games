@@ -23,13 +23,13 @@ import {
 import type { SettingsDraft } from '../../_lib/use-settings-draft'
 import { useRoomSession } from '../room-session'
 import { Toggle } from '../shared/controls'
-import { Card } from '../shared/layout'
 import { LibraryImport } from './library-import'
 import { PackPicker } from './pack-picker'
+import { SettingsSection } from './settings-section'
 
 /**
- * Word packs, freshness, and the host's own words; `difficulty` (the word
- * difficulty setting) sits above the packs.
+ * Word packs, how many words are new to this group, and the host's own
+ * words; `difficulty` (the word difficulty setting) sits above the packs.
  */
 export function WordSources({
   draft,
@@ -71,47 +71,63 @@ export function WordSources({
   const setCategory = (packIds: readonly string[], on: boolean) =>
     applyPacks(setPacksEnabled(settings, packIds, on))
 
+  const repeats = lobby !== null && lobby.repeatsFromRound !== null
+  // Words someone here has drawn, guessed or skipped lately.
+  const seenCount = lobby === null ? 0 : lobby.poolSize - lobby.freshWordCount
+  const runningLow =
+    lobby !== null &&
+    lobby.freshWordCount < settings.rounds * settings.wordChoiceCount * 2
+
   return (
-    <Card labelledBy="word-sources-heading" className="grid gap-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3
-          id="word-sources-heading"
-          className="text-lg font-black tracking-[-0.02em]"
-        >
-          Words
-        </h3>
-        {lobby ? (
-          <p
+    <SettingsSection
+      title="Words"
+      testId="word-settings"
+      className="grid gap-3"
+      summary={
+        lobby ? (
+          <span
             data-testid="fresh-words"
             className={cx(
-              'rounded-full border-2 border-[#181713] px-3 py-1 text-sm font-black',
-              lobby.freshWordCount <
-                settings.rounds * settings.wordChoiceCount * 2
-                ? 'bg-[#ffd9cf]'
-                : 'bg-[#f8ff80]',
+              (repeats || runningLow) && 'font-semibold text-[#c2361b]',
             )}
           >
-            {lobby.freshWordCount} fresh words for this group
-            <span className="font-semibold text-black/55">
-              {' '}
-              · {lobby.poolSize} in play
-            </span>
-          </p>
-        ) : null}
-      </div>
-      <p className="-mt-3 text-sm leading-6 text-black/60">
-        Fresh means nobody here has drawn, guessed, or skipped it lately.
-        {lobby && lobby.repeatsFromRound === null
-          ? ' Words drawn in this room never come back.'
-          : null}
-      </p>
+            {repeats ? (
+              'Words will repeat in this match'
+            ) : (
+              <>
+                {plural(lobby.poolSize, 'word')}
+                {seenCount > 0 ? (
+                  <>
+                    {' · '}
+                    <span className="whitespace-nowrap font-semibold text-[#9a5b00]">
+                      <span aria-hidden="true">⚠ </span>
+                      {seenCount} already seen
+                    </span>
+                  </>
+                ) : null}
+              </>
+            )}
+          </span>
+        ) : (
+          plural(settings.packIds.length, 'pack')
+        )
+      }
+    >
+      {lobby && !repeats ? (
+        <p className="text-sm leading-6 text-black/60">
+          {seenCount > 0
+            ? `Already seen: drawn, guessed or skipped by someone here. Those ${plural(seenCount, 'word')} come up last. `
+            : null}
+          A word drawn in this room is not used again.
+        </p>
+      ) : null}
       {lobby && lobby.repeatsFromRound !== null ? (
         <p
           role="status"
           data-testid="repeat-warning"
-          className="-mt-2 rounded-2xl border-2 border-[#181713] bg-[#ffd9cf] px-4 py-3 text-sm leading-6"
+          className="rounded-xl border border-black/10 bg-[#ffd9cf] px-4 py-3 text-sm leading-6"
         >
-          <strong className="font-black">Words will repeat.</strong> This room
+          <strong className="font-bold">Words will repeat.</strong> This room
           has {plural(lobby.unusedWordCount, 'word')} it hasn’t drawn yet, so{' '}
           {lobby.repeatsFromRound === 1
             ? 'from the first round'
@@ -130,7 +146,7 @@ export function WordSources({
         className={cx('grid gap-2', onlyCustom && 'opacity-60')}
         aria-describedby={packsHintId}
       >
-        <legend className="mb-2 text-sm font-black">
+        <legend className="mb-2 text-sm font-bold">
           Word packs
           {onlyCustom ? (
             <span className="font-semibold text-black/55">
@@ -160,7 +176,7 @@ export function WordSources({
       </fieldset>
 
       <CustomWords draft={draft} editable={editable} />
-    </Card>
+    </SettingsSection>
   )
 }
 
@@ -204,8 +220,8 @@ function CustomWords({
     // The room never sends other players the host's words, only how many.
     const hidden = view.settings.customWordCount
     return (
-      <div className="grid gap-1 rounded-2xl bg-black/[0.04] px-4 py-3 text-sm">
-        <p className="font-black" data-testid="custom-word-count">
+      <div className="grid gap-1 rounded-xl bg-black/[0.04] px-4 py-3 text-sm">
+        <p className="font-bold" data-testid="custom-word-count">
           {hidden > 0 ? plural(hidden, 'custom word') : 'No custom words'}
           {hidden > 0 && onlyCustom ? ' · only these words are used' : ''}
         </p>
@@ -238,7 +254,7 @@ function CustomWords({
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor={`${id}-words`} className="text-sm font-black">
+        <label htmlFor={`${id}-words`} className="text-sm font-bold">
           Custom words
         </label>
         <Button
@@ -270,7 +286,7 @@ function CustomWords({
         autoCapitalize="off"
         spellCheck={false}
         aria-describedby={`${id}-count ${id}-tags`}
-        className="min-h-28 w-full resize-y rounded-2xl border-2 border-[#181713] bg-white px-4 py-3 text-base leading-6 outline-none placeholder:text-black/35 focus:ring-4 focus:ring-[#5c4cf2]/25"
+        className="min-h-28 w-full resize-y rounded-xl border border-black/10 bg-white px-4 py-3 text-base leading-6 outline-none placeholder:text-black/35 focus:ring-4 focus:ring-[#5c4cf2]/25"
       />
       <p
         id={`${id}-count`}
@@ -288,11 +304,11 @@ function CustomWords({
         {notes.length > 0 ? ` · ${notes.join(' · ')}` : ''}
       </p>
       <p id={`${id}-tags`} className="-mt-2 text-xs leading-5 text-black/55">
-        Add <code className="font-mono font-black">|easy</code>,{' '}
-        <code className="font-mono font-black">|medium</code> or{' '}
-        <code className="font-mono font-black">|hard</code> after a word to set
+        Add <code className="font-mono font-bold">|easy</code>,{' '}
+        <code className="font-mono font-bold">|medium</code> or{' '}
+        <code className="font-mono font-bold">|hard</code> after a word to set
         its bonus, so drafts mix easy and hard cards. Words without one show as
-        “Custom” and score like medium (+20).
+        “Custom” and score like medium (+200).
       </p>
       <Toggle
         label="Use only my words"

@@ -101,7 +101,7 @@ export function makeView(overrides: Record<string, unknown> = {}): RoomView {
     teams: {
       A: {
         id: 'A',
-        name: 'Sun',
+        name: 'Team 1',
         score: 0,
         roundsWon: 0,
         memberIds: [],
@@ -109,7 +109,7 @@ export function makeView(overrides: Record<string, unknown> = {}): RoomView {
       },
       B: {
         id: 'B',
-        name: 'Moon',
+        name: 'Team 2',
         score: 0,
         roundsWon: 0,
         memberIds: [],

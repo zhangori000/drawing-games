@@ -60,26 +60,26 @@ export function OpponentTile({
       >
         <div className="w-20 shrink-0 [&_figcaption]:hidden">{picture}</div>
         <div className="min-w-0 flex-1 text-xs">
-          <p className="flex min-w-0 items-center gap-1 font-black">
+          <p className="flex min-w-0 items-center gap-1 font-bold">
             <span
               aria-hidden="true"
-              className="grid size-5 shrink-0 place-items-center rounded-full border-2 border-[#181713] text-[10px] text-white"
+              className="grid size-5 shrink-0 place-items-center rounded-full border border-black/10 text-[10px] text-white"
               style={{ backgroundColor: TEAM_COLORS[team] }}
             >
               {TEAM_SYMBOLS[team]}
             </span>
-            <span className="truncate">{name}</span>
+            <span className="[overflow-wrap:anywhere]">{name}</span>
           </p>
           <p
             className={cx(
-              'mt-0.5 truncate font-bold',
+              'mt-0.5 [overflow-wrap:anywhere] font-bold',
               done ? 'text-[#1f9d72]' : 'text-black/55',
             )}
           >
             {status}
           </p>
           {full ? (
-            <p className="truncate font-black text-[#5c4cf2]">
+            <p className="[overflow-wrap:anywhere] font-bold text-[#5c4cf2]">
               {watching ? 'Back to ours' : 'Tap to watch'}
             </p>
           ) : null}
@@ -108,18 +108,19 @@ export function OpponentTile({
           {picture}
           <span
             className={cx(
-              'absolute bottom-1 left-1 right-1 truncate rounded-md px-1 text-center text-[10px] font-black',
+              'absolute bottom-1 left-1 right-1 flex flex-wrap justify-center gap-x-1 rounded-md px-1 text-center text-[10px] font-bold',
               done ? 'bg-[#1f9d72] text-white' : 'bg-white/90 text-[#181713]',
             )}
           >
-            <span aria-hidden="true">{TEAM_SYMBOLS[team]} </span>
-            {done ? (
-              `${name} solved`
-            ) : (
-              <>
-                {name} · {status}
-              </>
-            )}
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              <span aria-hidden="true">{TEAM_SYMBOLS[team]} </span>
+              {done
+                ? `${name} solved`
+                : drawerName
+                  ? `${name} · ${drawerName} draws`
+                  : name}
+            </span>
+            {done ? null : <span className="shrink-0">· {status}</span>}
           </span>
         </div>
         {full ? (
@@ -140,22 +141,22 @@ export function OpponentTile({
     <section
       aria-label={`${name}, the other team`}
       data-testid="opponent-tile"
-      className="rounded-2xl border-2 border-[#181713] bg-[#fffdf7] p-2.5"
+      className="rounded-xl border border-black/10 bg-[#fffdf7] p-2.5"
     >
       <header className="mb-2 flex items-center gap-2">
         <span
-          className="inline-flex items-center gap-1 rounded-full border-2 border-[#181713] px-2 py-0.5 text-xs font-black text-white"
+          className="inline-flex items-center gap-1 rounded-full border border-black/10 px-2 py-0.5 text-xs font-bold text-white"
           style={{ backgroundColor: TEAM_COLORS[team] }}
         >
           <span aria-hidden="true">{TEAM_SYMBOLS[team]}</span>
           {name}
         </span>
-        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-black/55">
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-xs font-semibold text-black/55">
           {drawerName ? `${drawerName} drawing` : ''}
         </span>
         <span
           className={cx(
-            'shrink-0 rounded-full px-2 py-0.5 text-xs font-black',
+            'shrink-0 rounded-full px-2 py-0.5 text-xs font-bold',
             done ? 'bg-[#1f9d72] text-white' : 'bg-black/5',
           )}
         >
@@ -171,7 +172,7 @@ export function OpponentTile({
           <button
             type="button"
             onClick={onToggleWatch}
-            className="min-h-11 rounded-xl border-2 border-[#181713] bg-white px-3 text-xs font-black"
+            className="min-h-11 rounded-xl border border-black/10 bg-white px-3 text-xs font-bold"
           >
             {watching ? 'Back to ours' : 'Watch big'}
           </button>
@@ -205,14 +206,14 @@ export function OpponentChip({ team, status, done }: OpponentChipProps) {
     <span
       data-testid="opponent-chip"
       className={cx(
-        'inline-flex min-w-0 max-w-[45%] shrink-0 items-center gap-1 rounded-full border-2 border-[#181713] px-2 py-px text-[11px] font-black',
+        'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-black/10 px-2 py-px text-[11px] font-bold',
         done ? 'bg-[#1f9d72] text-white' : 'text-white',
       )}
       style={done ? undefined : { backgroundColor: TEAM_COLORS[team] }}
     >
       <span aria-hidden="true">{TEAM_SYMBOLS[team]}</span>
       <span className="sr-only">{name}:</span>
-      <span className="truncate">{status}</span>
+      <span>{status}</span>
     </span>
   )
 }

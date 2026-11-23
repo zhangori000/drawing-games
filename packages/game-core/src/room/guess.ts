@@ -171,7 +171,12 @@ function recordGuess(
   }
 }
 
-function solveRound(ctx: RoomContext, team: TeamId, guesserId: string): void {
+/** Locks in a normal-round solve for `team`, credited to `guesserId`. */
+export function solveRound(
+  ctx: RoomContext,
+  team: TeamId,
+  guesserId: string,
+): void {
   const breakdown = scoreSolve(ctx.state, team, ctx.now)
   const round = requireRound(ctx.state)
   const teamRound = round.teams[team]

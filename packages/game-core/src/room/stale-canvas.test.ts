@@ -27,7 +27,7 @@ const canvasOps = (effects: readonly RoomEffect[]) =>
 
 describe('drawing batches tagged with a canvas', () => {
   it('drops ink sent for a showdown card that has since ended', () => {
-    // Four rounds give each team four showdown cards; Sun's relay goes
+    // Four rounds give each team four showdown cards; Team 1's relay goes
     // Ana, Ben, Ana, so Ana draws again two cards later.
     const driver = startHumanRoom({ settings: { rounds: 4 } })
     for (let round = 0; round < 4; round += 1) {

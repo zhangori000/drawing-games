@@ -261,7 +261,7 @@ describe('headless drawing, scoring, and round completion', () => {
       (option) => option.id === drawing.round?.drafts.A.chosenOptionId,
     )?.difficulty
     expect(atDeadline.round?.solutions.A?.points).toBe(
-      difficulty === 'easy' ? 50 : difficulty === 'medium' ? 70 : 90,
+      difficulty === 'easy' ? 125 : difficulty === 'medium' ? 325 : 525,
     )
 
     expect(() =>

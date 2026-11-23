@@ -14,7 +14,7 @@ import { RoomDriver } from './test-driver'
 import type { RoomView } from './types'
 
 /**
- * Sun: Ana, Ben, Gil. Moon: Cy, Di. Curated default packs, so cards differ
+ * Team 1: Ana, Ben, Gil. Team 2: Cy, Di. Curated default packs, so cards differ
  * in difficulty, pack, and length: the clues that could tell them apart.
  */
 function startRoom(seed: number, patch: Partial<RoomSettings> = {}) {
@@ -60,7 +60,7 @@ describe('opponent draft visibility', () => {
       wordLengthMode: 'shown',
       categoryHint: true,
     })
-    // Moon sees Sun's cards during the draft...
+    // Team 2 sees Team 1's cards during the draft...
     expect(driver.view('cy').round?.opponent?.options).toHaveLength(3)
     const [guesser] = sunGuessers(driver)
     driver.ok({
@@ -68,7 +68,7 @@ describe('opponent draft visibility', () => {
       actorId: driver.drawer('A'),
       wordId: driver.teamRound('A').options[2]!.wordId,
     })
-    // ...so Sun's guessers learn nothing about which card was picked.
+    // ...so Team 1's guessers learn nothing about which card was picked.
     expect(driver.view(guesser!).round?.mine).toMatchObject({
       chosen: true,
       difficulty: null,
@@ -124,7 +124,7 @@ describe('opponent draft visibility', () => {
     expect(driver.view('spy').round?.opponent?.options).toBeNull()
     expect(driver.view('spy').round?.opponent?.actions).toEqual([])
     expect(driver.view('cy').round?.opponent?.options).toHaveLength(3)
-    // From the next draft on, the newcomer is an ordinary Moon member.
+    // From the next draft on, the newcomer is an ordinary Team 2 member.
     driver.pickWords()
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
@@ -178,7 +178,7 @@ describe('opponent draft visibility (property)', () => {
               driver.state.members
                 .filter((member) => member.kind === 'human' && !member.left)
                 .map((member) => member.id)
-            // A spy joins Moon during the first draft.
+            // A spy joins Team 2 during the first draft.
             const spyAt = next() % 3
 
             for (let round = 1; round <= 2; round += 1) {

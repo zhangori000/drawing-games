@@ -124,7 +124,7 @@ describe('crediting a match to an account linked late', () => {
   it('tags Showdown relay cards, and only those', () => {
     const relay = control.words.filter((event) => event.showdown === true)
     expect(relay.map((event) => event.role).sort()).toEqual(['drew', 'guessed'])
-    expect(relay.every((event) => event.points === 10)).toBe(true)
+    expect(relay.every((event) => event.points === 100)).toBe(true)
     const rounds = control.words.filter((event) => event.showdown !== true)
     expect(rounds.length).toBeGreaterThan(0)
     expect(rounds.every((event) => !('showdown' in event))).toBe(true)

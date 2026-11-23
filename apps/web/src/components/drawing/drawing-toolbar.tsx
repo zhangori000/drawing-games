@@ -178,10 +178,10 @@ export function DrawingToolbar({
         onOps([{ type: 'drawing.clear' }])
       }}
       className={cx(
-        'flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 text-sm font-black transition disabled:pointer-events-none disabled:opacity-35',
+        'flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 text-sm font-bold transition disabled:pointer-events-none disabled:opacity-35',
         layout === 'panel' ? 'px-2' : 'px-3',
         confirmingClear
-          ? 'border-[#181713] bg-[#ff6b4a] text-[#181713] shadow-[2px_2px_0_#181713]'
+          ? 'border-[#181713] bg-[#ff6b4a] text-[#181713]'
           : 'border-transparent bg-black/5 hover:bg-black/10',
       )}
     >
@@ -310,9 +310,9 @@ export function DrawingToolbar({
             >
               <span
                 className={cx(
-                  'block rounded-full border-2 border-[#181713] transition-transform',
+                  'block rounded-full border border-black/10 transition-transform',
                   selected
-                    ? 'size-8 scale-100 ring-2 ring-[#181713] ring-offset-2 ring-offset-[#f5f0e8]'
+                    ? 'size-8 scale-100 ring-1 ring-black/10 ring-offset-2 ring-offset-[#f5f0e8]'
                     : 'size-7',
                 )}
                 style={{ backgroundColor: swatch.value }}
@@ -464,7 +464,7 @@ function SizePicker({
         <div
           id={popoverId}
           className={cx(
-            'absolute z-30 flex w-max justify-center rounded-2xl border-2 border-[#181713] bg-[#fffdf7] p-1 shadow-[3px_3px_0_#181713]',
+            'absolute z-30 flex w-max justify-center rounded-xl border border-black/10 bg-[#fffdf7] p-1',
             popoverClassName,
           )}
         >
@@ -511,9 +511,9 @@ function ColorSlider({
           >
             <span
               className={cx(
-                'block size-7 rounded-full border-2 border-[#181713]',
+                'block size-7 rounded-full border border-black/10',
                 selected &&
-                  'ring-2 ring-[#181713] ring-offset-2 ring-offset-[#fffdf7]',
+                  'ring-1 ring-black/10 ring-offset-2 ring-offset-[#fffdf7]',
               )}
               style={{ backgroundColor: swatch.value }}
             />

@@ -27,7 +27,7 @@ import {
 } from '../../_lib/settings-options'
 import type { SettingsDraft } from '../../_lib/use-settings-draft'
 import { ChoiceGroup, Stepper, Toggle } from '../shared/controls'
-import { Card, Eyebrow } from '../shared/layout'
+import { SettingsSection } from './settings-section'
 import { SharedWordSettings } from './shared-word-settings'
 import { WordSources } from './word-sources'
 
@@ -49,6 +49,8 @@ const SHOWDOWN_SECONDS = numberChoices(SHOWDOWN_SECONDS_CHOICES, formatSeconds)
 
 /** The settings under "Advanced settings" (counted when changed). */
 const ADVANCED_KEYS = [
+  'sharedWord',
+  'sharedWordPicker',
   'wordDraftSeconds',
   'wordChoiceCount',
   'replacementsPerDrawer',
@@ -62,9 +64,10 @@ const ADVANCED_KEYS = [
 
 /**
  * Every room setting, most important first: which words, then the match
- * (rounds, drawing time, showdown), then the rest under a collapsed
- * "Advanced settings". The host edits (debounced into patches); everyone
- * else sees the same values read-only, so nobody is surprised at Start.
+ * (rounds, drawing time, showdown), then the rest under "Advanced". Each
+ * block is one row that opens, so the lobby is short and the row already
+ * says what is set. The host edits (debounced into patches); everyone else
+ * sees the same values read-only, so nobody is surprised at Start.
  */
 export function SettingsPanel({
   draft,
@@ -79,14 +82,9 @@ export function SettingsPanel({
     draft.update({ [key]: value } as Pick<RoomSettings, K>)
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-2 px-1">
-        <div>
-          <Eyebrow>Room settings</Eyebrow>
-          <h2 className="text-2xl font-black tracking-[-0.03em]">
-            How you’ll play
-          </h2>
-        </div>
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 sm:px-1">
+        <h2 className="text-2xl font-bold tracking-[-0.03em]">Settings</h2>
         <p className="text-sm font-semibold text-black/55" aria-live="polite">
           {editable
             ? draft.saving
@@ -96,24 +94,27 @@ export function SettingsPanel({
         </p>
       </div>
 
-      <WordSources
-        draft={draft}
-        editable={editable}
-        difficulty={
-          <ChoiceGroup
-            label="Word difficulty"
-            value={settings.difficultyMix}
-            choices={DIFFICULTY_MIX_CHOICES}
-            readOnly={readOnly}
-            onChange={(value) => set('difficultyMix', value)}
-          />
-        }
-      />
+      <div className="border-y border-black/10 bg-[#fffdf7] sm:rounded-xl sm:border">
+        <WordSources
+          draft={draft}
+          editable={editable}
+          difficulty={
+            <ChoiceGroup
+              label="Word difficulty"
+              value={settings.difficultyMix}
+              choices={DIFFICULTY_MIX_CHOICES}
+              readOnly={readOnly}
+              onChange={(value) => set('difficultyMix', value)}
+            />
+          }
+        />
 
-      <SharedWordSettings draft={draft} editable={editable} />
-
-      <Section title="Match">
-        <div className="grid gap-5 lg:grid-cols-2">
+        <SettingsSection
+          title="Match"
+          testId="match-settings"
+          summary={`${plural(settings.rounds, 'round')} · ${settings.drawingSeconds}s to draw · Showdown ${settings.showdown ? 'on' : 'off'}`}
+          className="grid gap-3 lg:grid-cols-2"
+        >
           <ChoiceGroup
             label="Rounds"
             value={settings.rounds}
@@ -132,7 +133,7 @@ export function SettingsPanel({
           />
           <Toggle
             label="Showdown finale"
-            description="After the last round, each team redraws its words as a relay. +10 per word, +20 for the team that finishes first."
+            description="After the last round, each team redraws its words as a relay. +100 per word, +200 for the team that finishes first."
             checked={settings.showdown}
             readOnly={readOnly}
             onChange={(value) => set('showdown', value)}
@@ -146,62 +147,66 @@ export function SettingsPanel({
               onChange={(value) => set('showdownSeconds', value)}
             />
           ) : null}
-        </div>
-      </Section>
+        </SettingsSection>
 
-      <AdvancedSettings settings={settings}>
-        <Group
-          title="Picking a word"
-          description="Before each round, every drawer picks the word their team will guess."
-        >
-          <Stepper
-            label="Time to pick a word"
-            value={settings.wordDraftSeconds}
-            spec={WORD_DRAFT_STEPPER}
-            readOnly={readOnly}
-            format={(value) => `${value}s`}
-            onChange={(value) => set('wordDraftSeconds', value)}
-            description="When time runs out, a word is picked for them."
-          />
-          <ChoiceGroup
-            label="Words to choose from"
-            value={settings.wordChoiceCount}
-            choices={WORD_CHOICES}
-            readOnly={readOnly}
-            onChange={(value) => set('wordChoiceCount', value)}
-            hint="How many words each drawer is offered."
-          />
-          <ChoiceGroup
-            label="Word swaps per turn"
-            value={settings.replacementsPerDrawer}
-            choices={REPLACEMENTS}
-            readOnly={readOnly}
-            onChange={(value) => set('replacementsPerDrawer', value)}
-            hint="A drawer can swap a word they’ve drawn before or don’t know. They can read what it means first."
-          />
-          <ChoiceGroup
-            label="What the other team sees while you pick"
-            value={settings.opponentDraftVisibility}
-            choices={VISIBILITY_CHOICES}
-            readOnly={readOnly}
-            onChange={(value) => set('opponentDraftVisibility', value)}
-          />
-        </Group>
+        <AdvancedSettings settings={settings}>
+          <Group title="One word or two">
+            <SharedWordSettings draft={draft} editable={editable} />
+          </Group>
 
-        <HintsGroup settings={settings} readOnly={readOnly} set={set} />
+          <Group
+            title="Picking a word"
+            description="Before each round, every drawer picks the word their team will guess."
+          >
+            <Stepper
+              label="Time to pick a word"
+              value={settings.wordDraftSeconds}
+              spec={WORD_DRAFT_STEPPER}
+              readOnly={readOnly}
+              format={(value) => `${value}s`}
+              onChange={(value) => set('wordDraftSeconds', value)}
+              description="When time runs out, a word is picked for them."
+            />
+            <ChoiceGroup
+              label="Words to choose from"
+              value={settings.wordChoiceCount}
+              choices={WORD_CHOICES}
+              readOnly={readOnly}
+              onChange={(value) => set('wordChoiceCount', value)}
+              hint="How many words each drawer is offered."
+            />
+            <ChoiceGroup
+              label="Word swaps per turn"
+              value={settings.replacementsPerDrawer}
+              choices={REPLACEMENTS}
+              readOnly={readOnly}
+              onChange={(value) => set('replacementsPerDrawer', value)}
+              hint="A drawer can swap a word they’ve drawn before or don’t know. They can read what it means first."
+            />
+            <ChoiceGroup
+              label="What the other team sees while you pick"
+              value={settings.opponentDraftVisibility}
+              choices={VISIBILITY_CHOICES}
+              readOnly={readOnly}
+              onChange={(value) => set('opponentDraftVisibility', value)}
+            />
+          </Group>
 
-        <Group title="Between rounds">
-          <Stepper
-            label="Results screen time"
-            value={settings.roundResultsSeconds}
-            spec={RESULTS_STEPPER}
-            readOnly={readOnly}
-            format={(value) => `${value}s`}
-            onChange={(value) => set('roundResultsSeconds', value)}
-            description="How long each round’s results stay up before the next round. The host can skip ahead."
-          />
-        </Group>
-      </AdvancedSettings>
+          <HintsGroup settings={settings} readOnly={readOnly} set={set} />
+
+          <Group title="Between rounds">
+            <Stepper
+              label="Results screen time"
+              value={settings.roundResultsSeconds}
+              spec={RESULTS_STEPPER}
+              readOnly={readOnly}
+              format={(value) => `${value}s`}
+              onChange={(value) => set('roundResultsSeconds', value)}
+              description="How long each round’s results stay up before the next round. The host can skip ahead."
+            />
+          </Group>
+        </AdvancedSettings>
+      </div>
     </div>
   )
 }
@@ -231,7 +236,7 @@ function HintsGroup({
       {hints ? null : (
         <p
           data-testid="clues-off"
-          className="rounded-2xl bg-[#ffd9cf] px-3 py-2 text-sm font-semibold leading-6"
+          className="rounded-xl bg-[#ffd9cf] px-3 py-2 text-sm font-semibold leading-6"
         >
           {CLUES_OFF_WITH_CARDS} Choose “Only swaps” under Picking a word to
           turn them back on.
@@ -287,9 +292,8 @@ function HintsGroup({
 }
 
 /**
- * The less important settings, collapsed by default (for everyone, so
- * players can still read them). The summary says how many differ from the
- * defaults, so a changed rule is never a surprise at Start.
+ * The less important settings. The closed row says how many differ from
+ * the defaults, so a changed rule is never a surprise at Start.
  */
 function AdvancedSettings({
   settings,
@@ -302,31 +306,16 @@ function AdvancedSettings({
     (key) => settings[key] !== DEFAULT_ROOM_SETTINGS[key],
   ).length
   return (
-    <details
-      data-testid="advanced-settings"
-      className="group rounded-3xl border border-black/10 bg-[#fffdf7]"
+    <SettingsSection
+      title="Advanced"
+      testId="advanced-settings"
+      summary={`One word or two, picking a word, hints, time between rounds${
+        changed > 0 ? ` · ${plural(changed, 'change')}` : ''
+      }`}
+      className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
     >
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-3xl px-4 py-3 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 sm:px-5 [&::-webkit-details-marker]:hidden">
-        <span className="grid gap-0.5">
-          <span className="text-lg font-black tracking-[-0.02em]">
-            Advanced settings
-          </span>
-          <span className="text-sm text-black/55">
-            Picking a word, hints for guessers, and time between rounds
-            {changed > 0 ? ` · ${plural(changed, 'change')}` : ''}
-          </span>
-        </span>
-        <span
-          aria-hidden="true"
-          className="text-xl text-black/45 transition-transform group-open:rotate-180"
-        >
-          ⌄
-        </span>
-      </summary>
-      <div className="grid gap-6 border-t border-black/10 px-4 py-5 sm:px-5 md:grid-cols-2 xl:grid-cols-3">
-        {children}
-      </div>
-    </details>
+      {children}
+    </SettingsSection>
   )
 }
 
@@ -341,9 +330,9 @@ function Group({
 }) {
   const id = `settings-${title.toLowerCase().replace(/\s+/g, '-')}`
   return (
-    <section aria-labelledby={id} className="grid content-start gap-5">
+    <section aria-labelledby={id} className="grid content-start gap-3">
       <div className="grid gap-1">
-        <h3 id={id} className="text-base font-black">
+        <h3 id={id} className="text-base font-bold">
           {title}
         </h3>
         {description ? (
@@ -352,23 +341,5 @@ function Group({
       </div>
       {children}
     </section>
-  )
-}
-
-function Section({
-  title,
-  children,
-}: {
-  readonly title: string
-  readonly children: ReactNode
-}) {
-  const id = `settings-${title.toLowerCase().replace(/\s+/g, '-')}`
-  return (
-    <Card labelledBy={id} className="grid content-start gap-5">
-      <h3 id={id} className="text-lg font-black tracking-[-0.02em]">
-        {title}
-      </h3>
-      {children}
-    </Card>
   )
 }

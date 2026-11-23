@@ -32,13 +32,13 @@ export function Scoreboard({ className }: { readonly className?: string }) {
           <div
             key={team}
             className={cx(
-              'rounded-2xl border-2 border-[#181713] bg-[#fffdf7] p-2.5',
-              leader === team && 'shadow-[3px_3px_0_#181713]',
+              'rounded-xl border border-black/10 bg-[#fffdf7] p-2.5',
+              leader === team && '',
             )}
           >
             <p className="flex items-center justify-between gap-1">
               <span
-                className="inline-flex items-center gap-1 text-sm font-black"
+                className="inline-flex items-center gap-1 text-sm font-bold"
                 style={{ color: TEAM_COLORS[team] }}
               >
                 <span aria-hidden="true">{TEAM_SYMBOLS[team]}</span>
@@ -50,7 +50,7 @@ export function Scoreboard({ className }: { readonly className?: string }) {
                 </span>
               ) : null}
             </p>
-            <p className="font-mono text-2xl font-black tabular-nums">
+            <p className="font-mono text-2xl font-bold tabular-nums">
               {info.score}
               <span className="sr-only"> points</span>
             </p>
@@ -62,7 +62,7 @@ export function Scoreboard({ className }: { readonly className?: string }) {
                 <li
                   key={member.id}
                   className={cx(
-                    'flex items-center gap-1 truncate',
+                    'flex items-baseline gap-1',
                     !member.connected && 'opacity-50',
                   )}
                 >
@@ -71,8 +71,8 @@ export function Scoreboard({ className }: { readonly className?: string }) {
                   </span>
                   <span
                     className={cx(
-                      'truncate',
-                      member.id === me.memberId && 'font-black',
+                      'min-w-0 [overflow-wrap:anywhere]',
+                      member.id === me.memberId && 'font-bold',
                     )}
                   >
                     {member.displayName}

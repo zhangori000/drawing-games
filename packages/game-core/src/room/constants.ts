@@ -28,14 +28,14 @@ export const USED_WORDS_CAP = 1000
 export const RECENT_PACKS_CAP = 8
 
 export const BOT_NAMES: readonly string[] = Object.freeze([
-  'Pixel Pete',
-  'Doodlebot',
-  'Sketchy',
-  'Inkling',
-  'Scribbles',
-  'Smudge',
-  'Squiggles',
-  'Blotto',
+  'Maya',
+  'Leo',
+  'Nina',
+  'Sam',
+  'Zoe',
+  'Omar',
+  'Ivy',
+  'Jack',
 ])
 
 export const BOT_STROKE_STYLE: StrokeStyle = Object.freeze({

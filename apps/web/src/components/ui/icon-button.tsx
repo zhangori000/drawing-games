@@ -32,9 +32,9 @@ export function IconButton({
       className={cx(
         'grid size-11 shrink-0 select-none place-items-center rounded-xl border-2 transition duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 disabled:pointer-events-none disabled:opacity-35',
         tone === 'solid'
-          ? 'border-[#181713] bg-white shadow-[2px_2px_0_#181713] active:translate-x-px active:translate-y-px active:shadow-none'
+          ? 'border-[#181713] bg-white active:translate-x-px active:translate-y-px active:shadow-none'
           : 'border-transparent bg-black/5 hover:bg-black/10 active:scale-95',
-        'aria-pressed:border-[#181713] aria-pressed:bg-white aria-pressed:shadow-[2px_2px_0_#181713]',
+        'aria-pressed:border-[#181713] aria-pressed:bg-white',
         className,
       )}
       {...rest}
