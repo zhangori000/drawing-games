@@ -54,6 +54,7 @@ export function startMatch(ctx: RoomContext): void {
     showdown: null,
     showdownPoints: { A: 0, B: 0 },
     surrender: null,
+    surrenderVotes: {},
     largestLead: { A: 0, B: 0 },
     endedAtMs: null,
     endedReason: null,
@@ -92,6 +93,7 @@ export function endMatch(
     endedReason: reason,
     winner,
     surrender: null,
+    surrenderVotes: {},
     guessLimits: {},
   }))
   clearBots(ctx)
@@ -116,6 +118,7 @@ export function abandonMatch(ctx: RoomContext): void {
     endedReason: null,
     winner: null,
     surrender: null,
+    surrenderVotes: {},
     guessLimits: {},
     abandoned: true,
   }))

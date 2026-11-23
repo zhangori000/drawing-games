@@ -7,6 +7,7 @@ import { Spinner } from '@/components/ui/button'
 import { phaseAnnouncement } from '../_lib/format'
 import { DraftScreen } from './draft/draft-screen'
 import { FinalScreen } from './final/final-screen'
+import { ForfeitVotePrompt } from './forfeit'
 import { LobbyScreen } from './lobby/lobby-screen'
 import { DrawingScreen } from './play/drawing-screen'
 import { ShowdownScreen } from './play/showdown-screen'
@@ -32,7 +33,12 @@ export function MatchScreen({
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {announcement(view)}
         </p>
-        {reconnecting ? <ReconnectingBanner /> : null}
+        {/* Overlays the top of the screen so the layout (and canvas) never
+            shifts. */}
+        <div className="pointer-events-none absolute inset-x-0 top-2 z-30 flex flex-col items-center gap-2 px-3">
+          {reconnecting ? <ReconnectingBanner /> : null}
+          <ForfeitVotePrompt />
+        </div>
         <PhaseScreen view={view} />
       </div>
     </>
@@ -79,13 +85,9 @@ function announcement(view: RoomView): string {
   return parts.join(' ')
 }
 
-/** Overlays the top of the screen so the layout (and canvas) never shifts. */
 function ReconnectingBanner() {
   return (
-    <div
-      role="status"
-      className="pointer-events-none absolute inset-x-0 top-2 z-30 flex justify-center px-3"
-    >
+    <div role="status" className="flex justify-center">
       <p className="flex items-center gap-2 rounded-full border-2 border-[#181713] bg-[#f8ff80] px-4 py-2 text-sm font-black shadow-[3px_3px_0_#181713]">
         <Spinner />
         Reconnecting… your seat is saved

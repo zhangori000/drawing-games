@@ -167,7 +167,10 @@ describe('length hint vote after the electorate shrinks', () => {
   })
 })
 
-/** Team A (4 humans) trails team B by 100+ after three rounds. */
+/**
+ * Team A (4 humans) trails team B after three rounds, in the results. Any
+ * team may forfeit at any time; this just sets up a results phase.
+ */
 function surrenderRoom(): RoomDriver {
   const driver = new RoomDriver({ seed: 22 })
   for (const id of ['h', 'g1', 'g2', 'g3']) {
@@ -240,9 +243,16 @@ describe('surrender vote after the electorate shrinks', () => {
 })
 
 describe('surrender window', () => {
-  it('holds the host skip while the trailing team can still vote', () => {
+  it('holds the host skip only while a forfeit vote is under way', () => {
     const driver = surrenderRoom()
-    // The host leads team A, which trails; B's players cannot skip at all.
+    // Nobody has asked to forfeit: the host may skip ahead.
+    expect(driver.view('h').results).toMatchObject({
+      canContinue: true,
+      continueHeldBy: null,
+    })
+
+    // One yes vote of four (three needed) holds the skip for everyone.
+    driver.ok({ type: 'surrender.vote', actorId: 'g1', approve: true })
     expect(driver.view('h').results).toMatchObject({
       canContinue: false,
       continueHeldBy: 'A',
@@ -251,22 +261,27 @@ describe('surrender window', () => {
     expect(driver.fail({ type: 'round.continue', actorId: 'h' })).toEqual({
       code: 'NOT_ALLOWED',
       message:
-        'Sun can still vote to surrender. Results continue when the clock runs out.',
+        'Sun is voting on a forfeit. Results continue when the clock runs out.',
     })
 
     // Two no votes of four: the 3-vote threshold is out of reach.
-    driver.ok({ type: 'surrender.vote', actorId: 'g1', approve: false })
-    expect(driver.view('h').results?.continueHeldBy).toBe('A')
     driver.ok({ type: 'surrender.vote', actorId: 'g2', approve: false })
+    expect(driver.view('h').results?.continueHeldBy).toBe('A')
+    driver.ok({ type: 'surrender.vote', actorId: 'g3', approve: false })
     expect(driver.view('h').results).toMatchObject({
       canContinue: true,
       continueHeldBy: null,
+    })
+    expect(driver.view('h').surrender).toMatchObject({
+      open: false,
+      votesFor: 1,
+      votesNeeded: 3,
     })
     driver.ok({ type: 'round.continue', actorId: 'h' })
     expect(driver.state.phase).toBe('word-draft')
   })
 
-  it('stops holding the skip once the trailing team has nobody to vote', () => {
+  it('stops holding the skip once the voting team has nobody to vote', () => {
     const driver = new RoomDriver({ seed: 23 })
     driver.join('x1', 'X1', { team: 'B' })
     driver.join('x2', 'X2', { team: 'B' })
@@ -275,13 +290,11 @@ describe('surrender window', () => {
     driver.settings('x1', { roundResultsSeconds: 20, showdown: false })
     driver.readyAll()
     driver.ok({ type: 'match.start', actorId: 'x1' })
-    for (let round = 0; round < 3; round += 1) {
-      if (round > 0) driver.advanceTo(driver.state.phaseDeadlineAtMs!)
-      driver.pickWords('hard')
-      driver.solve('B')
-      driver.advanceTo(driver.state.phaseDeadlineAtMs!)
-    }
+    driver.pickWords('hard')
+    driver.solve('B')
+    driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.state.phase).toBe('round-results')
+    driver.ok({ type: 'surrender.vote', actorId: 'a1', approve: true })
     expect(driver.view('x1').results?.continueHeldBy).toBe('A')
     driver.ok({ type: 'member.presence', memberId: 'a1', connected: false })
     driver.ok({ type: 'member.presence', memberId: 'a2', connected: false })

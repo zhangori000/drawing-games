@@ -227,7 +227,7 @@ test.describe('320 px /me', () => {
       })
       profile.recentMatches = [
         match(0),
-        // The longest real subtitle: surrender plus a date.
+        // The longest real subtitle: a forfeit plus a date.
         match(1, {
           roundsPlayed: 12,
           endedReason: 'surrender',
@@ -279,7 +279,7 @@ test.describe('320 px /me', () => {
     await expect(badge).toBeVisible()
     const badgeBox = await badge.boundingBox()
     expect((badgeBox?.x ?? 0) + (badgeBox?.width ?? 0)).toBeLessThanOrEqual(320)
-    await expect(cards.nth(1)).toContainText('surrender')
+    await expect(cards.nth(1)).toContainText('forfeit')
 
     await expect(page.getByTestId('word-row').first()).toContainText(
       'Missed · Teammate got it in 12 s · team +87',

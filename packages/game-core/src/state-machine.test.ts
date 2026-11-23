@@ -137,35 +137,70 @@ describe('drawer rotation', () => {
 describe('surrender and rematch', () => {
   const surrender = DEFAULT_GAME_SETTINGS.surrender
 
-  it('lets either trailing team surrender once the configured deficit is met', () => {
-    expect(
-      canTeamSurrender({
-        team: 'A',
-        scores: { A: 100, B: 200 },
-        completedRounds: 3,
-        phase: 'round-results',
-        settings: surrender,
-      }),
-    ).toBe(true)
-    expect(
-      canTeamSurrender({
-        team: 'B',
-        scores: { A: 250, B: 100 },
-        completedRounds: 3,
-        phase: 'round-results',
-        settings: surrender,
-      }),
-    ).toBe(true)
+  it('lets either team forfeit in every match phase from the first round', () => {
+    for (const phase of [
+      'word-draft',
+      'drawing',
+      'round-results',
+      'showdown',
+    ] as const) {
+      // Trailing, leading, and tied, before any round has finished.
+      for (const scores of [
+        { A: 0, B: 200 },
+        { A: 250, B: 100 },
+        { A: 0, B: 0 },
+      ]) {
+        for (const team of ['A', 'B'] as const) {
+          expect(
+            canTeamSurrender({
+              team,
+              scores,
+              completedRounds: 0,
+              phase,
+              settings: surrender,
+            }),
+          ).toBe(true)
+        }
+      }
+    }
   })
 
-  it('explains why surrender is not yet available', () => {
+  it('explains why surrender is not available', () => {
+    for (const phase of ['lobby', 'stats'] as const) {
+      expect(
+        getSurrenderEligibility({
+          team: 'A',
+          scores: { A: 100, B: 500 },
+          completedRounds: 3,
+          phase,
+          settings: surrender,
+        }),
+      ).toEqual({ eligible: false, deficit: 400, reason: 'phase-not-active' })
+    }
+    expect(
+      getSurrenderEligibility({
+        team: 'A',
+        scores: { A: 100, B: 500 },
+        completedRounds: 3,
+        phase: 'drawing',
+        settings: { ...surrender, enabled: false },
+      }),
+    ).toEqual({ eligible: false, deficit: 400, reason: 'disabled' })
+  })
+
+  it('still applies a configured round minimum and deficit', () => {
+    const strict = {
+      enabled: true,
+      minimumCompletedRounds: 3,
+      minimumPointDeficit: 100,
+    }
     expect(
       getSurrenderEligibility({
         team: 'A',
         scores: { A: 100, B: 500 },
         completedRounds: 1,
         phase: 'round-results',
-        settings: surrender,
+        settings: strict,
       }),
     ).toEqual({ eligible: false, deficit: 400, reason: 'too-early' })
     expect(
@@ -174,7 +209,7 @@ describe('surrender and rematch', () => {
         scores: { A: 200, B: 250 },
         completedRounds: 3,
         phase: 'round-results',
-        settings: surrender,
+        settings: strict,
       }),
     ).toEqual({
       eligible: false,
@@ -187,19 +222,18 @@ describe('surrender and rematch', () => {
         scores: { A: 300, B: 200 },
         completedRounds: 3,
         phase: 'round-results',
-        settings: surrender,
+        settings: strict,
       }),
     ).toEqual({ eligible: false, deficit: 0, reason: 'not-trailing' })
-
     expect(
-      getSurrenderEligibility({
-        team: 'A',
-        scores: { A: 100, B: 500 },
+      canTeamSurrender({
+        team: 'B',
+        scores: { A: 250, B: 100 },
         completedRounds: 3,
-        phase: 'drawing',
-        settings: surrender,
+        phase: 'round-results',
+        settings: strict,
       }),
-    ).toEqual({ eligible: false, deficit: 400, reason: 'phase-not-active' })
+    ).toBe(true)
   })
 
   it('maps the two reset choices to their next configuration step', () => {

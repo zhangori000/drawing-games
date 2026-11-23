@@ -593,29 +593,45 @@ many tabs) should ever meet one:
   server memory as a first line of defence; a public deployment should add a
   Cloudflare rate-limiting rule as well.
 
-## Surrender and rematch
+## Forfeit (surrender) and rematch
 
-Surrender is available only during the between-round results phase, after three
-completed rounds, and only to a team trailing by at least 100 points. It requires
-two thirds of that team's eligible voters. A disconnected player remains in the
-electorate during reconnect grace and is excluded only after grace expires. As
-with the hint vote, yes votes already cast count against the current
-electorate, so a teammate leaving or dropping past the grace can complete a
-surrender without a new vote. A successful surrender ends the match and
-records the opponent as winner without inventing extra points.
+Either team may forfeit at any point of a running match: the word draft,
+drawing, the results between rounds, and the Showdown. There is no round
+minimum and no score requirement; a leading team may forfeit too. It
+requires two thirds (rounded up) of that team's human voters. Bots never
+vote, so a player alone with bot teammates (solo practice) forfeits with one
+tap. A disconnected player remains in the electorate during reconnect grace
+and is excluded only after grace expires. As with the hint vote, yes votes
+already cast count against the current electorate, so a teammate leaving or
+dropping past the grace can complete a forfeit without a new vote. A
+successful forfeit ends the match at once and records the opponent as winner
+without inventing extra points; the final screen says "Sun forfeited." A
+round stopped by a forfeit is not scored or shown in the round list.
 
-The trailing team must get a fair chance to vote, so:
-
-- The "Call it here?" prompt is the first thing on that team's results
-  screen, above both drawings, so nobody has to scroll to find it.
-- The first yes vote of a results screen leaves at least 15 seconds on the
-  results clock (extended once; changing or re-casting votes never extends
-  it again), so teammates can answer.
-- While the vote is still open (someone eligible to vote has not voted and
-  enough yes votes are still possible), the host cannot skip ahead; the
-  bottom bar says which team can still vote. The results continue when the
-  clock runs out, or as soon as the vote can no longer pass (for example,
-  enough of the team voted "No, keep playing").
+- **Forfeit button:** a flag button in the match's top bar opens "Forfeit
+  the match?". For a player alone on their team it says the match ends now
+  and the other team wins; otherwise it asks the team ("Ask to forfeit") and
+  says how many must agree. Confirming is a yes vote. Below 359 px wide the
+  top bar has no room for the flag, so the Leave dialog offers "Forfeit
+  match" (it does at every width while a match runs).
+- **Teammates are asked in every phase:** while a vote can still pass, a
+  prompt over the top of the screen (it never moves the canvas) says "Ari
+  wants to forfeit 1/2" with Keep playing and Forfeit. Whoever asked sees
+  "You asked to forfeit. Waiting for your team" and can take it back. The
+  prompt goes away once the viewer answers no, and for everyone once the
+  vote can no longer pass.
+- **A vote lasts one round:** it covers that round's draft, drawing and
+  results, and starts fresh when the next round begins; the Showdown
+  continues the last round's vote. Both teams can vote at the same time,
+  each on its own.
+- **Clocks:** voting never pauses or extends the draft, drawing or Showdown
+  clock. On the results screen, the first yes vote cast there leaves at
+  least 15 seconds on the results clock (extended once; changing or
+  re-casting votes never extends it again), so teammates can answer. While a
+  team's vote is under way (someone voted yes, someone eligible has not
+  answered, and enough yes votes are still possible), the host cannot skip
+  ahead; the bottom bar says which team is voting. The results continue when
+  the clock runs out, or as soon as the vote can no longer pass.
 
 The postgame screen offers:
 

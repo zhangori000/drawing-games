@@ -1,13 +1,11 @@
 'use client'
 
 import {
-  SURRENDER_VOTE_WINDOW_MS,
   TEAM_IDS,
   TEAM_NAMES,
   otherTeam,
   type RoundResultTeamView,
   type RoundResultsView,
-  type SurrenderView,
 } from '@drawing-games/game-core'
 
 import { Button } from '@/components/ui/button'
@@ -63,11 +61,6 @@ export function ResultsScreen({
               </p>
             ) : null}
           </header>
-
-          {/* First, so the trailing team sees it without scrolling. */}
-          {view.surrender?.eligible ? (
-            <SurrenderPrompt surrender={view.surrender} />
-          ) : null}
 
           <div className="grid gap-4 md:grid-cols-2">
             {TEAM_IDS.map((team) => (
@@ -130,8 +123,8 @@ export function ResultsScreen({
               data-testid="surrender-hold"
             >
               {results.continueHeldBy === me.team
-                ? 'Your team can still vote to surrender.'
-                : `${TEAM_NAMES[results.continueHeldBy]} can still vote to surrender.`}
+                ? 'Your team is voting on a forfeit.'
+                : `${TEAM_NAMES[results.continueHeldBy]} is voting on a forfeit.`}
             </p>
           ) : (
             <p className="text-sm text-black/55">The host can skip ahead.</p>
@@ -251,59 +244,5 @@ function TeamResult({
         )}
       </div>
     </article>
-  )
-}
-
-function SurrenderPrompt({ surrender }: { readonly surrender: SurrenderView }) {
-  const { actions, pending } = useRoomSession()
-  const voted = surrender.myVote
-  return (
-    <section
-      aria-labelledby="surrender-heading"
-      className="rounded-3xl border-2 border-[#181713] bg-[#ffd9cf] p-4 shadow-[3px_3px_0_#181713]"
-      data-testid="surrender-prompt"
-    >
-      <h3 id="surrender-heading" className="text-lg font-black">
-        Call it here?
-      </h3>
-      <p className="mt-1 text-sm leading-6 text-black/70" aria-live="polite">
-        {TEAM_NAMES[surrender.team]} is far behind. If enough of your team
-        agrees, the match ends now and the other team wins. The first yes gives
-        everyone at least {SURRENDER_VOTE_WINDOW_MS / 1000} seconds to answer.
-        Votes:{' '}
-        <span className="font-mono font-black tabular-nums">
-          {surrender.votesFor}/{surrender.votesNeeded}
-        </span>
-        .
-      </p>
-      {surrender.canVote ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button
-            variant={voted === true ? 'dark' : 'secondary'}
-            aria-pressed={voted === true}
-            loading={pending.has('surrender-yes')}
-            onClick={() =>
-              void pending.run('surrender-yes', () =>
-                actions.voteSurrender(true),
-              )
-            }
-          >
-            Yes, surrender
-          </Button>
-          <Button
-            variant={voted === false ? 'dark' : 'secondary'}
-            aria-pressed={voted === false}
-            loading={pending.has('surrender-no')}
-            onClick={() =>
-              void pending.run('surrender-no', () =>
-                actions.voteSurrender(false),
-              )
-            }
-          >
-            No, keep playing
-          </Button>
-        </div>
-      ) : null}
-    </section>
   )
 }

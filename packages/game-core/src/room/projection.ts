@@ -9,6 +9,7 @@ import {
   SHOWDOWN_FIRST_CLEAR_BONUS,
   SHOWDOWN_POINTS_PER_CARD,
 } from '../scoring'
+import { SURRENDER_PHASES } from '../state-machine'
 import type { TeamId, TeamScores } from '../types'
 import { otherTeam } from '../types'
 import { matchCreditFor } from './account-effects'
@@ -86,6 +87,7 @@ import {
   hintElectorate,
   surrenderElectorate,
   surrenderEligible,
+  surrenderVoteInProgress,
 } from './votes'
 
 /** Everything a projection needs about who is looking. */
@@ -693,7 +695,16 @@ function surrenderView(
     votesNeeded: twoThirdsNeeded(electorate.length),
     myVote: votes[member.id] ?? null,
     canVote: eligible && electorate.some((entry) => entry.id === member.id),
+    yesVoterIds: electorate
+      .filter((entry) => votes[entry.id] === true)
+      .map((entry) => entry.id),
+    open: surrenderVoteInProgress(state, team, now),
   }
+}
+
+/** Phases in which a team may vote to forfeit (`SURRENDER_PHASES`). */
+function forfeitPhase(phase: RoomState['phase']): boolean {
+  return (SURRENDER_PHASES as readonly string[]).includes(phase)
 }
 
 /** Audience-safe projection for one viewer (null or left member → non-member). */
@@ -736,7 +747,7 @@ export function projectView(
     final:
       phase === 'stats' && match !== null ? finalView(viewer, match) : null,
     surrender:
-      phase === 'round-results' && match !== null && viewer.member !== null
+      forfeitPhase(phase) && match !== null && viewer.member !== null
         ? surrenderView({ ...viewer, member: viewer.member })
         : null,
   }

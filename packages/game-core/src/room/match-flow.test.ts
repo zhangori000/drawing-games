@@ -563,49 +563,130 @@ describe('scoring across rounds', () => {
   })
 })
 
-describe('surrender', () => {
-  it('needs three rounds, a 100-point deficit, and two thirds of the team', () => {
+describe('surrender (forfeit)', () => {
+  it('lets a team forfeit in the word draft by two thirds of its humans', () => {
     const driver = startHumanRoom({ settings: { showdown: false } })
-    const playRoundASolves = () => {
-      driver.pickWords('hard')
-      driver.solve('A')
-      driver.advanceTo(driver.state.phaseDeadlineAtMs!)
-    }
-    playRoundASolves()
-    expect(
-      driver.fail({ type: 'surrender.vote', actorId: 'cy', approve: true })
-        .message,
-    ).toBe('Surrender opens after 3 rounds when your team trails by 100+.')
-    driver.advanceTo(driver.state.phaseDeadlineAtMs!)
-    playRoundASolves()
-    driver.advanceTo(driver.state.phaseDeadlineAtMs!)
-    playRoundASolves()
-    expect(driver.state.match?.completedRounds).toBe(3)
+    expect(driver.state.phase).toBe('word-draft')
+    const draftDeadline = driver.state.phaseDeadlineAtMs
+    // No round minimum and no deficit: a tied team may forfeit at once.
     expect(driver.view('cy').surrender).toMatchObject({
       team: 'B',
       eligible: true,
       votesFor: 0,
       votesNeeded: 2,
       canVote: true,
+      yesVoterIds: [],
+      open: false,
     })
-    expect(driver.view('ana').surrender?.eligible).toBe(false)
-    expect(
-      driver.fail({ type: 'surrender.vote', actorId: 'ana', approve: true })
-        .code,
-    ).toBe('NOT_ALLOWED')
     driver.ok({ type: 'surrender.vote', actorId: 'cy', approve: true })
     expect(driver.view('di').surrender).toMatchObject({
       votesFor: 1,
       myVote: null,
+      yesVoterIds: ['cy'],
+      open: true,
     })
-    expect(driver.state.phase).toBe('round-results')
-    const scores = driver.state.match!.scores
+    // The other team sees only its own (empty) vote.
+    expect(driver.view('ana').surrender).toMatchObject({
+      team: 'A',
+      votesFor: 0,
+      open: false,
+    })
+    // Voting never moves the draft clock.
+    expect(driver.state.phaseDeadlineAtMs).toBe(draftDeadline)
+    expect(driver.state.phase).toBe('word-draft')
+
     driver.ok({ type: 'surrender.vote', actorId: 'di', approve: true })
     expect(driver.state.phase).toBe('stats')
     expect(driver.state.match).toMatchObject({
       endedReason: 'surrender',
       winner: 'A',
-      scores,
+      scores: { A: 0, B: 0 },
+    })
+    expect(driver.view('ana').final?.endedReason).toBe('surrender')
+    expect(
+      driver.fail({ type: 'surrender.vote', actorId: 'ana', approve: true })
+        .message,
+    ).toBe('You can forfeit only while a match is running.')
+  })
+
+  it('keeps both teams’ votes apart and never moves the drawing clock', () => {
+    const driver = startHumanRoom({ settings: { showdown: false } })
+    driver.pickWords()
+    expect(driver.state.phase).toBe('drawing')
+    const deadline = driver.state.phaseDeadlineAtMs
+    driver.ok({ type: 'surrender.vote', actorId: 'ana', approve: true })
+    driver.ok({ type: 'surrender.vote', actorId: 'cy', approve: true })
+    expect(driver.state.phaseDeadlineAtMs).toBe(deadline)
+    expect(driver.view('ben').surrender).toMatchObject({
+      team: 'A',
+      votesFor: 1,
+      yesVoterIds: ['ana'],
+      open: true,
+    })
+    expect(driver.view('di').surrender).toMatchObject({
+      team: 'B',
+      votesFor: 1,
+      yesVoterIds: ['cy'],
+      open: true,
+    })
+    driver.ok({ type: 'surrender.vote', actorId: 'ben', approve: true })
+    expect(driver.state.match).toMatchObject({
+      endedReason: 'surrender',
+      winner: 'B',
+    })
+  })
+
+  it('keeps a vote through its round’s results and starts fresh next round', () => {
+    const driver = startHumanRoom({ settings: { showdown: false } })
+    driver.pickWords()
+    driver.ok({ type: 'surrender.vote', actorId: 'ben', approve: true })
+    driver.advanceTo(driver.state.phaseDeadlineAtMs!)
+    expect(driver.state.phase).toBe('round-results')
+    expect(driver.view('ana').surrender).toMatchObject({
+      votesFor: 1,
+      open: true,
+    })
+    // A vote cast while drawing holds the skip but never extends the
+    // results clock (only the first yes vote of the results does).
+    const endedAt = driver.state.match!.round!.endedAtMs!
+    expect(driver.state.phaseDeadlineAtMs).toBe(
+      endedAt + driver.state.settings.roundResultsSeconds * 1000,
+    )
+    expect(driver.view('ana').results?.continueHeldBy).toBe('A')
+
+    driver.advanceTo(driver.state.phaseDeadlineAtMs!)
+    expect(driver.state.phase).toBe('word-draft')
+    expect(driver.view('ana').surrender).toMatchObject({
+      votesFor: 0,
+      myVote: null,
+      open: false,
+    })
+    expect(driver.view('ben').surrender?.myVote).toBeNull()
+  })
+
+  it('lets a lone human with bot teammates forfeit alone, even in the Showdown', () => {
+    const driver = new RoomDriver({ seed: 9 })
+    driver.join('solo', 'Solo', { team: 'A' })
+    driver.ok({ type: 'lobby.add-bot', actorId: 'solo', team: 'A' })
+    driver.ok({ type: 'lobby.add-bot', actorId: 'solo', team: 'B' })
+    driver.ok({ type: 'lobby.add-bot', actorId: 'solo', team: 'B' })
+    driver.settings('solo', { rounds: 2, showdown: true })
+    driver.ok({ type: 'match.start', actorId: 'solo' })
+    // Bots never vote: one yes is two thirds of a team of one human.
+    expect(driver.view('solo').surrender).toMatchObject({
+      votesNeeded: 1,
+      canVote: true,
+    })
+    for (let step = 0; step < 50 && driver.state.phase !== 'showdown'; step++) {
+      driver.advanceTo(driver.state.phaseDeadlineAtMs!)
+    }
+    expect(driver.state.phase).toBe('showdown')
+    expect(driver.view('solo').surrender?.eligible).toBe(true)
+    driver.ok({ type: 'surrender.vote', actorId: 'solo', approve: true })
+    expect(driver.state.phase).toBe('stats')
+    expect(driver.state.match).toMatchObject({
+      endedReason: 'surrender',
+      winner: 'B',
     })
   })
 })

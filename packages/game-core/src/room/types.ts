@@ -243,15 +243,21 @@ export interface ShowdownState {
   readonly endedAtMs: number | null
 }
 
+/**
+ * One team's forfeit (surrender) vote. It lasts for one round (its draft,
+ * drawing and results; the Showdown continues the last round's vote) and
+ * starts fresh with the next round.
+ */
 export interface SurrenderVoteState {
   readonly team: TeamId
   readonly roundNumber: number
   readonly votes: Readonly<Record<string, boolean>>
   /**
-   * Set by the first yes vote of this results phase: the results deadline
-   * became at least this time (`SURRENDER_VOTE_WINDOW_MS` after that vote),
-   * once, so teammates have a fair window to answer. Optional so stored
-   * rooms from before the field still load.
+   * Set by the first yes vote cast during this round's results: the results
+   * deadline became at least this time (`SURRENDER_VOTE_WINDOW_MS` after
+   * that vote), once, so teammates have a fair window to answer. Votes cast
+   * while drawing never move a clock. Optional so stored rooms from before
+   * the field still load.
    */
   readonly windowEndsAtMs?: number
 }
@@ -274,7 +280,19 @@ export interface MatchState {
   readonly history: readonly RoundState[]
   readonly showdown: ShowdownState | null
   readonly showdownPoints: TeamScores
+  /**
+   * A single team's vote, as stored before both teams could vote at once.
+   * Still read for a stored room's open vote; new votes go to
+   * `surrenderVotes`.
+   */
   readonly surrender: SurrenderVoteState | null
+  /**
+   * Each team's forfeit vote (see `SurrenderVoteState`). Optional so stored
+   * rooms from before the field still load.
+   */
+  readonly surrenderVotes?: Readonly<
+    Partial<Record<TeamId, SurrenderVoteState>>
+  >
   /** Largest positive lead each team held after any round. */
   readonly largestLead: TeamScores
   readonly endedAtMs: number | null
@@ -1009,6 +1027,10 @@ export interface FinalView {
   readonly canRematch: boolean
 }
 
+/**
+ * The viewer's team's forfeit vote, in every phase a team may forfeit
+ * (word draft, drawing, results, Showdown).
+ */
 export interface SurrenderView {
   /** The viewer's team (surrender is always about your own team). */
   readonly team: TeamId
@@ -1017,4 +1039,12 @@ export interface SurrenderView {
   readonly votesNeeded: number
   readonly myVote: boolean | null
   readonly canVote: boolean
+  /** Teammates (current voters) who voted to forfeit, in roster order. */
+  readonly yesVoterIds: readonly string[]
+  /**
+   * Someone voted to forfeit and the vote can still pass (some voter has
+   * not answered and enough could still say yes): show teammates the
+   * prompt.
+   */
+  readonly open: boolean
 }

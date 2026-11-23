@@ -10,7 +10,7 @@ import { MAX_MEMBERS_PER_TEAM, MAX_ROOM_MEMBERS } from './settings'
 import { chosenOption } from './selectors'
 import type { MatchState, RoomState, RoundState } from './types'
 import { ROOM_STATE_VERSION } from './types'
-import { resultsDeadlineAtMs } from './votes'
+import { resultsDeadlineWithVotes } from './votes'
 import { roomPool, roundWordDemand } from './words'
 
 export class RoomInvariantError extends Error {
@@ -75,12 +75,10 @@ function expectedDeadline(state: RoomState): number | null {
     case 'round-results': {
       const endedAt = match?.round?.endedAtMs
       if (endedAt === null || endedAt === undefined) return Number.NaN
-      const vote = match?.surrender ?? null
-      return resultsDeadlineAtMs(
+      // Either team's first yes vote of the results may extend the clock.
+      return resultsDeadlineWithVotes(
+        state,
         endedAt + state.settings.roundResultsSeconds * 1000,
-        vote !== null && vote.roundNumber === match?.round?.number
-          ? vote
-          : null,
       )
     }
     case 'showdown':
@@ -225,7 +223,13 @@ function checkMatch(state: RoomState, match: MatchState): void {
       : null
   for (const round of match.history) checkRound(state, round, false)
   if (liveRound !== null) {
-    checkRound(state, liveRound, state.phase === 'word-draft')
+    // A round whose drawing never started is still in its draft: open, or
+    // stopped there by a forfeit that ended the match.
+    checkRound(
+      state,
+      liveRound,
+      state.phase === 'word-draft' || liveRound.drawingStartedAtMs === null,
+    )
     if (state.phase === 'drawing') {
       check(
         TEAM_IDS.some((team) => liveRound.teams[team].solution === null),

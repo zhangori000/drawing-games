@@ -355,6 +355,82 @@ test('players hear when their turn partner is offline, since the clock keeps run
   }
 })
 
+test('practice: a lone player forfeits mid-drawing after confirming', async ({
+  page,
+}) => {
+  await createRoomFromHome(page, 'Practice with bots')
+  await joinRoom(page, 'Ari')
+  // No forfeit in the lobby.
+  await expect(page.getByTestId('forfeit-button')).toHaveCount(0)
+  await page.getByTestId('lobby-start').click()
+  await playRound(page)
+
+  const forfeit = page.getByTestId('forfeit-button')
+  await forfeit.click()
+  const dialog = page.getByRole('dialog', { name: 'Forfeit the match?' })
+  await expect(dialog).toContainText('The match ends now and Moon wins.')
+  // Keep playing changes nothing.
+  await dialog.getByRole('button', { name: 'Keep playing' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(forfeit).toBeVisible()
+
+  await forfeit.click()
+  await page.getByTestId('forfeit-confirm').click()
+  await expect(page.getByText('Sun forfeited.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Moon wins!/ })).toBeVisible()
+})
+
+test('two players on one team: a forfeit needs the teammate too', async ({
+  browser,
+}) => {
+  const ari = await newPlayer(browser)
+  const mina = await newPlayer(browser)
+  try {
+    const code = await createRoomFromHome(ari, 'Create a room')
+    await joinRoom(ari, 'Ari', 'Sun')
+    await mina.goto(`/play/${code}`)
+    await joinRoom(mina, 'Mina', 'Sun')
+    await addBots(ari, 'Moon', 2)
+    await mina.getByTestId('lobby-ready').click()
+    await expect(ari.getByTestId('lobby-start')).toBeEnabled({
+      timeout: 15_000,
+    })
+    await ari.getByTestId('lobby-start').click()
+    // Ari draws round 1; forfeit straight from the word draft.
+    await expect(ari.getByTestId('draft-card').first()).toBeVisible({
+      timeout: PHASE_TIMEOUT,
+    })
+
+    await ari.getByTestId('forfeit-button').click()
+    const dialog = ari.getByRole('dialog', { name: 'Forfeit the match?' })
+    await expect(dialog).toContainText('if 2 of you agree')
+    await ari.getByTestId('forfeit-confirm').click()
+    await expect(ari.getByTestId('forfeit-prompt')).toContainText(
+      'You asked to forfeit. Waiting for your team 1/2',
+    )
+
+    // Mina is asked, and the match goes on until she answers.
+    const prompt = mina.getByTestId('forfeit-prompt')
+    await expect(prompt).toContainText('Ari wants to forfeit 1/2')
+    await expect(ari.getByText('Sun forfeited.')).toHaveCount(0)
+
+    // "Keep playing" closes the vote for both of them.
+    await prompt.getByRole('button', { name: 'Keep playing' }).click()
+    await expect(prompt).toBeHidden()
+    await expect(ari.getByTestId('forfeit-prompt')).toBeHidden()
+
+    // Mina changes her mind from the top bar: both agree, Sun forfeits.
+    await mina.getByTestId('forfeit-button').click()
+    await mina.getByTestId('forfeit-confirm').click()
+    for (const player of [ari, mina]) {
+      await expect(player.getByText('Sun forfeited.')).toBeVisible()
+    }
+  } finally {
+    await ari.context().close()
+    await mina.context().close()
+  }
+})
+
 /* --------------------------------- steps ---------------------------------- */
 
 async function newPlayer(browser: Browser): Promise<Page> {
