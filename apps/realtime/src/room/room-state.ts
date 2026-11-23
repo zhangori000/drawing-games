@@ -1,4 +1,11 @@
-import { applyRoomCommand, type RoomCommand, type RoomEffect, type RoomMember, type RoomState } from '@drawing-games/game-core';
+import {
+	applyRoomCommand,
+	type RoomCommand,
+	type RoomEffect,
+	type RoomMember,
+	type RoomState,
+	type TeamId,
+} from '@drawing-games/game-core';
 
 /** Small read helpers over RoomState for the realtime layer. */
 
@@ -8,6 +15,28 @@ export function findActiveHuman(state: RoomState, memberId: string): RoomMember 
 
 export function activeMemberCount(state: RoomState): number {
 	return state.members.filter((member) => member.left !== true).length;
+}
+
+/** One seat as the public room info shows it before joining. */
+export interface RoomInfoSeat {
+	readonly name: string;
+	readonly bot: boolean;
+}
+
+export type RoomInfoTeams = Readonly<Record<TeamId, readonly RoomInfoSeat[]>>;
+
+export const EMPTY_ROOM_INFO_TEAMS: RoomInfoTeams = Object.freeze({ A: Object.freeze([]), B: Object.freeze([]) });
+
+/**
+ * Who sits on each team, in join order, for the join screen's live rosters.
+ * Only names and whether a seat is a practice bot: anyone with the room code
+ * may join and see as much, and nothing else about a member leaves the room.
+ */
+export function roomInfoTeams(state: RoomState): RoomInfoTeams {
+	const active = state.members.filter((member) => member.left !== true).sort((a, b) => a.joinedAtMs - b.joinedAtMs);
+	const seatsOf = (team: TeamId): RoomInfoSeat[] =>
+		active.filter((member) => member.team === team).map((member) => ({ name: member.displayName, bot: member.kind === 'bot' }));
+	return { A: seatsOf('A'), B: seatsOf('B') };
 }
 
 /** Humans present in `prev` who left or were removed by `next`. */

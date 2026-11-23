@@ -13,7 +13,7 @@ describe('room routes', () => {
 
 		const info = await fetchWorker(`/rooms/${roomCode.toLowerCase()}`);
 		expect(info.status).toBe(200);
-		expect(await info.json()).toEqual({ exists: true, phase: 'lobby', memberCount: 0 });
+		expect(await info.json()).toEqual({ exists: true, phase: 'lobby', memberCount: 0, teams: { A: [], B: [] } });
 
 		const host = await joinRoom(roomCode, 'Ana');
 		try {
@@ -23,10 +23,36 @@ describe('room routes', () => {
 		}
 	});
 
+	it('lists who is on each team, in join order, for the join screen', async () => {
+		const roomCode = await createRoom();
+		const host = await joinRoom(roomCode, 'Ana');
+		const guest = await joinRoom(roomCode, 'Bo', { team: 'B' });
+		try {
+			await run(host, { type: 'lobby.bot.add', team: 'B' });
+			await host.barrier();
+			const info = (await (await fetchWorker(`/rooms/${roomCode}`)).json()) as Record<string, unknown>;
+			expect(info).toEqual({
+				exists: true,
+				phase: 'lobby',
+				memberCount: 3,
+				teams: {
+					A: [{ name: 'Ana', bot: false }],
+					B: [
+						{ name: 'Bo', bot: false },
+						{ name: expect.any(String), bot: true },
+					],
+				},
+			});
+		} finally {
+			host.close();
+			guest.close();
+		}
+	});
+
 	it('reports unknown rooms as missing without creating them', async () => {
 		const info = await fetchWorker('/rooms/ZZZZ9');
 		expect(info.status).toBe(200);
-		expect(await info.json()).toEqual({ exists: false, phase: null, memberCount: 0 });
+		expect(await info.json()).toEqual({ exists: false, phase: null, memberCount: 0, teams: { A: [], B: [] } });
 		const tables = await runInDurableObject(env.GAME_ROOM.getByName('ZZZZ9'), (_instance, state) =>
 			state.storage.sql
 				.exec<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'`)
@@ -61,7 +87,7 @@ describe('room routes', () => {
 		);
 		expect(tables).toEqual([]);
 		expect(await stub.create('NOPE7')).toBe(true);
-		expect(await stub.info()).toEqual({ exists: true, phase: 'lobby', memberCount: 0 });
+		expect(await stub.info()).toEqual({ exists: true, phase: 'lobby', memberCount: 0, teams: { A: [], B: [] } });
 	});
 });
 

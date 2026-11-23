@@ -357,6 +357,59 @@ test('players hear when their turn partner is offline, since the clock keeps run
 
 /* --------------------------------- steps ---------------------------------- */
 
+test('the join screen shows each team live, and a tap on a team joins it', async ({
+  browser,
+}) => {
+  const ari = await newPlayer(browser)
+  const mina = await newPlayer(browser)
+  try {
+    const code = await createRoomFromHome(ari, 'Create a room')
+    await joinRoom(ari, 'Ari', 'Sun')
+
+    await mina.goto(`/play/${code}`)
+    await expect(
+      mina.getByRole('heading', { name: 'Join the room' }),
+    ).toBeVisible({ timeout: 30_000 })
+    // No separate "Join room" button: the teams are the choice.
+    await expect(mina.getByRole('button', { name: 'Join room' })).toHaveCount(0)
+    const sun = mina.getByRole('list', { name: 'Sun players' })
+    const moon = mina.getByRole('list', { name: 'Moon players' })
+    await expect(sun).toContainText('Ari', { timeout: 10_000 })
+    await expect(moon).toContainText('Nobody yet')
+
+    // A bot added in the lobby shows up without a reload.
+    await addBots(ari, 'Moon', 1)
+    await expect(moon.getByText('Bot', { exact: true })).toBeVisible({
+      timeout: 10_000,
+    })
+
+    // Tapping the Moon card itself (not only its button) joins Moon.
+    await mina.getByLabel('Your name').fill('Mina')
+    await moon.click()
+    await expect(mina.getByTestId('room-code')).toBeVisible({
+      timeout: 30_000,
+    })
+    await expect(
+      ari.getByRole('list', { name: 'Moon players' }).getByText('Mina'),
+    ).toBeVisible()
+
+    // The creator of a new room gets the name page too, with the name kept;
+    // Enter joins whichever team has room.
+    await ari.goto('/')
+    await ari.getByRole('button', { name: 'Create a room' }).click()
+    await ari.waitForURL(/\/play\/[A-Z0-9]{4,8}/, { timeout: 30_000 })
+    const name = ari.getByLabel('Your name')
+    await expect(name).toHaveValue('Ari', { timeout: 30_000 })
+    await name.press('Enter')
+    await expect(
+      ari.locator('[data-testid="lobby-member"]').filter({ hasText: '(you)' }),
+    ).toContainText('Ari', { timeout: 30_000 })
+  } finally {
+    await ari.context().close()
+    await mina.context().close()
+  }
+})
+
 async function newPlayer(browser: Browser): Promise<Page> {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
@@ -381,8 +434,9 @@ async function joinRoom(page: Page, name: string, team?: TeamName) {
     page.getByRole('heading', { name: 'Join the room' }),
   ).toBeVisible({ timeout: 30_000 })
   await page.getByLabel('Your name').fill(name)
-  if (team) await page.getByRole('radio', { name: team }).check({ force: true })
-  await page.getByRole('button', { name: 'Join room' }).click()
+  // A team's own button joins it; Enter joins whichever team has room.
+  if (team) await page.getByRole('button', { name: `Join ${team}` }).click()
+  else await page.getByLabel('Your name').press('Enter')
   await expect(page.getByTestId('room-code')).toBeVisible({ timeout: 30_000 })
 }
 

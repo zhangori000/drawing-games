@@ -1,4 +1,4 @@
-import type { RoomPhase } from '@drawing-games/game-core'
+import type { RoomPhase, TeamId } from '@drawing-games/game-core'
 
 import { isRecord } from '../browser-storage'
 import { realtimeHttpUrl } from './config'
@@ -13,10 +13,60 @@ const ROOM_PHASES: readonly RoomPhase[] = [
   'stats',
 ]
 
+/** A seat as the room info lists it before joining. */
+export interface RoomInfoSeat {
+  readonly name: string
+  readonly bot: boolean
+}
+
 export interface RoomInfo {
   readonly exists: boolean
   readonly phase: RoomPhase | null
   readonly memberCount: number
+  /** Who is on each team now, in join order. */
+  readonly teams: Readonly<Record<TeamId, readonly RoomInfoSeat[]>>
+}
+
+/** No room, or nobody in it. */
+export const MISSING_ROOM_INFO: RoomInfo = Object.freeze({
+  exists: false,
+  phase: null,
+  memberCount: 0,
+  teams: Object.freeze({ A: Object.freeze([]), B: Object.freeze([]) }),
+})
+
+/** A room holds at most 16 seats, so a longer list is not trusted. */
+const MAX_LISTED_SEATS = 16
+const MAX_SEAT_NAME_LENGTH = 32
+
+function parseSeats(raw: unknown): RoomInfoSeat[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .slice(0, MAX_LISTED_SEATS)
+    .filter(isRecord)
+    .filter((seat) => typeof seat.name === 'string' && seat.name.trim() !== '')
+    .map((seat) => ({
+      name: String(seat.name).slice(0, MAX_SEAT_NAME_LENGTH),
+      bot: seat.bot === true,
+    }))
+}
+
+/** Reads the server's room info defensively; unknown fields are ignored. */
+export function parseRoomInfo(body: unknown): RoomInfo {
+  if (!isRecord(body)) {
+    throw new RoomsApiError('The server sent an unexpected response.', null)
+  }
+  const phase = ROOM_PHASES.find((candidate) => candidate === body.phase)
+  const teams = isRecord(body.teams) ? body.teams : {}
+  return {
+    exists: body.exists === true,
+    phase: phase ?? null,
+    memberCount:
+      typeof body.memberCount === 'number' && body.memberCount >= 0
+        ? Math.floor(body.memberCount)
+        : 0,
+    teams: { A: parseSeats(teams.A), B: parseSeats(teams.B) },
+  }
 }
 
 export class RoomsApiError extends Error {
@@ -69,30 +119,18 @@ export async function createRoom(): Promise<string> {
 
 export async function getRoomInfo(code: string): Promise<RoomInfo> {
   const roomCode = normalizeRoomCodeInput(code)
-  if (!roomCode) return { exists: false, phase: null, memberCount: 0 }
+  if (!roomCode) return MISSING_ROOM_INFO
 
   let body: unknown
   try {
     body = await requestJson(`/rooms/${roomCode}`, { method: 'GET' })
   } catch (error) {
     if (error instanceof RoomsApiError && error.status === 404) {
-      return { exists: false, phase: null, memberCount: 0 }
+      return MISSING_ROOM_INFO
     }
     throw error
   }
-
-  if (!isRecord(body)) {
-    throw new RoomsApiError('The server sent an unexpected response.', null)
-  }
-  const phase = ROOM_PHASES.find((candidate) => candidate === body.phase)
-  return {
-    exists: body.exists === true,
-    phase: phase ?? null,
-    memberCount:
-      typeof body.memberCount === 'number' && body.memberCount >= 0
-        ? Math.floor(body.memberCount)
-        : 0,
-  }
+  return parseRoomInfo(body)
 }
 
 async function requestJson(path: string, init: RequestInit): Promise<unknown> {

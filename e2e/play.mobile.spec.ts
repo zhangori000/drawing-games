@@ -636,8 +636,7 @@ async function join(page: Page, name: string) {
     page.getByRole('heading', { name: 'Join the room' }),
   ).toBeVisible({ timeout: 30_000 })
   await page.getByLabel('Your name').fill(name)
-  await page.getByRole('radio', { name: 'Sun' }).check({ force: true })
-  await page.getByRole('button', { name: 'Join room' }).click()
+  await page.getByRole('button', { name: 'Join Sun' }).click()
   await expect(page.getByTestId('room-code')).toBeVisible({ timeout: 30_000 })
 }
 

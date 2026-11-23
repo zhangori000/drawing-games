@@ -45,7 +45,15 @@ import {
 import { describeError } from './log';
 import { RoomOutbox } from './outbox';
 import { PreviewThrottle } from './preview-throttle';
-import { activeMemberCount, applyServerCommands, findActiveHuman, removedHumanIds } from './room-state';
+import {
+	EMPTY_ROOM_INFO_TEAMS,
+	activeMemberCount,
+	applyServerCommands,
+	findActiveHuman,
+	removedHumanIds,
+	roomInfoTeams,
+	type RoomInfoTeams,
+} from './room-state';
 import { createRoomSchema, roomSchemaExists } from './schema';
 import { createMemberId, createResumeToken, randomUint32, sha256Hex } from './secrets';
 import { deleteMemberSessions, findSessionMember, insertSession } from './session-store';
@@ -57,6 +65,8 @@ export interface RoomInfo {
 	readonly exists: boolean;
 	readonly phase: RoomPhase | null;
 	readonly memberCount: number;
+	/** Who is on each team now (names, and which seats are bots). */
+	readonly teams: RoomInfoTeams;
 }
 
 interface CommitInput {
@@ -133,8 +143,8 @@ export class GameRoom extends DurableObject<Env> {
 
 	async info(): Promise<RoomInfo> {
 		const state = this.state;
-		if (state === null) return { exists: false, phase: null, memberCount: 0 };
-		return { exists: true, phase: state.phase, memberCount: activeMemberCount(state) };
+		if (state === null) return { exists: false, phase: null, memberCount: 0, teams: EMPTY_ROOM_INFO_TEAMS };
+		return { exists: true, phase: state.phase, memberCount: activeMemberCount(state), teams: roomInfoTeams(state) };
 	}
 
 	/* ------------------------------ WebSockets ----------------------------- */

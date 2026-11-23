@@ -173,7 +173,7 @@ describe('room handshake deadline and idle cleanup', { timeout: 30_000 }, () => 
 			expect(await runDurableObjectAlarm(stub)).toBe(true);
 			expect(await lurker.error()).toMatchObject({ code: 'ROOM_NOT_FOUND', retryable: false });
 			expect((await lurker.closed).code).toBe(4404);
-			expect(await stub.info()).toEqual({ exists: false, phase: null, memberCount: 0 });
+			expect(await stub.info()).toEqual({ exists: false, phase: null, memberCount: 0, teams: { A: [], B: [] } });
 		} finally {
 			lurker.close();
 		}
