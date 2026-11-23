@@ -1,6 +1,5 @@
 import type { GuessView } from '@drawing-games/game-core'
 
-import { GUESS_PRIVACY_NOTE } from '@/components/guess/guess-dock'
 import { cx } from '@/components/ui/cx'
 
 import { usePlayChrome, usePlayLayout } from './play-layout'
@@ -163,13 +162,7 @@ export function LatestTeamGuess({
   const latest = feedInDock
     ? guesses.findLast((guess) => !guess.mine)
     : undefined
-  if (!latest) {
-    return (
-      <span className="[overflow-wrap:anywhere] px-1 text-xs text-black/45">
-        {GUESS_PRIVACY_NOTE}
-      </span>
-    )
-  }
+  if (!latest) return null
   if (latest.verdict === 'correct') {
     return (
       <span

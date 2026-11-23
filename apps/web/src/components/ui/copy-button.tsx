@@ -54,14 +54,7 @@ export function CopyButton({
  * textarea. The fallback uses a 16 px font so iOS never zooms on it.
  */
 export async function copyText(text: string): Promise<boolean> {
-  try {
-    if (window.isSecureContext && navigator.clipboard) {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-  } catch {
-    // Fall through to the legacy path.
-  }
+  if (await copiedWithClipboardApi(text)) return true
 
   const active = document.activeElement
   const textarea = document.createElement('textarea')
@@ -81,4 +74,14 @@ export async function copyText(text: string): Promise<boolean> {
   textarea.remove()
   if (active instanceof HTMLElement) active.focus({ preventScroll: true })
   return copied
+}
+
+async function copiedWithClipboardApi(text: string): Promise<boolean> {
+  if (!window.isSecureContext || !navigator.clipboard) return false
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
+  }
 }

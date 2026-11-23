@@ -626,7 +626,9 @@ async function expectAllToolsOnScreen(page: Page, toolbar: Locator) {
     .getByRole('button')
   expect(await colors.count()).toBe(12)
   for (const color of await colors.all()) {
-    await color.scrollIntoViewIfNeeded()
+    await color.evaluate((swatch) =>
+      swatch.scrollIntoView({ inline: 'center', block: 'nearest' }),
+    )
     await expectOnScreen(page, color)
   }
   // The slider starts back at black, where the drawer left it.

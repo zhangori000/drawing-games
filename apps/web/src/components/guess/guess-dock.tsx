@@ -16,6 +16,7 @@ import { isEditableElement, isModalOpen } from '../layout/editable'
 import { useInAppKeyboard } from '../layout/game-viewport'
 import { cx } from '../ui/cx'
 import { KeyboardIcon, SendIcon } from '../ui/icons'
+import { usePressKeepingFocus } from '../ui/use-press-keeping-focus'
 import { CompactKeyboard } from './compact-keyboard'
 import {
   describeFeedback,
@@ -28,10 +29,6 @@ import {
 } from './keyboard-preference'
 
 export type { GuessDockFeedback }
-
-/** The status line's default note while there is nothing else to show. */
-export const GUESS_PRIVACY_NOTE =
-  'Only you and your drawer see how close your guesses are.'
 
 /** The room accepts 1–60 characters per guess. */
 export const MAX_GUESS_LENGTH = 60
@@ -249,6 +246,10 @@ export function GuessDock({
         ? describeFeedback(feedback)
         : null
 
+  const keyboardSwitchPress = usePressKeepingFocus(() =>
+    switchKeyboard(!compact),
+  )
+  const sendPress = usePressKeepingFocus(() => void submit())
   const showKeyboardSwitch = !disabled && coarsePointer
   return (
     <div className={cx('shrink-0 bg-[#f5f0e8]', className)}>
@@ -291,12 +292,11 @@ export function GuessDock({
         {showKeyboardSwitch ? (
           <button
             type="button"
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() => switchKeyboard(!compact)}
+            {...keyboardSwitchPress}
             aria-label={compact ? 'Use phone keyboard' : 'Use compact keyboard'}
             title={compact ? 'Use phone keyboard' : 'Use compact keyboard'}
             data-testid="keyboard-switch"
-            className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-black/10/20 bg-white text-black/65 transition active:scale-95"
+            className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-black/10 bg-white text-black/65 transition active:scale-95"
           >
             <KeyboardIcon width={20} height={20} />
           </button>
@@ -304,7 +304,7 @@ export function GuessDock({
         <button
           type="submit"
           disabled={disabled || value.trim().length === 0}
-          onPointerDown={(event) => event.preventDefault()}
+          {...sendPress}
           aria-label="Send guess"
           className="inline-flex min-h-11 min-w-12 items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-[#5c4cf2] px-4 font-bold text-white transition active:translate-x-px active:translate-y-px active:shadow-none disabled:opacity-45"
         >
@@ -337,12 +337,8 @@ export function GuessDock({
               <span className="[overflow-wrap:anywhere] px-1 text-xs text-black/45">
                 {disabledReason}
               </span>
-            ) : idleStatus !== undefined ? (
-              idleStatus
             ) : (
-              <span className="[overflow-wrap:anywhere] px-1 text-xs text-black/45">
-                {GUESS_PRIVACY_NOTE}
-              </span>
+              (idleStatus ?? null)
             )}
           </p>
           {statusAside}

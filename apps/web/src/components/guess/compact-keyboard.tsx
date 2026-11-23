@@ -11,6 +11,7 @@ import {
 
 import { cx } from '../ui/cx'
 import { BackspaceIcon, KeyboardHideIcon, SendIcon } from '../ui/icons'
+import { usePressKeepingFocus } from '../ui/use-press-keeping-focus'
 
 export { useCompactKeyboardPreference } from './keyboard-preference'
 
@@ -130,6 +131,7 @@ export function CompactKeyboard({
               label="Hide keyboard"
               disabled={false}
               onPress={onHide}
+              actsOnRelease
               tone="action"
               className="max-w-12"
             >
@@ -215,6 +217,12 @@ interface KeyProps {
   readonly onPress: () => void
   readonly disabled: boolean
   readonly repeat?: boolean
+  /**
+   * Act when the finger lifts instead of when it lands. For a key that
+   * removes the keyboard: acting on the press would move the page under the
+   * finger, and the click that follows would land on whatever slid there.
+   */
+  readonly actsOnRelease?: boolean
   readonly className?: string
   readonly children: ReactNode
 }
@@ -225,6 +233,7 @@ function Key({
   onPress,
   disabled,
   repeat = false,
+  actsOnRelease = false,
   className,
   children,
 }: KeyProps) {
@@ -249,12 +258,16 @@ function Key({
     setPressed(false)
     stopRepeat()
   }
+  const pressOnRelease = usePressKeepingFocus(() => {
+    if (!disabled) onPress()
+  })
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     // Keep focus (and the caret) in the guess input.
     event.preventDefault()
     if (disabled || event.button > 0) return
     setPressed(true)
+    if (actsOnRelease) return
     onPress()
     if (repeat) {
       stopRepeat()
@@ -270,7 +283,12 @@ function Key({
   // Keyboard activation (Enter/Space on a focused key) has detail === 0;
   // pointer clicks were already handled on pointer-down.
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    if (event.detail === 0 && !disabled) onPress()
+    if (actsOnRelease) {
+      pressOnRelease.onClick(event)
+      return
+    }
+    const activatedByKeyboard = event.detail === 0
+    if (activatedByKeyboard && !disabled) onPress()
   }
 
   return (
@@ -280,9 +298,15 @@ function Key({
       disabled={disabled}
       data-pressed={pressed || undefined}
       onPointerDown={handlePointerDown}
-      onPointerUp={release}
+      onPointerUp={(event) => {
+        release()
+        if (actsOnRelease) pressOnRelease.onPointerUp(event)
+      }}
       onPointerLeave={release}
-      onPointerCancel={release}
+      onPointerCancel={() => {
+        release()
+        pressOnRelease.onPointerCancel()
+      }}
       onClick={handleClick}
       onContextMenu={(event) => event.preventDefault()}
       className={cx(

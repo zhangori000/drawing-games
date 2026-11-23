@@ -23,6 +23,6 @@ export function describeFeedback(feedback: GuessDockFeedback): {
     case 'partial':
       return { message: `${quoted} — One word is right!`, tone: 'warm' }
     case 'wrong':
-      return { message: `${quoted} isn’t it. Keep going.`, tone: 'neutral' }
+      return { message: `${quoted} isn’t it`, tone: 'neutral' }
   }
 }

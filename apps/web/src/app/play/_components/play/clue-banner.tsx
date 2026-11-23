@@ -4,6 +4,7 @@ import type { HintView, WordDifficulty } from '@drawing-games/game-core'
 
 import { useCountdown } from '@/components/ui/countdown'
 import { cx } from '@/components/ui/cx'
+import { usePressKeepingFocus } from '@/components/ui/use-press-keeping-focus'
 
 import { describePattern, patternWords, revealState } from '../../_lib/clue'
 import { useRoomSession } from '../room-session'
@@ -179,11 +180,14 @@ function RevealButton({
   readonly compact?: boolean
 }) {
   const { actions, pending } = useRoomSession()
+  const voted = reveal.kind === 'open' && reveal.voted
+  const votePress = usePressKeepingFocus(
+    () => void pending.run('hint', () => actions.voteHint(!voted)),
+  )
   if (reveal.kind === 'revealed' || reveal.kind === 'never') return null
   if (reveal.kind === 'closed' && hint.votesFor === 0) return null
 
   const locked = reveal.kind === 'locked'
-  const voted = reveal.kind === 'open' && reveal.voted
   const disabled = reveal.kind !== 'open' || pending.has('hint')
   const cost = hint.cost > 0 ? ` −${hint.cost}` : ''
   // The one-line banner drops words sighted users can infer; screen
@@ -210,10 +214,7 @@ function RevealButton({
       type="button"
       disabled={disabled}
       aria-pressed={voted}
-      // Like Send: a tap never takes focus from the guess input, so a phone
-      // keyboard stays up mid-guess. Enter and Space still press it.
-      onPointerDown={(event) => event.preventDefault()}
-      onClick={() => void pending.run('hint', () => actions.voteHint(!voted))}
+      {...votePress}
       className={cx(
         'inline-flex shrink-0 items-center rounded-xl border border-black/10 font-bold transition disabled:cursor-not-allowed',
         compact

@@ -502,12 +502,8 @@ function parseLocale(input: unknown, issues: ValidationIssue[]): string | null {
     return null
   }
 
-  try {
-    const locales = Intl.getCanonicalLocales(input)
-    if (locales.length === 1) return locales[0] ?? null
-  } catch {
-    // Fall through to one stable validation error.
-  }
+  const canonicalLocales = canonicalLocalesOrNone(input)
+  if (canonicalLocales.length === 1) return canonicalLocales[0] ?? null
 
   issues.push({
     code: 'request.invalid',
@@ -683,4 +679,12 @@ function failure(
   message: string,
 ): ValidationResult<never> {
   return { ok: false, issues: [{ code, path, message }] }
+}
+
+function canonicalLocalesOrNone(languageTag: string): readonly string[] {
+  try {
+    return Intl.getCanonicalLocales(languageTag)
+  } catch {
+    return []
+  }
 }
