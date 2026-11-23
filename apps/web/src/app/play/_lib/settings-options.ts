@@ -161,23 +161,39 @@ export type PackToggle =
  * refused patch would undo every tap in it.
  */
 export function togglePackIds(
-  settings: Pick<
-    RoomSettings,
-    'packIds' | 'customWords' | 'customWordsMode' | 'wordChoiceCount'
-  >,
+  settings: PackSettings,
   packId: string,
 ): PackToggle {
-  if (!settings.packIds.includes(packId)) {
-    return { packIds: [...settings.packIds, packId] }
+  return setPacksEnabled(settings, [packId], !settings.packIds.includes(packId))
+}
+
+type PackSettings = Pick<
+  RoomSettings,
+  'packIds' | 'customWords' | 'customWordsMode' | 'wordChoiceCount'
+>
+
+/**
+ * The packs after the host switches a whole category (every one of
+ * `packIds`) on or off, or why that is refused: the same last-pack rule as
+ * `togglePackIds`. Packs already in the wanted state keep their place.
+ */
+export function setPacksEnabled(
+  settings: PackSettings,
+  packIds: readonly string[],
+  on: boolean,
+): PackToggle {
+  if (on) {
+    const added = packIds.filter((id) => !settings.packIds.includes(id))
+    return { packIds: [...settings.packIds, ...added] }
   }
-  const packIds = settings.packIds.filter((id) => id !== packId)
+  const remaining = settings.packIds.filter((id) => !packIds.includes(id))
   const needed = minimumCustomWordsForOnly(settings.wordChoiceCount)
   const customOnlyIsEnough =
     settings.customWordsMode === 'only' && settings.customWords.length >= needed
-  if (packIds.length === 0 && !customOnlyIsEnough) {
+  if (remaining.length === 0 && !customOnlyIsEnough) {
     return {
       refused: `Keep at least one word pack on, or use only your own words (at least ${needed}).`,
     }
   }
-  return { packIds }
+  return { packIds: remaining }
 }

@@ -14,8 +14,11 @@ import {
   CURATED_PACKS,
   CUSTOM_PACK_ID,
   WORD_PACKS,
+  WORD_PACK_CATEGORIES,
+  getWordPackCategory,
   getWordPackInfo,
   getWordPackName,
+  packsInCategory,
 } from './index'
 
 /*
@@ -61,7 +64,16 @@ const MAX_TERM_LENGTH = 28
 const MAX_TERM_WORDS = 3
 const MIN_DEFINITION_LENGTH = 12
 const MAX_DEFINITION_LENGTH = 140
+/** Every pack, a category's subcategories included. */
 const MIN_PACK_WORDS = 60
+/**
+ * A pack that stands alone is often the only one a group turns on, and the
+ * room never repeats a word while fresh ones remain: small packs were the
+ * top complaint ("the game runs out of words").
+ */
+const MIN_STANDALONE_PACK_WORDS = 120
+/** A whole category (all its subcategories together). */
+const MIN_CATEGORY_WORDS = 200
 const MIN_DIFFICULTY_SHARE = 0.15
 /**
  * Enough of every difficulty that a pack used alone keeps dealing Balanced
@@ -79,8 +91,41 @@ const DIFFICULTY_SHARE_OVERRIDES: Readonly<
   phrases: { medium: 0.2 },
 }
 
-/** Brands and characters: drawable, but not ours to put in a word list. */
+/**
+ * Brands and characters: drawable, but not ours to put in a word list. This
+ * includes trademarks people use as everyday words (say "ice pop", not the
+ * brand); words that are also plain English (a twister, a monopoly) stay
+ * allowed.
+ */
 const BRAND_BLOCKLIST = [
+  'band aid',
+  'crock pot',
+  'etch a sketch',
+  'frisbee',
+  'hula hoop',
+  'jacuzzi',
+  'jeep',
+  'jell o',
+  'jenga',
+  'jet ski',
+  'kleenex',
+  'nerf',
+  'play doh',
+  'popsicle',
+  'post it',
+  'q tip',
+  'rollerblade',
+  'rubiks cube',
+  'segway',
+  'sharpie',
+  'styrofoam',
+  'taser',
+  'tupperware',
+  'velcro',
+  'xerox',
+  'yahtzee',
+  'zamboni',
+  'ziploc',
   'adidas',
   'barbie',
   'batman',
@@ -248,6 +293,92 @@ describe('pack metadata', () => {
 
   it('enables at least one pack by default', () => {
     expect(WORD_PACKS.some((pack) => pack.defaultEnabled)).toBe(true)
+  })
+})
+
+describe('pack categories', () => {
+  it('have unique slug-safe ids that are not pack ids, names, and descriptions', () => {
+    const ids = WORD_PACK_CATEGORIES.map((category) => category.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    const packIds = new Set(WORD_PACKS.map((pack) => pack.id))
+    for (const category of WORD_PACK_CATEGORIES) {
+      expect(category.id).toMatch(PACK_ID)
+      expect(packIds.has(category.id)).toBe(false)
+      expect(category.id).not.toBe(CUSTOM_PACK_ID)
+      expect(category.name.trim()).toBe(category.name)
+      expect(category.name.length).toBeGreaterThan(0)
+      expect(category.description).toMatch(/^\p{Lu}.{10,}\.$/u)
+      expect(getWordPackCategory(category.id)).toBe(category)
+    }
+    expect(getWordPackCategory('unknown-category')).toBeUndefined()
+  })
+
+  it('name only known categories', () => {
+    const unknown = WORD_PACKS.filter(
+      (pack) =>
+        pack.categoryId !== undefined &&
+        getWordPackCategory(pack.categoryId) === undefined,
+    ).map((pack) => pack.id)
+    expect(unknown).toEqual([])
+  })
+
+  it('each hold two or more subcategories, side by side in display order', () => {
+    for (const category of WORD_PACK_CATEGORIES) {
+      const packs = packsInCategory(category.id)
+      expect(packs.length).toBeGreaterThanOrEqual(2)
+      const first = WORD_PACKS.indexOf(packs[0]!)
+      expect(WORD_PACKS.slice(first, first + packs.length)).toEqual(packs)
+    }
+  })
+
+  it(`each hold at least ${MIN_CATEGORY_WORDS} words in all`, () => {
+    const thin = WORD_PACK_CATEGORIES.flatMap((category) => {
+      const ids = new Set(packsInCategory(category.id).map((pack) => pack.id))
+      const total = CURATED_PACKS.filter((pack) => ids.has(pack.id)).reduce(
+        (sum, pack) => sum + pack.words.length,
+        0,
+      )
+      return total < MIN_CATEGORY_WORDS ? [`${category.id}: ${total}`] : []
+    })
+    expect(thin).toEqual([])
+  })
+
+  it('split science so a host can drop one field and keep the rest', () => {
+    expect(packsInCategory('science').map((pack) => pack.name)).toEqual([
+      'Space',
+      'Biology',
+      'Chemistry',
+      'Physics',
+      'Earth Science',
+      'Technology',
+    ])
+    expect(packsInCategory('society').map((pack) => pack.id)).toEqual([
+      'law',
+      'history',
+      'money',
+    ])
+  })
+
+  it('keep the ids of words that moved out of space-science', () => {
+    expect(
+      [
+        'space-science/beaker',
+        'space-science/germ',
+        'space-science/magnet',
+        'space-science/robot',
+        'space-science/fossil',
+        'space-science/stethoscope',
+        'space-science/rocket',
+      ].map((id) => getPlayableWordById(id)?.id),
+    ).toEqual([
+      'chemistry/beaker',
+      'biology/germ',
+      'physics/magnet',
+      'technology/robot',
+      'earth-science/fossil',
+      'body-health/stethoscope',
+      'space-science/rocket',
+    ])
   })
 })
 
@@ -444,8 +575,11 @@ describe('blocklist', () => {
 describe.each(CURATED_PACKS.map((pack) => [pack.id, pack] as const))(
   'pack %s',
   (packId, pack) => {
-    it(`has at least ${MIN_PACK_WORDS} words`, () => {
-      expect(pack.words.length).toBeGreaterThanOrEqual(MIN_PACK_WORDS)
+    it(`has at least ${MIN_PACK_WORDS} words (${MIN_STANDALONE_PACK_WORDS} standing alone)`, () => {
+      const standsAlone = getWordPackInfo(packId)?.categoryId === undefined
+      expect(pack.words.length).toBeGreaterThanOrEqual(
+        standsAlone ? MIN_STANDALONE_PACK_WORDS : MIN_PACK_WORDS,
+      )
     })
 
     it('spreads its words across difficulties', () => {

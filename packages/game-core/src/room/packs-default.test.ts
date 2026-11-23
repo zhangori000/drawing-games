@@ -22,6 +22,17 @@ describe('default room packs', () => {
   it('are what a new room starts with', () => {
     expect(DEFAULT_ROOM_SETTINGS.packIds).toEqual(DEFAULT_ROOM_PACK_IDS)
   })
+
+  it('hold fresh cards for at least 40 default matches', () => {
+    // Running out of words was the top complaint. A default match deals
+    // each drawer a hand plus their swaps every round, for both teams.
+    const settings = DEFAULT_ROOM_SETTINGS
+    const cardsPerMatch =
+      settings.rounds *
+      2 *
+      (settings.wordChoiceCount + settings.replacementsPerDrawer)
+    expect(roomPool(settings).length).toBeGreaterThanOrEqual(40 * cardsPerMatch)
+  })
 })
 
 describe('words that moved packs', () => {
@@ -53,5 +64,34 @@ describe('words that moved packs', () => {
     expect(pool.find((word) => word.term === 'escalator')?.packId).toBe(
       'places',
     )
+  })
+
+  it('follow science into its subcategories, in memory and in the category hint', () => {
+    const driver = new RoomDriver({ seed: 4 })
+    driver.join('ana', 'Ana', {
+      team: 'A',
+      memory: {
+        avoid: ['space-science/beaker', 'space-science/rocket'],
+        soft: ['space-science/germ'],
+      },
+    })
+    expect(driver.state.members[0]!.memory).toEqual({
+      avoid: ['chemistry/beaker', 'space-science/rocket'],
+      soft: ['biology/germ'],
+    })
+    const pool = roomPool(DEFAULT_ROOM_SETTINGS)
+    const beaker = pool.find((word) => word.term === 'beaker')!
+    expect(toDraftOption(beaker)).toMatchObject({
+      wordId: 'chemistry/beaker',
+      packName: 'Chemistry',
+    })
+  })
+
+  it('leave out only the subcategory a host switches off', () => {
+    const packIds = DEFAULT_ROOM_PACK_IDS.filter((id) => id !== 'chemistry')
+    const pool = roomPool({ ...DEFAULT_ROOM_SETTINGS, packIds })
+    expect(pool.some((word) => word.packId === 'chemistry')).toBe(false)
+    expect(pool.some((word) => word.packId === 'biology')).toBe(true)
+    expect(pool.some((word) => word.packId === 'space-science')).toBe(true)
   })
 })

@@ -116,6 +116,187 @@ export const PHRASES_PACK: WordPackData = {
       definition:
         'Someone who keeps getting good luck, like winning every raffle they enter.',
     },
+    {
+      term: 'hothead',
+      difficulty: 'easy',
+      definition:
+        'Someone who loses their temper fast, drawn with flames shooting out of their scalp.',
+    },
+    {
+      term: 'airhead',
+      difficulty: 'easy',
+      definition:
+        'A scatterbrained person drawn with nothing but wind and clouds inside their skull.',
+    },
+    {
+      term: 'scaredy-cat',
+      difficulty: 'easy',
+      definition:
+        'A timid kitty shaking and hiding from something that is not scary at all.',
+      aliases: ['fraidy-cat'],
+    },
+    {
+      term: 'broken heart',
+      difficulty: 'easy',
+      definition:
+        'A red love symbol cracked down the middle after a sad goodbye.',
+    },
+    {
+      term: 'sleep tight',
+      difficulty: 'easy',
+      definition:
+        'A bedtime wish, drawn literally as someone snoozing while squeezed by a belt.',
+    },
+    {
+      term: 'beauty sleep',
+      difficulty: 'easy',
+      definition:
+        'A snooze in curlers with cucumber slices on your eyes so you wake up looking fresh.',
+    },
+    {
+      term: 'bright idea',
+      difficulty: 'easy',
+      definition:
+        'A clever thought, shown as a glowing light bulb popping on above a head.',
+    },
+    {
+      term: 'go bananas',
+      difficulty: 'easy',
+      definition:
+        'To go wild with excitement, like a monkey flinging yellow fruit everywhere.',
+    },
+    {
+      term: 'bird brain',
+      difficulty: 'easy',
+      definition:
+        'A forgetful person drawn with a tiny chirping sparrow where their thoughts should be.',
+    },
+    {
+      term: 'cherry on top',
+      difficulty: 'easy',
+      definition:
+        'The little extra that makes something perfect, like the red fruit on a sundae.',
+    },
+    {
+      term: 'pinky promise',
+      difficulty: 'easy',
+      definition:
+        'Two people hooking their littlest fingers together to seal a vow.',
+      aliases: ['pinky swear'],
+    },
+    {
+      term: 'chatterbox',
+      difficulty: 'easy',
+      definition:
+        'Someone who never stops talking, drawn as a box with a giant yapping mouth.',
+    },
+    {
+      term: 'drama queen',
+      difficulty: 'easy',
+      definition:
+        'A person who overreacts, drawn as a crowned royal swooning onto a couch.',
+    },
+    {
+      term: "teacher's pet",
+      difficulty: 'easy',
+      definition:
+        'The favorite student, drawn as a puppy sitting on the desk beside an apple.',
+    },
+    {
+      term: 'class clown',
+      difficulty: 'easy',
+      definition:
+        'The kid who cracks jokes during lessons, maybe wearing a red nose at a school desk.',
+    },
+    {
+      term: 'silly goose',
+      difficulty: 'easy',
+      definition:
+        'A playful nickname for a goofball, drawn as a honking bird in a party hat.',
+    },
+    {
+      term: 'sleepyhead',
+      difficulty: 'easy',
+      definition:
+        'A drowsy person yawning in pajamas and a nightcap, barely awake.',
+    },
+    {
+      term: 'blockhead',
+      difficulty: 'easy',
+      definition:
+        'A not-so-clever person drawn with a square wooden cube for a head.',
+    },
+    {
+      term: 'lights out',
+      difficulty: 'easy',
+      definition:
+        'Bedtime, when someone flips the switch and the room goes dark.',
+    },
+    {
+      term: 'feeling blue',
+      difficulty: 'easy',
+      definition:
+        'Being sad, drawn as a gloomy person colored in with a rain cloud overhead.',
+    },
+    {
+      term: 'hot seat',
+      difficulty: 'easy',
+      definition:
+        'A tough spot where everyone grills you with questions, drawn as a chair on fire.',
+    },
+    {
+      term: 'happy camper',
+      difficulty: 'easy',
+      definition:
+        'A cheerful, satisfied person grinning outside a tent by the campfire.',
+    },
+    {
+      term: 'dog pile',
+      difficulty: 'easy',
+      definition:
+        'A heap of people, or puppies, all jumping on top of one another.',
+    },
+    {
+      term: 'cutie pie',
+      difficulty: 'easy',
+      definition:
+        'A sweet nickname for someone adorable, drawn as a pastry with a big smile.',
+    },
+    {
+      term: 'facepalm',
+      difficulty: 'easy',
+      definition:
+        'Smacking your hand against your forehead when something is really silly.',
+    },
+    {
+      term: 'fist bump',
+      difficulty: 'easy',
+      definition:
+        'Two people tapping their knuckles together as a friendly greeting.',
+    },
+    {
+      term: 'peace sign',
+      difficulty: 'easy',
+      definition: 'A hand holding up two fingers spread apart in a V shape.',
+    },
+    {
+      term: 'tree hugger',
+      difficulty: 'easy',
+      definition:
+        'Someone who loves nature, drawn wrapping their arms around a big trunk.',
+    },
+    {
+      term: 'top banana',
+      difficulty: 'easy',
+      definition:
+        'The boss of the bunch, drawn as a yellow fruit wearing a crown.',
+    },
+    {
+      term: 'tough cookie',
+      difficulty: 'easy',
+      definition:
+        'A strong, determined person, drawn as a baked treat flexing big muscles.',
+    },
 
     // Medium
     {
@@ -300,6 +481,295 @@ export const PHRASES_PACK: WordPackData = {
       term: 'crocodile tears',
       difficulty: 'medium',
       definition: 'Fake crying that someone puts on to get sympathy.',
+    },
+    {
+      term: 'bigwig',
+      difficulty: 'medium',
+      definition:
+        'An important big shot, drawn wearing a ridiculously huge curly hairpiece.',
+    },
+    {
+      term: 'sitting duck',
+      difficulty: 'medium',
+      definition:
+        'An easy target, drawn as a quacking bird plopped in an armchair, just waiting.',
+    },
+    {
+      term: 'hit the books',
+      difficulty: 'medium',
+      definition:
+        'To study hard, drawn literally as someone boxing a stack of textbooks.',
+    },
+    {
+      term: 'hit the road',
+      difficulty: 'medium',
+      definition:
+        'To leave on a trip, drawn as someone punching the pavement with a suitcase nearby.',
+    },
+    {
+      term: 'all thumbs',
+      difficulty: 'medium',
+      definition:
+        'So clumsy that every finger on your hand seems to be a thumb.',
+    },
+    {
+      term: 'tongue-tied',
+      difficulty: 'medium',
+      definition:
+        'Too nervous to speak, drawn as a tongue twisted into a knot.',
+    },
+    {
+      term: 'power nap',
+      difficulty: 'medium',
+      definition:
+        'A quick recharge snooze, drawn as a sleeper plugged in like a battery.',
+    },
+    {
+      term: 'cool beans',
+      difficulty: 'medium',
+      definition:
+        'A way of saying awesome, drawn as legumes wearing sunglasses.',
+    },
+    {
+      term: 'in hot water',
+      difficulty: 'medium',
+      definition:
+        'In big trouble, drawn as someone sweating inside a boiling cooking pot.',
+    },
+    {
+      term: 'in the doghouse',
+      difficulty: 'medium',
+      definition:
+        "In trouble at home, drawn as a grown-up squeezed into a pet's backyard hut.",
+    },
+    {
+      term: 'road hog',
+      difficulty: 'medium',
+      definition:
+        'A rude driver taking up every lane, drawn as a pig behind the wheel of a car.',
+    },
+    {
+      term: 'chicken out',
+      difficulty: 'medium',
+      definition:
+        'To back down at the last second, like a clucking bird frozen on a diving board.',
+    },
+    {
+      term: 'duck face',
+      difficulty: 'medium',
+      definition:
+        'Pushing your lips out into a pout for a selfie, like a flat bill.',
+    },
+    {
+      term: "bee's knees",
+      difficulty: 'medium',
+      definition:
+        'Something excellent, drawn as a buzzing insect showing off fancy kneepads.',
+    },
+    {
+      term: "cat's pajamas",
+      difficulty: 'medium',
+      definition:
+        'Something wonderful, drawn as a kitty dressed in striped sleepwear.',
+    },
+    {
+      term: 'cakewalk',
+      difficulty: 'medium',
+      definition:
+        'Something super easy, drawn as a frosted dessert strolling along on little legs.',
+    },
+    {
+      term: 'on the fence',
+      difficulty: 'medium',
+      definition:
+        'Unable to pick a side, drawn as someone perched on top of a picket fence.',
+    },
+    {
+      term: 'in a jam',
+      difficulty: 'medium',
+      definition:
+        'Stuck in trouble, drawn as a person trapped in a jar of fruit spread.',
+    },
+    {
+      term: 'seeing stars',
+      difficulty: 'medium',
+      definition:
+        'Feeling dazed after a bonk on the head, with little twinkles circling around.',
+    },
+    {
+      term: 'tickled pink',
+      difficulty: 'medium',
+      definition:
+        'Very pleased, drawn as a rosy-cheeked person giggling under a feather.',
+    },
+    {
+      term: 'hold your tongue',
+      difficulty: 'medium',
+      definition:
+        'To stay quiet, drawn literally as someone pinching the tip of their tongue.',
+    },
+    {
+      term: 'lend a hand',
+      difficulty: 'medium',
+      definition:
+        'To help out, drawn as a person offering a spare hand from their pocket.',
+    },
+    {
+      term: 'foot in mouth',
+      difficulty: 'medium',
+      definition:
+        'Saying something embarrassing, drawn as someone chewing on their own shoe.',
+    },
+    {
+      term: 'neck and neck',
+      difficulty: 'medium',
+      definition:
+        'Tied in a close race, drawn as two giraffes crossing the finish line together.',
+    },
+    {
+      term: 'pulling your leg',
+      difficulty: 'medium',
+      definition:
+        "Joking with someone, drawn as a person literally tugging on a friend's ankle.",
+      aliases: ['pulling my leg'],
+    },
+    {
+      term: 'small talk',
+      difficulty: 'medium',
+      definition:
+        'Chitchat about the weather, drawn as two tiny people with speech bubbles.',
+    },
+    {
+      term: 'smarty-pants',
+      difficulty: 'medium',
+      definition:
+        'A know-it-all, drawn as a pair of trousers wearing glasses and a graduation cap.',
+    },
+    {
+      term: 'wet blanket',
+      difficulty: 'medium',
+      definition:
+        'A party spoiler, drawn as a soggy, dripping quilt sulking at a celebration.',
+    },
+    {
+      term: 'rock the boat',
+      difficulty: 'medium',
+      definition:
+        'To stir up trouble, drawn as someone wobbling a rowboat while the others hang on.',
+    },
+    {
+      term: 'raise the roof',
+      difficulty: 'medium',
+      definition:
+        'To celebrate loudly, drawn as partygoers pushing the top of a house up into the air.',
+    },
+    {
+      term: 'pack rat',
+      difficulty: 'medium',
+      definition:
+        'Someone who keeps everything, drawn as a rodent buried under heaps of junk.',
+    },
+    {
+      term: 'rat race',
+      difficulty: 'medium',
+      definition:
+        'The busy daily grind, drawn as rodents in neckties sprinting with briefcases.',
+    },
+    {
+      term: "snail's pace",
+      difficulty: 'medium',
+      definition:
+        'Moving super slowly, drawn as a shelled critter inching past a speedometer.',
+    },
+    {
+      term: 'bucket list',
+      difficulty: 'medium',
+      definition:
+        'Big dreams to do someday, drawn as a pail with a long checklist inside.',
+    },
+    {
+      term: 'money tree',
+      difficulty: 'medium',
+      definition:
+        'Easy riches, drawn as a plant growing dollar bills instead of leaves.',
+    },
+    {
+      term: 'penny pincher',
+      difficulty: 'medium',
+      definition:
+        'Someone very stingy, drawn squeezing a tiny copper coin between two fingers.',
+    },
+    {
+      term: 'rolling in dough',
+      difficulty: 'medium',
+      definition:
+        'Very rich, drawn as someone tumbling happily on a heap of floury bread dough.',
+    },
+    {
+      term: 'drop the ball',
+      difficulty: 'medium',
+      definition:
+        'To mess up a task, drawn as a juggler watching one ball bounce away.',
+    },
+    {
+      term: 'chill pill',
+      difficulty: 'medium',
+      definition:
+        'A pretend medicine for calming down, drawn as a capsule wearing sunglasses.',
+    },
+    {
+      term: 'no-brainer',
+      difficulty: 'medium',
+      definition:
+        'A super easy choice, drawn as an empty skull with nothing rattling inside.',
+    },
+    {
+      term: 'mind blown',
+      difficulty: 'medium',
+      definition:
+        'Utterly amazed, drawn as a head with fireworks bursting out the top.',
+    },
+    {
+      term: 'jaw-dropping',
+      difficulty: 'medium',
+      definition:
+        'So amazing that your mouth falls open and your chin hits the floor.',
+    },
+    {
+      term: 'air quotes',
+      difficulty: 'medium',
+      definition:
+        'Wiggling two fingers on each hand beside your face to sound sarcastic.',
+    },
+    {
+      term: 'off the hook',
+      difficulty: 'medium',
+      definition:
+        'Free from trouble, drawn as a happy fish wriggling loose from a fishing line.',
+    },
+    {
+      term: 'clam up',
+      difficulty: 'medium',
+      definition:
+        'To suddenly go quiet, drawn as a person snapping shut inside a seashell.',
+    },
+    {
+      term: 'bear with me',
+      difficulty: 'medium',
+      definition:
+        'Please be patient, drawn as a big furry grizzly holding hands with a person.',
+    },
+    {
+      term: 'mic drop',
+      difficulty: 'medium',
+      definition:
+        'Letting the microphone fall to the stage after a perfect final line.',
+    },
+    {
+      term: 'draw the line',
+      difficulty: 'medium',
+      definition:
+        'To set a limit, drawn as someone chalking a stripe on the ground and saying no further.',
     },
 
     // Hard
@@ -600,6 +1070,132 @@ export const PHRASES_PACK: WordPackData = {
       difficulty: 'hard',
       definition:
         'A cheerful way to tell someone to wake up and get out of bed.',
+    },
+    {
+      term: 'dark horse',
+      difficulty: 'hard',
+      definition:
+        'A surprise winner nobody expected, drawn as a black stallion pulling ahead in a race.',
+    },
+    {
+      term: 'red herring',
+      difficulty: 'hard',
+      definition:
+        'A false clue that sends you the wrong way, drawn as a red fish with an arrow.',
+    },
+    {
+      term: 'chicken scratch',
+      difficulty: 'hard',
+      definition:
+        'Messy, unreadable handwriting, as if a hen scribbled across the page.',
+    },
+    {
+      term: 'breadwinner',
+      difficulty: 'hard',
+      definition:
+        'The person who earns the money, drawn holding up a loaf like a trophy.',
+    },
+    {
+      term: "you're toast",
+      difficulty: 'hard',
+      definition:
+        'You are in big trouble, drawn as a terrified slice of bread popping out burnt.',
+    },
+    {
+      term: 'hand-me-down',
+      difficulty: 'hard',
+      definition:
+        'Old clothes passed from a big kid to a younger sibling, often way too baggy.',
+    },
+    {
+      term: 'last straw',
+      difficulty: 'hard',
+      definition:
+        'The final annoyance, drawn as one tiny stick landing on an overloaded camel.',
+    },
+    {
+      term: 'carrot and stick',
+      difficulty: 'hard',
+      definition:
+        'Rewards and pushes, drawn as a donkey chasing a veggie dangling from a pole.',
+    },
+    {
+      term: 'bean counter',
+      difficulty: 'hard',
+      definition:
+        'A fussy accountant, drawn as someone tallying tiny legumes one by one.',
+    },
+    {
+      term: 'steal the show',
+      difficulty: 'hard',
+      definition:
+        'To outshine everyone, drawn as someone running off with the whole stage.',
+    },
+    {
+      term: 'second fiddle',
+      difficulty: 'hard',
+      definition:
+        'Playing a lesser role, drawn as a violinist sitting behind the star player.',
+    },
+    {
+      term: 'face the music',
+      difficulty: 'hard',
+      definition:
+        'To accept the consequences, drawn as someone nervously standing before a blaring brass band.',
+    },
+    {
+      term: 'bells and whistles',
+      difficulty: 'hard',
+      definition:
+        'Fancy extras, drawn as a bike covered in dinging, honking, tooting gadgets.',
+    },
+    {
+      term: 'swan song',
+      difficulty: 'hard',
+      definition:
+        'A final performance, drawn as a graceful white bird singing on a stage.',
+    },
+    {
+      term: 'pulling strings',
+      difficulty: 'hard',
+      definition:
+        'Secretly controlling things, drawn as giant hands working a person like a puppet.',
+    },
+    {
+      term: 'cry wolf',
+      difficulty: 'hard',
+      definition:
+        'To raise a false alarm, like the shepherd boy who kept yelling about a beast.',
+    },
+    {
+      term: 'word of mouth',
+      difficulty: 'hard',
+      definition:
+        'News spreading as people whisper from one ear to the next down a line.',
+    },
+    {
+      term: 'tongue in cheek',
+      difficulty: 'hard',
+      definition:
+        'Joking while acting serious, drawn as a face with the tongue poking out one side.',
+    },
+    {
+      term: 'middle of nowhere',
+      difficulty: 'hard',
+      definition:
+        'A spot so remote there is nothing around, like one tiny house in an empty desert.',
+    },
+    {
+      term: 'plot twist',
+      difficulty: 'hard',
+      definition:
+        'A shocking surprise in a story, like the villain turning out to be the hero.',
+    },
+    {
+      term: 'happy ending',
+      difficulty: 'hard',
+      definition:
+        'When a story wraps up with everyone smiling, maybe riding off into the sunset.',
     },
   ],
 }

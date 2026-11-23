@@ -88,6 +88,15 @@ the last one on rather than undoing every tap. If the room still refuses
 changes sent together, each is tried on its own, so only the impossible one
 goes back to the room's value (with a message saying why).
 
+Some packs are subcategories of a category, so a group that dislikes one
+field can drop just that one: Science is Space, Biology, Chemistry, Physics,
+Earth Science, and Technology; Society is Law & Justice, History, and Money &
+Business. The lobby shows a category as one box with a switch for the whole
+category (marked ✓ all on, – some on, + all off, with how many are on) above
+a chip per subcategory. The room still stores and checks ordinary pack ids,
+the category hint names the subcategory ("Chemistry"), and switching a
+category off follows the same last-pack rule as a single tap.
+
 ## Teams, rotation, and word choice
 
 Player names must show something: invisible characters (zero-width spaces,

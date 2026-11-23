@@ -20,6 +20,8 @@ export interface PackInfo {
   readonly description: string
   readonly kidFriendly: boolean
   readonly wordCount: number
+  /** The category this pack is a subcategory of; null when it stands alone. */
+  readonly category: { readonly id: string; readonly name: string } | null
 }
 
 /** Everything a seated player's screens need, shared through context. */

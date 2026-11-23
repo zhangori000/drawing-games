@@ -173,6 +173,79 @@ export const MUSIC_ARTS_PACK: WordPackData = {
       definition:
         'A bright, narrow beam of light that follows a performer around a stage.',
     },
+    {
+      term: 'cymbal',
+      difficulty: 'easy',
+      definition:
+        'A thin, round brass plate that crashes loudly when struck with a stick.',
+    },
+    {
+      term: 'drum set',
+      difficulty: 'easy',
+      definition:
+        'A whole kit of drums and crashing brass plates arranged around one stool.',
+      aliases: ['drum kit'],
+    },
+    {
+      term: 'sock puppet',
+      difficulty: 'easy',
+      definition:
+        'A sock pulled over your hand with button eyes so it can chat and sing.',
+    },
+    {
+      term: 'tutu',
+      difficulty: 'easy',
+      definition:
+        'A puffy, frilly skirt that sticks straight out, worn by ballet dancers.',
+    },
+    {
+      term: 'clown nose',
+      difficulty: 'easy',
+      definition:
+        'A squishy red ball stuck on the end of your face for a goofy circus look.',
+    },
+    {
+      term: 'stick figure',
+      difficulty: 'easy',
+      definition:
+        'The simplest person you can sketch, just a circle head and five straight lines.',
+    },
+    {
+      term: 'smiley face',
+      difficulty: 'easy',
+      definition: 'A yellow circle with two dot eyes and a big curved grin.',
+    },
+    {
+      term: 'pinwheel',
+      difficulty: 'easy',
+      definition:
+        'A paper star on a stick that spins around when the wind blows on it.',
+    },
+    {
+      term: 'paper boat',
+      difficulty: 'easy',
+      definition:
+        'A little folded sailing craft made from a sheet of notebook paper.',
+    },
+    {
+      term: 'ballet shoes',
+      difficulty: 'easy',
+      definition:
+        "Soft pink slippers with ribbons that wrap up a dancer's ankles.",
+      aliases: ['ballet slippers'],
+    },
+    {
+      term: 'banjo',
+      difficulty: 'easy',
+      definition:
+        'A twangy stringed instrument with a round, drum-like body and a long neck.',
+    },
+    {
+      term: 'concert',
+      difficulty: 'easy',
+      definition:
+        'A big show where a band plays music on stage for a cheering crowd.',
+    },
 
     // Medium
     {
@@ -358,6 +431,219 @@ export const MUSIC_ARTS_PACK: WordPackData = {
       definition:
         'A famous, wild performer who plays loud guitar music for screaming fans.',
     },
+    {
+      term: 'bongo drums',
+      difficulty: 'medium',
+      definition:
+        'A pair of small joined drums held between the knees and slapped with your hands.',
+      aliases: ['bongos'],
+    },
+    {
+      term: 'cello',
+      difficulty: 'medium',
+      definition:
+        'A big wooden stringed instrument you sit behind and play with a bow, like a giant violin.',
+    },
+    {
+      term: 'ukulele',
+      difficulty: 'medium',
+      definition: 'A tiny four-stringed guitar that sounds sunny and cheerful.',
+      aliases: ['uke'],
+    },
+    {
+      term: 'kazoo',
+      difficulty: 'medium',
+      definition: 'A small tube you hum into to make a silly buzzing sound.',
+    },
+    {
+      term: 'recorder',
+      difficulty: 'medium',
+      definition:
+        'A plastic school instrument you blow into while covering holes with your fingers.',
+    },
+    {
+      term: 'cowbell',
+      difficulty: 'medium',
+      definition:
+        "A metal bell from a farm animal's neck that drummers clonk with a stick.",
+    },
+    {
+      term: 'slide whistle',
+      difficulty: 'medium',
+      definition:
+        'A tube with a plunger you slide up and down to make zany wheee sounds.',
+    },
+    {
+      term: 'french horn',
+      difficulty: 'medium',
+      definition:
+        'A brass instrument whose tube coils around in circles and ends in a wide bell.',
+    },
+    {
+      term: 'clarinet',
+      difficulty: 'medium',
+      definition:
+        'A long black woodwind with silver keys and a reed you blow into.',
+    },
+    {
+      term: 'pan flute',
+      difficulty: 'medium',
+      definition:
+        'A row of hollow tubes of different lengths tied together and blown across the top.',
+      aliases: ['pan pipes'],
+    },
+    {
+      term: 'music stand',
+      difficulty: 'medium',
+      definition:
+        'A tall, skinny metal holder that props up pages of notes for a player.',
+    },
+    {
+      term: 'pipe organ',
+      difficulty: 'medium',
+      definition:
+        'A giant keyboard instrument with rows of tall metal tubes that make booming notes.',
+    },
+    {
+      term: 'guitar pick',
+      difficulty: 'medium',
+      definition: 'A small plastic triangle used to strum or pluck strings.',
+    },
+    {
+      term: 'conductor',
+      difficulty: 'medium',
+      definition:
+        'The leader who waves a baton in front of an orchestra to keep everyone in time.',
+    },
+    {
+      term: 'glue gun',
+      difficulty: 'medium',
+      definition:
+        'A trigger tool that melts sticks of goo to stick crafts together.',
+      aliases: ['hot glue gun'],
+    },
+    {
+      term: 'pipe cleaner',
+      difficulty: 'medium',
+      definition:
+        'A fuzzy, bendy wire that kids twist into animals and shapes.',
+    },
+    {
+      term: 'macaroni necklace',
+      difficulty: 'medium',
+      definition:
+        'A string of dry noodles, maybe painted, made by a kid as a gift.',
+    },
+    {
+      term: 'paper doll',
+      difficulty: 'medium',
+      definition:
+        'A flat cutout person you can dress up in paper outfits with folding tabs.',
+    },
+    {
+      term: 'paper fan',
+      difficulty: 'medium',
+      definition:
+        'A sheet folded back and forth like an accordion and spread out to cool your face.',
+    },
+    {
+      term: 'color wheel',
+      difficulty: 'medium',
+      definition:
+        'A circle split into rainbow slices that shows how colors mix.',
+    },
+    {
+      term: 'watercolor',
+      difficulty: 'medium',
+      definition:
+        'A tray of little paint cakes you wet with a brush for soft, runny pictures.',
+    },
+    {
+      term: 'graffiti',
+      difficulty: 'medium',
+      definition:
+        'Bright spray-painted words and pictures covering a city wall.',
+    },
+    {
+      term: 'dance floor',
+      difficulty: 'medium',
+      definition:
+        'A glowing checkered square under a disco ball where everyone shows off their moves.',
+    },
+    {
+      term: 'connect the dots',
+      difficulty: 'medium',
+      definition:
+        'A puzzle where you join numbered points with lines to reveal a picture.',
+    },
+    {
+      term: 'shadow puppet',
+      difficulty: 'medium',
+      definition:
+        'A bunny or bird shape made by hands held in front of a light and cast on the wall.',
+      aliases: ['hand shadow'],
+    },
+    {
+      term: 'theater masks',
+      difficulty: 'medium',
+      definition:
+        'The pair of smiling and frowning faces that stand for comedy and tragedy.',
+      aliases: ['drama masks'],
+    },
+    {
+      term: "director's chair",
+      difficulty: 'medium',
+      definition:
+        "A folding canvas seat with the boss's name on the back, used on a movie set.",
+    },
+    {
+      term: 'clown car',
+      difficulty: 'medium',
+      definition:
+        'A tiny circus auto that somehow keeps letting out one clown after another.',
+    },
+    {
+      term: 'rubber chicken',
+      difficulty: 'medium',
+      definition:
+        'A floppy, squeaky fake bird that comedians wave around for laughs.',
+    },
+    {
+      term: 'trapeze',
+      difficulty: 'medium',
+      definition:
+        'A swinging bar hung high under a circus tent where acrobats fly and flip.',
+    },
+    {
+      term: 'chicken dance',
+      difficulty: 'medium',
+      definition:
+        'A goofy party routine of flapping your arms like wings, wiggling, and clapping.',
+    },
+    {
+      term: 'bubble machine',
+      difficulty: 'medium',
+      definition:
+        'A little box with a fan that fills a party with floating soap globes.',
+    },
+    {
+      term: 'opera glasses',
+      difficulty: 'medium',
+      definition:
+        'Tiny fancy binoculars on a stick for seeing the stage from a faraway seat.',
+    },
+    {
+      term: 'strongman',
+      difficulty: 'medium',
+      definition:
+        'A mustached circus performer lifting a huge barbell high over his head.',
+    },
+    {
+      term: 'squirting flower',
+      difficulty: 'medium',
+      definition:
+        "A fake bloom pinned to a clown's jacket that sprays water when you sniff it.",
+    },
 
     // Hard
     {
@@ -480,6 +766,186 @@ export const MUSIC_ARTS_PACK: WordPackData = {
       difficulty: 'hard',
       definition:
         'Colorful see-through pieces joined with dark lines to form a picture in a window.',
+    },
+    {
+      term: 'ventriloquist',
+      difficulty: 'hard',
+      definition:
+        'A performer with a wooden dummy on their knee who talks without moving their lips.',
+    },
+    {
+      term: 'metronome',
+      difficulty: 'hard',
+      definition:
+        'A ticking pyramid box with a swinging arm that keeps a steady beat for practice.',
+    },
+    {
+      term: 'drum roll',
+      difficulty: 'hard',
+      definition:
+        'A fast, rumbling rat-a-tat on a snare that builds suspense before a big reveal.',
+    },
+    {
+      term: 'audition',
+      difficulty: 'hard',
+      definition:
+        'Nervously singing or acting for a row of judges to try to win a part.',
+    },
+    {
+      term: 'ballroom dancing',
+      difficulty: 'hard',
+      definition:
+        'A fancy pair gliding and twirling across a shiny floor in a gown and tuxedo.',
+    },
+    {
+      term: 'line dancing',
+      difficulty: 'hard',
+      definition:
+        'A row of people in cowboy boots stepping and stomping in the same pattern.',
+    },
+    {
+      term: 'dance-off',
+      difficulty: 'hard',
+      definition:
+        'Two people taking turns busting out their best moves to see who wins.',
+    },
+    {
+      term: 'flash mob',
+      difficulty: 'hard',
+      definition:
+        'A crowd of strangers suddenly bursting into the same routine in a public place.',
+    },
+    {
+      term: 'duet',
+      difficulty: 'hard',
+      definition:
+        'Two singers sharing one song, sometimes sharing a microphone too.',
+    },
+    {
+      term: 'barbershop quartet',
+      difficulty: 'hard',
+      definition:
+        'Four singers in striped vests and straw hats harmonizing together.',
+    },
+    {
+      term: 'masterpiece',
+      difficulty: 'hard',
+      definition:
+        'A famous, priceless painting in a fancy gold frame behind a velvet rope.',
+    },
+    {
+      term: 'still life',
+      difficulty: 'hard',
+      definition: 'A painting of a bowl of fruit and a vase set on a table.',
+    },
+    {
+      term: 'abstract art',
+      difficulty: 'hard',
+      definition:
+        'A picture of wild splatters, blobs, and shapes that does not look like anything real.',
+    },
+    {
+      term: 'mosaic',
+      difficulty: 'hard',
+      definition:
+        'A picture made by gluing together lots of tiny colored tiles or glass bits.',
+    },
+    {
+      term: 'living statue',
+      difficulty: 'hard',
+      definition:
+        'A street performer painted head to toe in silver who stands perfectly still.',
+    },
+    {
+      term: 'disappearing act',
+      difficulty: 'hard',
+      definition:
+        'A magician waves a wand and the assistant in the box is suddenly gone.',
+    },
+    {
+      term: 'stand-up comedy',
+      difficulty: 'hard',
+      definition:
+        'A performer with a microphone telling jokes on stage while the audience laughs.',
+    },
+    {
+      term: 'clapperboard',
+      difficulty: 'hard',
+      definition:
+        'The black-and-white striped board snapped shut right before a movie scene starts.',
+      aliases: ['clapboard'],
+    },
+    {
+      term: 'rap battle',
+      difficulty: 'hard',
+      definition:
+        'Two rhymers trading clever lines into microphones while the crowd cheers.',
+    },
+    {
+      term: 'curtain call',
+      difficulty: 'hard',
+      definition:
+        'Actors stepping back out in front of the stage drapes to bow after the show.',
+    },
+    {
+      term: 'caricature',
+      difficulty: 'hard',
+      definition:
+        'A funny portrait that draws someone with a giant head and exaggerated features.',
+    },
+    {
+      term: 'silhouette',
+      difficulty: 'hard',
+      definition:
+        'A solid black outline of a face or shape against a bright background.',
+    },
+    {
+      term: 'cave painting',
+      difficulty: 'hard',
+      definition:
+        'Ancient pictures of hunters and animals drawn on rock walls long ago.',
+    },
+    {
+      term: 'flip book',
+      difficulty: 'hard',
+      definition:
+        'A pad of pages with slightly different doodles that seem to move when you thumb through fast.',
+    },
+    {
+      term: 'pop-up book',
+      difficulty: 'hard',
+      definition:
+        'A storybook whose paper scenes spring up and stand tall when you open the pages.',
+    },
+    {
+      term: 'school play',
+      difficulty: 'hard',
+      definition:
+        'Kids on a stage dressed as trees, animals, and kings while parents film.',
+    },
+    {
+      term: 'piano recital',
+      difficulty: 'hard',
+      definition:
+        'A nervous kid playing the keys on stage for a room of proud families.',
+    },
+    {
+      term: 'campfire song',
+      difficulty: 'hard',
+      definition:
+        'Everyone singing along around the flames while someone strums a guitar.',
+    },
+    {
+      term: 'plate spinning',
+      difficulty: 'hard',
+      definition:
+        'Keeping dishes twirling on top of tall sticks, a classic circus act.',
+    },
+    {
+      term: 'invisible box',
+      difficulty: 'hard',
+      definition:
+        'A mime pressing flat palms against pretend walls, trapped inside nothing at all.',
     },
   ],
 }

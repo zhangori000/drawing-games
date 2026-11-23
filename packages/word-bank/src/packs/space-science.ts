@@ -1,8 +1,10 @@
 import type { WordPackData } from '../play/types'
 
 /**
- * Curated `space-science` pack. Ids derive from `space-science/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
+ * Curated `space-science` pack, shown as Space: a subcategory of Science. It
+ * kept its id when science split into subcategories, so its ids still derive
+ * from `space-science/<slug(term)>`; never rename a term in place —
+ * deactivate it and add a new entry instead.
  */
 export const SPACE_SCIENCE_PACK: WordPackData = {
   id: 'space-science',
@@ -65,62 +67,75 @@ export const SPACE_SCIENCE_PACK: WordPackData = {
       aliases: ['ufo'],
     },
     {
-      term: 'robot',
+      term: 'spaceship',
       difficulty: 'easy',
       definition:
-        'A machine built to move and do jobs on its own, sometimes shaped like a person.',
+        'A sleek craft with fins and glowing windows that zooms between the planets.',
+      aliases: ['spacecraft'],
     },
     {
-      term: 'magnet',
-      difficulty: 'easy',
-      definition: 'A metal object that pulls iron toward it.',
-    },
-    {
-      term: 'light bulb',
-      difficulty: 'easy',
-      definition: 'A glass globe that glows when electricity runs through it.',
-    },
-    {
-      term: 'battery',
+      term: 'outer space',
       difficulty: 'easy',
       definition:
-        'A small power pack with plus and minus ends that runs toys and remotes.',
+        'The endless black sky beyond Earth, sprinkled with stars, moons and planets.',
+      aliases: ['space'],
     },
     {
-      term: 'gear',
+      term: 'space helmet',
       difficulty: 'easy',
       definition:
-        'A wheel with teeth around its edge that turns other wheels in a machine.',
-      aliases: ['cog'],
+        'The round see-through bubble an astronaut wears over the head, like a fishbowl.',
+      aliases: ['astronaut helmet'],
     },
     {
-      term: 'thermometer',
-      difficulty: 'easy',
-      definition: 'A tool that measures how hot or cold something is.',
-    },
-    {
-      term: 'test tube',
+      term: 'meteor',
       difficulty: 'easy',
       definition:
-        'A thin, round-bottomed glass vial that scientists fill with liquids.',
+        'A flaming space rock streaking down through the sky toward the ground.',
     },
-
     {
-      term: 'beaker',
+      term: 'moon rock',
       difficulty: 'easy',
       definition:
-        'A glass lab cup with a little spout and measuring lines up the side.',
+        'A gray chunk of the lunar surface that astronauts carried home for a museum case.',
+    },
+    {
+      term: 'space food',
+      difficulty: 'easy',
+      definition:
+        'Squeezable pouches and tubes of dinner that astronauts eat while floating.',
+    },
+    {
+      term: 'moon buggy',
+      difficulty: 'easy',
+      definition:
+        'A little open car with big wire wheels that astronauts drive across the dusty lunar surface.',
+      aliases: ['moon car', 'lunar rover', 'moon rover'],
+    },
+    {
+      term: 'space toilet',
+      difficulty: 'easy',
+      definition:
+        'A suction-powered bathroom seat with foot straps, built for astronauts who float.',
+    },
+    {
+      term: 'oxygen tank',
+      difficulty: 'easy',
+      definition:
+        'A metal cylinder of breathing air that a diver or astronaut wears on the back.',
+      aliases: ['air tank'],
+    },
+    {
+      term: 'saturn',
+      difficulty: 'easy',
+      definition:
+        'The giant gas planet wearing a wide, flat ring around its middle like a hula skirt.',
     },
     // Medium
     {
       term: 'telescope',
       difficulty: 'medium',
       definition: 'A tube with lenses for seeing faraway things.',
-    },
-    {
-      term: 'microscope',
-      difficulty: 'medium',
-      definition: 'A lab tool with lenses that makes tiny things look huge.',
     },
     {
       term: 'satellite',
@@ -164,93 +179,9 @@ export const SPACE_SCIENCE_PACK: WordPackData = {
         'The sun and all the planets that travel in circles around it.',
     },
     {
-      term: 'solar panel',
-      difficulty: 'medium',
-      definition: 'A flat dark sheet that turns sunlight into electricity.',
-    },
-    {
-      term: 'X-ray',
-      difficulty: 'medium',
-      definition: 'A see-through picture of the bones inside your body.',
-    },
-    {
-      term: 'germ',
-      difficulty: 'medium',
-      definition:
-        'A tiny living speck that can make you sick, too small to see.',
-      aliases: ['microbe', 'bacteria'],
-    },
-    {
-      term: 'DNA',
-      difficulty: 'medium',
-      definition:
-        'The twisted ladder-shaped code inside every cell that makes you who you are.',
-      aliases: ['double helix'],
-    },
-    {
-      term: 'atom',
-      difficulty: 'medium',
-      definition:
-        'The tiniest building block of matter, drawn as a dot with circling paths.',
-    },
-    {
-      term: 'stethoscope',
-      difficulty: 'medium',
-      definition:
-        "A doctor's listening tool with earpieces and a round chest piece.",
-    },
-    {
-      term: 'lab coat',
-      difficulty: 'medium',
-      definition:
-        'A long white jacket that scientists wear to keep their clothes clean.',
-    },
-    {
-      term: 'safety goggles',
-      difficulty: 'medium',
-      definition:
-        'Snug plastic eye protectors worn during science experiments.',
-    },
-    {
-      term: 'fossil',
-      difficulty: 'medium',
-      definition:
-        'The stony print or bones of a plant or animal from long ago.',
-    },
-    {
       term: 'jetpack',
       difficulty: 'medium',
       definition: 'A rocket-powered backpack that lets a person fly.',
-    },
-    {
-      term: 'laser',
-      difficulty: 'medium',
-      definition: 'A thin, super-bright beam of light that can cut or point.',
-    },
-    {
-      term: 'metal detector',
-      difficulty: 'medium',
-      definition:
-        'A beeping wand you sweep over sand to find buried coins and treasure.',
-    },
-    {
-      term: 'typewriter',
-      difficulty: 'medium',
-      definition:
-        'An old-fashioned machine with keys that stamps letters onto paper.',
-    },
-    {
-      term: 'pulley',
-      difficulty: 'medium',
-      definition:
-        'A wheel with a rope over it that makes lifting heavy loads easier.',
-    },
-    {
-      term: 'computer chip',
-      difficulty: 'medium',
-      definition:
-        'A tiny square packed with circuits that acts as the brain of a gadget.',
-      aliases: ['microchip'],
     },
 
     {
@@ -266,10 +197,116 @@ export const SPACE_SCIENCE_PACK: WordPackData = {
         'The puffy white outfit and helmet an astronaut wears outside the ship.',
     },
     {
-      term: 'wind turbine',
+      term: 'launch pad',
       difficulty: 'medium',
       definition:
-        'A tall white tower with giant spinning blades that makes electricity.',
+        'The concrete platform and tall tower where a rocket waits before takeoff.',
+    },
+    {
+      term: 'blast off',
+      difficulty: 'medium',
+      definition: 'A rocket roaring upward on a huge column of fire and smoke.',
+      aliases: ['liftoff', 'rocket launch'],
+    },
+    {
+      term: 'orbit',
+      difficulty: 'medium',
+      definition:
+        'The looping path a moon or satellite travels around and around a planet.',
+    },
+    {
+      term: 'moon base',
+      difficulty: 'medium',
+      definition:
+        'A cluster of domes and tunnels where people would live on the lunar surface.',
+      aliases: ['lunar base'],
+    },
+    {
+      term: 'space capsule',
+      difficulty: 'medium',
+      definition:
+        'A small cone-shaped craft that carries astronauts up and floats home under parachutes.',
+    },
+    {
+      term: 'astronaut ice cream',
+      difficulty: 'medium',
+      definition:
+        'Crunchy freeze-dried dessert in a foil pouch, sold in every science museum gift shop.',
+      aliases: ['space ice cream'],
+    },
+    {
+      term: 'mothership',
+      difficulty: 'medium',
+      definition:
+        'A gigantic alien craft that launches swarms of little flying saucers from its belly.',
+    },
+    {
+      term: 'asteroid belt',
+      difficulty: 'medium',
+      definition:
+        'A ring of tumbling space rocks circling the sun between two planets.',
+    },
+    {
+      term: 'solar flare',
+      difficulty: 'medium',
+      definition:
+        'A giant loop of fire bursting out from the surface of the sun.',
+    },
+    {
+      term: 'spacewalk',
+      difficulty: 'medium',
+      definition:
+        'An astronaut floating outside the station on a safety cord to fix things.',
+    },
+    {
+      term: 'space garden',
+      difficulty: 'medium',
+      definition:
+        'Tiny lettuce plants and flowers sprouting under purple lights aboard an orbiting lab.',
+    },
+    {
+      term: 'lunar lander',
+      difficulty: 'medium',
+      definition:
+        'A spidery craft on four skinny legs that sets astronauts down on the moon.',
+      aliases: ['moon lander'],
+    },
+    {
+      term: 'alien planet',
+      difficulty: 'medium',
+      definition:
+        'A strange faraway world with purple trees, two moons and odd creatures.',
+    },
+    {
+      term: 'eclipse glasses',
+      difficulty: 'medium',
+      definition:
+        'Cardboard specs with super-dark lenses for safely staring up at the sun.',
+    },
+    {
+      term: 'space telescope',
+      difficulty: 'medium',
+      definition:
+        'A huge tube with solar wings floating high above Earth, snapping pictures of distant galaxies.',
+    },
+    {
+      term: 'space probe',
+      difficulty: 'medium',
+      definition:
+        'A robot craft with a big dish antenna that flies past faraway planets and radios home.',
+    },
+    {
+      term: 'moon footprint',
+      difficulty: 'medium',
+      definition:
+        'A bootprint pressed into gray lunar dust that will stay there for millions of years.',
+      aliases: ['footprint on the moon'],
+    },
+    {
+      term: 'mars rover',
+      difficulty: 'medium',
+      definition:
+        'A six-wheeled robot car rolling over the dusty red planet, snapping photos and scooping rocks.',
     },
     // Hard
     {
@@ -297,94 +334,177 @@ export const SPACE_SCIENCE_PACK: WordPackData = {
         'A huge orbiting lab where astronauts live and work for months.',
     },
     {
-      term: 'gravity',
+      term: 'zero gravity',
       difficulty: 'hard',
       definition:
-        'The invisible pull that makes a dropped apple fall to the ground.',
+        'Floating upside down in a spacecraft while water drops and crumbs drift around you.',
+      aliases: ['weightlessness', 'zero g'],
     },
     {
-      term: 'time machine',
+      term: 'big bang',
       difficulty: 'hard',
       definition:
-        'An imaginary invention that carries you into the past or future.',
+        'The enormous burst that kicked off the whole universe and flung out every star.',
     },
     {
-      term: 'periodic table',
+      term: 'supernova',
+      difficulty: 'hard',
+      definition: 'A giant star blowing apart in a blinding burst of light.',
+    },
+    {
+      term: 'wormhole',
       difficulty: 'hard',
       definition:
-        'The big school chart of all the chemical elements in colored boxes.',
+        'A twisty tunnel through space that is a shortcut to the far side of the galaxy.',
     },
     {
-      term: 'circuit',
+      term: 'light speed',
       difficulty: 'hard',
       definition:
-        'A loop of wire that lets electricity flow from a battery to a bulb.',
+        'Zooming so fast that the stars stretch into long streaks past the window.',
+      aliases: ['warp speed'],
     },
     {
-      term: 'static electricity',
+      term: 'mission control',
       difficulty: 'hard',
       definition:
-        'The crackly charge that makes hair stand up when rubbed with a balloon.',
+        'A room of people in headsets watching big screens as they guide a rocket.',
     },
     {
-      term: 'food chain',
+      term: 'moon phases',
       difficulty: 'hard',
       definition:
-        'The order of who eats whom in nature, like grass to rabbit to fox.',
+        'The moon shrinking from full to a thin sliver and back again over a month.',
+      aliases: ['phases of the moon'],
     },
     {
-      term: 'science fair',
+      term: 'alien abduction',
       difficulty: 'hard',
       definition:
-        'A school event where students show off experiments on poster boards.',
+        'A flying saucer beaming a startled cow up into its glowing belly.',
     },
     {
-      term: 'conveyor belt',
+      term: 'UFO sighting',
       difficulty: 'hard',
       definition:
-        'A moving strip that carries items along in a factory or at checkout.',
+        'Someone on a dark hill pointing a camera at strange lights in the sky.',
     },
     {
-      term: 'molecule',
+      term: 'space junk',
       difficulty: 'hard',
       definition:
-        'A tiny cluster of atoms stuck together, often drawn as balls on sticks.',
+        'Broken satellites, old rocket parts and a lost glove whirling around Earth.',
+      aliases: ['space debris'],
     },
     {
-      term: 'optical illusion',
+      term: 'space tourist',
       difficulty: 'hard',
       definition:
-        'A picture that tricks your eyes into seeing something that is not there.',
+        'A vacationer in a spacesuit with a camera and a souvenir, floating past Earth.',
     },
     {
-      term: 'sundial',
-      difficulty: 'hard',
-      definition: 'An ancient clock that tells time by where a shadow falls.',
-    },
-    {
-      term: 'virtual reality',
+      term: 'dwarf planet',
       difficulty: 'hard',
       definition:
-        'Wearing a headset that makes you feel like you are inside a computer world.',
-      aliases: ['vr'],
+        'A tiny round world too small to count with the big eight, like a sad little sibling.',
     },
     {
-      term: 'hibernation',
-      difficulty: 'hard',
-      definition: 'A long winter sleep that bears and other animals take.',
-      aliases: ['hibernating'],
-    },
-    {
-      term: 'camouflage',
+      term: 'alien invasion',
       difficulty: 'hard',
       definition:
-        'Colors or patterns that help something blend into its surroundings.',
+        'Fleets of flying saucers hovering over a city while everyone below runs.',
     },
     {
-      term: 'prism',
+      term: 'escape pod',
       difficulty: 'hard',
       definition:
-        'A clear glass triangle that splits sunlight into a rainbow of colors.',
+        'A tiny emergency capsule that shoots away from a spaceship in trouble.',
+    },
+    {
+      term: 'countdown',
+      difficulty: 'hard',
+      definition:
+        'Ten, nine, eight and on down to zero, then the rocket lifts off.',
+    },
+    {
+      term: 'airlock',
+      difficulty: 'hard',
+      definition:
+        'The sealed little room with two doors that astronauts pass through to get outside.',
+    },
+    {
+      term: 'lunar eclipse',
+      difficulty: 'hard',
+      definition:
+        "Earth's shadow sliding across the full moon and turning it a coppery red.",
+    },
+    {
+      term: 'space race',
+      difficulty: 'hard',
+      definition:
+        'Two rival rockets speeding toward the moon to see whose flag lands first.',
+    },
+    {
+      term: 'crash landing',
+      difficulty: 'hard',
+      definition:
+        'A spaceship nose-down in the dirt of a strange planet, smoking and dented.',
+    },
+    {
+      term: 'asteroid mining',
+      difficulty: 'hard',
+      definition:
+        'A miner with a pickaxe chipping gold and metal off a floating space rock.',
+    },
+    {
+      term: 'astronaut training',
+      difficulty: 'hard',
+      definition:
+        'A spinning chair or a deep pool that gets future space explorers ready for liftoff.',
+    },
+    {
+      term: 'space hotel',
+      difficulty: 'hard',
+      definition:
+        'A floating resort in orbit with a vacancy sign and a robot bellhop.',
+    },
+    {
+      term: 'splashdown',
+      difficulty: 'hard',
+      definition:
+        'A capsule drifting down under striped parachutes and plopping into the ocean.',
+      aliases: ['splash landing'],
+    },
+    {
+      term: 'nebula',
+      difficulty: 'hard',
+      definition:
+        'A glowing, colorful cloud of gas and dust where baby stars are born.',
+    },
+    {
+      term: 'sunspot',
+      difficulty: 'hard',
+      definition:
+        'A dark freckle on the face of the sun where it is a little cooler.',
+    },
+    {
+      term: 'space elevator',
+      difficulty: 'hard',
+      definition:
+        'A cable stretching from the ground all the way to a station, with a lift car riding up.',
+    },
+    {
+      term: 'meteor shower',
+      difficulty: 'hard',
+      definition:
+        'Dozens of bright streaks raining across the night sky while people watch from a blanket.',
+    },
+    {
+      term: 'sleep pod',
+      difficulty: 'hard',
+      definition:
+        'A frosty glass capsule where a space traveler snoozes through a trip that takes years.',
+      aliases: ['cryosleep'],
     },
   ],
 }
