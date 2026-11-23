@@ -366,6 +366,6 @@ describe('practice match on alarms', () => {
 
 		vi.setSystemTime(Date.now() + 2_000);
 		expect(await runDurableObjectAlarm(stub)).toBe(true);
-		expect(await stub.info()).toEqual({ exists: false, phase: null, memberCount: 0 });
+		expect(await stub.info()).toEqual({ exists: false, phase: null, memberCount: 0, teams: { A: [], B: [] } });
 	});
 });

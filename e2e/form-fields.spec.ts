@@ -74,7 +74,7 @@ test('every text field is at least 16px on a phone', async ({ page }) => {
   await expect(page.getByLabel('Your name')).toBeVisible({ timeout: 30_000 })
   expect(await smallFields(page), 'join gate').toEqual([])
   await page.getByLabel('Your name').fill('Mina')
-  await page.getByRole('button', { name: 'Join room' }).click()
+  await page.getByRole('button', { name: 'Join Sun' }).click()
   await expect(page.getByLabel('Custom words')).toBeVisible({
     timeout: 30_000,
   })

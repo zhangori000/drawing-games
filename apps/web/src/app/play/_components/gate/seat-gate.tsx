@@ -1,6 +1,11 @@
 'use client'
 
-import { TEAM_NAMES, type TeamId } from '@drawing-games/game-core'
+import {
+  MAX_MEMBERS_PER_TEAM,
+  TEAM_IDS,
+  TEAM_NAMES,
+  type TeamId,
+} from '@drawing-games/game-core'
 import Link from 'next/link'
 import { useId, useState, type FormEvent } from 'react'
 
@@ -10,6 +15,8 @@ import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
 import { useAccount } from '@/lib/account/account-provider'
 import { getRememberedDisplayName } from '@/lib/identity'
 import { isRoomCommandError } from '@/lib/realtime/command-error'
+import type { RoomInfo, RoomInfoSeat } from '@/lib/realtime/rooms-api'
+import { useRoomInfo } from '@/lib/realtime/use-room-info'
 import type {
   RoomActions,
   RoomConnectionStatus,
@@ -107,8 +114,24 @@ export function SeatGate({
   )
 }
 
+/** What a join asks for: a team, or `any` (the server balances). */
 type TeamChoice = TeamId | 'any'
 
+/** Phases in which a newcomer joins a match already under way. */
+const MATCH_PHASES: ReadonlySet<RoomInfo['phase']> = new Set([
+  'word-draft',
+  'drawing',
+  'round-results',
+  'showdown',
+])
+
+/**
+ * The join screen everyone sees, the room's creator too: a name (prefilled
+ * with the account's or the last one typed) and both teams as they are right
+ * now (refreshed every few seconds). Tapping a team joins it; there is no
+ * separate join button. Enter in the name field joins whichever team has
+ * room (the server's choice).
+ */
 function JoinForm({
   roomCode,
   joining,
@@ -122,25 +145,25 @@ function JoinForm({
 }) {
   const account = useAccount()
   const baseId = useId()
+  const info = useRoomInfo(roomCode)
   const [remembered] = useState(getRememberedDisplayName)
   const [name, setName] = useState<string | null>(null)
-  const [team, setTeam] = useState<TeamChoice>('any')
   const [error, setError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  const [pending, setPending] = useState<TeamChoice | null>(null)
 
   const accountName = account.profile?.displayName ?? null
   const value = name ?? (accountName || remembered)
-  const busy = submitting || joining
+  const busy = pending !== null || joining
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const join = async (team: TeamChoice) => {
     const displayName = value.trim().replace(/\s+/g, ' ')
     if (!displayName) {
       setError('Type a name so your team knows who you are.')
+      document.getElementById(`${baseId}-name`)?.focus()
       return
     }
     if (busy) return
-    setSubmitting(true)
+    setPending(team)
     setError(null)
     try {
       await actions.join({
@@ -158,21 +181,21 @@ function JoinForm({
           : 'Could not join. Try again.',
       )
     } finally {
-      setSubmitting(false)
+      setPending(null)
     }
   }
 
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    void join('any')
+  }
+
   const next = encodeURIComponent(`/play/${roomCode}`)
+  const midMatch = info !== null && MATCH_PHASES.has(info.phase)
 
   return (
     <StatusScreen roomCode={roomCode} title="Join the room">
       <form onSubmit={submit} noValidate className="grid gap-5">
-        <p>
-          You&apos;re joining room{' '}
-          <strong className="font-mono text-[#181713]">{roomCode}</strong>. Two
-          teams, two secret words, one clock.
-        </p>
-
         <div className="grid gap-1.5">
           <label
             htmlFor={`${baseId}-name`}
@@ -212,58 +235,126 @@ function JoinForm({
           </p>
         </div>
 
-        <fieldset className="grid gap-2">
-          <legend className="mb-2 text-sm font-black text-[#181713]">
-            Team <span className="font-semibold text-black/50">(optional)</span>
-          </legend>
-          <div className="grid grid-cols-3 gap-2">
-            {(['any', 'A', 'B'] as const).map((choice) => (
-              <label
-                key={choice}
-                className={cx(
-                  'relative flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 px-2 text-sm font-black transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[#5c4cf2]/35',
-                  team === choice
-                    ? 'border-[#181713] text-white'
-                    : 'border-black/15 bg-white text-black/70 hover:border-[#181713]',
-                  team === choice && choice === 'any' && 'bg-[#181713]',
-                )}
-                style={
-                  team === choice && choice !== 'any'
-                    ? { backgroundColor: TEAM_COLORS[choice] }
-                    : undefined
-                }
-              >
-                <input
-                  type="radio"
-                  name="team"
-                  value={choice}
-                  checked={team === choice}
-                  onChange={() => setTeam(choice)}
-                  className="sr-only"
-                />
-                {choice === 'any' ? (
-                  'Either'
-                ) : (
-                  <>
-                    <span aria-hidden="true">{TEAM_SYMBOLS[choice]}</span>
-                    {TEAM_NAMES[choice]}
-                  </>
-                )}
-              </label>
+        <div className="grid gap-2">
+          <h2 className="text-sm font-black text-[#181713]">
+            Pick a team to join
+          </h2>
+          {midMatch ? (
+            <p
+              data-testid="join-mid-match"
+              className="text-sm leading-6 text-black/60"
+            >
+              A match is under way. You&apos;ll join as a guesser and draw when
+              your turn comes.
+            </p>
+          ) : null}
+          <div className="grid grid-cols-2 gap-3">
+            {TEAM_IDS.map((team) => (
+              <TeamColumn
+                key={team}
+                team={team}
+                seats={info?.teams[team] ?? null}
+                pending={pending === team}
+                disabled={busy}
+                onJoin={() => void join(team)}
+              />
             ))}
           </div>
-        </fieldset>
+        </div>
 
         <AccountLine
           loginHref={`/account?mode=login&next=${next}`}
           signupHref={`/account?mode=signup&next=${next}`}
         />
-
-        <Button type="submit" size="lg" block loading={busy}>
-          {busy ? 'Joining…' : 'Join room'}
-        </Button>
       </form>
     </StatusScreen>
+  )
+}
+
+/** One team as it stands now, with the button that joins it. */
+function TeamColumn({
+  team,
+  seats,
+  pending,
+  disabled,
+  onJoin,
+}: {
+  readonly team: TeamId
+  /** Null until the room's first answer. */
+  readonly seats: readonly RoomInfoSeat[] | null
+  readonly pending: boolean
+  readonly disabled: boolean
+  readonly onJoin: () => void
+}) {
+  const name = TEAM_NAMES[team]
+  const full = seats !== null && seats.length >= MAX_MEMBERS_PER_TEAM
+  const joinable = !disabled && !full
+  return (
+    // A tap anywhere on the card joins (the button inside is what keyboards
+    // and screen readers use).
+    <section
+      aria-label={`${name} team`}
+      data-testid={`join-team-${team}`}
+      onClick={(event) => {
+        if (!joinable) return
+        if (event.target instanceof Element && event.target.closest('button'))
+          return
+        onJoin()
+      }}
+      className={cx(
+        'flex min-w-0 flex-col gap-2 rounded-2xl border border-black/10 bg-white p-3 transition-colors',
+        joinable && 'cursor-pointer hover:border-black/30',
+      )}
+    >
+      <header className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 font-black text-[#181713]">
+          <span aria-hidden="true" style={{ color: TEAM_COLORS[team] }}>
+            {TEAM_SYMBOLS[team]}
+          </span>
+          {name}
+        </span>
+        <span className="shrink-0 font-mono text-xs font-bold text-black/45 tabular-nums">
+          {seats === null ? '…' : `${seats.length}/${MAX_MEMBERS_PER_TEAM}`}
+        </span>
+      </header>
+      <ul
+        aria-label={`${name} players`}
+        aria-live="polite"
+        className="grid min-h-16 content-start gap-1"
+      >
+        {seats === null ? (
+          <li className="h-5 w-2/3 animate-pulse rounded bg-black/5" />
+        ) : seats.length === 0 ? (
+          <li className="text-sm text-black/40">Nobody yet</li>
+        ) : (
+          seats.map((seat, index) => (
+            <li
+              key={`${index}-${seat.name}`}
+              className="flex min-w-0 items-center gap-1.5 text-sm text-[#181713]"
+            >
+              <span className="truncate">{seat.name}</span>
+              {seat.bot ? (
+                <span className="shrink-0 rounded-full bg-black/5 px-1.5 text-[10px] font-bold uppercase tracking-wide text-black/50">
+                  Bot
+                </span>
+              ) : null}
+            </li>
+          ))
+        )}
+      </ul>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        block
+        className="mt-auto"
+        loading={pending}
+        disabled={disabled || full}
+        onClick={onJoin}
+      >
+        {full ? `${name} is full` : pending ? 'Joining…' : `Join ${name}`}
+      </Button>
+    </section>
   )
 }
 

@@ -300,10 +300,11 @@ test('signing out in another tab stops the open room seat saving stats', async (
   await page.goto('/')
   await page.getByRole('button', { name: 'Practice with bots' }).click()
   await page.waitForURL(/\/play\/[A-Z0-9]{4,8}/, { timeout: 30_000 })
+  // The creator sees the name page too, prefilled with the account's name.
   await expect(
     page.getByRole('heading', { name: 'Join the room' }),
   ).toBeVisible({ timeout: 30_000 })
-  await page.getByRole('button', { name: 'Join room' }).click()
+  await page.getByRole('button', { name: 'Join Sun' }).click()
   const me = page
     .locator('[data-testid="lobby-member"]')
     .filter({ hasText: '(you)' })

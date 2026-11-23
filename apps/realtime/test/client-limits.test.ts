@@ -70,7 +70,12 @@ describe('per-client HTTP limits', { timeout: 30_000 }, () => {
 		expect(upgrade.status).toBe(429);
 		expect(upgrade.webSocket).toBeNull();
 		// A different /64 still gets through, to a real room lookup.
-		expect(await (await request('/rooms/ZZZZ8', '2001:db8:aa:2::1')).json()).toEqual({ exists: false, phase: null, memberCount: 0 });
+		expect(await (await request('/rooms/ZZZZ8', '2001:db8:aa:2::1')).json()).toEqual({
+			exists: false,
+			phase: null,
+			memberCount: 0,
+			teams: { A: [], B: [] },
+		});
 	});
 
 	it('never limits loopback or requests without an address (local dev, tests)', async () => {
