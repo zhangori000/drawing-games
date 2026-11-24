@@ -17,7 +17,6 @@ function withFormer(
   return list.includes(drawerId) ? [...list] : [...list, drawerId]
 }
 
-/** Gives a team's live draft or drawing turn to `next`. */
 function handOffRound(
   ctx: RoomContext,
   team: TeamId,
@@ -32,13 +31,10 @@ function handOffRound(
     ...current,
     drawerId: next.id,
     formerDrawerIds: withFormer(current.formerDrawerIds, fromId),
-    // The new drawer has not considered any card yet.
     ...(current.highlightedWordId == null ? {} : { highlightedWordId: null }),
   }))
 
   if (ctx.state.phase === 'word-draft') {
-    // Same cards, swaps, and deadline: the turn continues with a new drawer
-    // (who, waiting for the other team's shared pick, has nothing to pick).
     if (teamRound.chosenWordId === null && picksOwnWord(round, team)) {
       planBotDraftPick(ctx, next.id)
     }
@@ -46,7 +42,6 @@ function handOffRound(
   }
   const word = chosenOption(teamRound)
   if (word === null) return
-  // Same word and canvas; bots re-plan around the new drawer.
   dropBotCanvas(ctx, teamRound.canvasId)
   planBotsForCanvas(ctx, {
     team,
@@ -62,7 +57,6 @@ function handOffRound(
   })
 }
 
-/** Gives a team's active showdown card (same card and canvas) to `next`. */
 function handOffShowdownCard(
   ctx: RoomContext,
   team: TeamId,
@@ -110,16 +104,6 @@ function handOff(
   }
 }
 
-/**
- * A drawer who explicitly leaves mid-turn hands the turn to the next
- * teammate in rotation (within grace if anyone is, else anyone left), so
- * their team is never left waiting for the deadline: during the draft the
- * new drawer gets the same cards, remaining swaps, and remaining time;
- * while drawing or on a showdown card they get the same word and canvas
- * for the remaining time. A team that already solved, or has nobody left,
- * is unaffected (see `nextDrawerTakeover` for a later arrival). Call after
- * the leaver is marked `left`.
- */
 export function handOffDrawerTurn(ctx: RoomContext, leaverId: string): void {
   const leaver = findMember(ctx.state, leaverId)
   if (leaver === undefined) return
@@ -127,14 +111,6 @@ export function handOffDrawerTurn(ctx: RoomContext, leaverId: string): void {
   if (next !== null) handOff(ctx, leaver.team, leaverId, next)
 }
 
-/**
- * A member who joins while their team's turn is under way (the draft, the
- * drawing, or an active showdown card the team has not cleared) sits that
- * turn out. The server cannot tell a new seat from a drawer of this turn
- * who left and came back, or from a second tab, and either has seen the
- * cards, so every late joiner watches the rest of the turn and guesses from
- * the next one. A team that already solved has nothing left to guess.
- */
 export function markLateJoiner(ctx: RoomContext, member: RoomMember): void {
   const turn = liveTurn(ctx.state, member.team)
   if (turn === null || turn.sitOutIds.includes(member.id)) return
@@ -153,11 +129,9 @@ export function markLateJoiner(ctx: RoomContext, member: RoomMember): void {
 
 interface LiveTurn {
   readonly drawerId: string
-  /** Earlier drawers and late joiners: they may not guess this turn. */
   readonly sitOutIds: readonly string[]
 }
 
-/** `team`'s turn while it is still being played, if any. */
 function liveTurn(state: RoomState, team: TeamId): LiveTurn | null {
   const match = state.match
   if (match === null) return null
@@ -181,7 +155,6 @@ function liveTurn(state: RoomState, team: TeamId): LiveTurn | null {
 
 export interface DrawerTakeover {
   readonly team: TeamId
-  /** When the drawer's reconnect grace runs out (or when they left). */
   readonly atMs: number
   readonly fromId: string
   readonly toId: string
@@ -197,10 +170,6 @@ function takeoverFor(state: RoomState, team: TeamId): DrawerTakeover | null {
   }
   const next = nextTeammate(state, team, drawerId, 0, 'connected')
   if (next === null) return null
-  // The dropped drawer saw the cards and may not guess them, so a takeover
-  // only helps if someone else could still guess (in a pair, or a human
-  // with one bot, the drawer is better off finishing when they are back).
-  // Late joiners sit the turn out too, so they never count as that guesser.
   const sittingOut = new Set([...turn.sitOutIds, drawerId, next.id])
   const guesserLeft = teamRoster(state, team).some(
     (member) => !sittingOut.has(member.id),
@@ -208,8 +177,6 @@ function takeoverFor(state: RoomState, team: TeamId): DrawerTakeover | null {
   if (!guesserLeft) return null
   return {
     team,
-    // A drawer who left has no grace (they left with nobody to take over,
-    // and someone has joined since).
     atMs:
       drawer.left === true
         ? drawer.lastSeenAtMs
@@ -219,14 +186,6 @@ function takeoverFor(state: RoomState, team: TeamId): DrawerTakeover | null {
   }
 }
 
-/**
- * The earliest pending drawer takeover: a live turn (draft, drawing, or
- * showdown card of a team that has not solved it) whose human drawer is
- * disconnected while a teammate is connected and a third teammate could
- * still guess. It is due when the drawer's reconnect grace runs out; a
- * drawer back by then keeps the turn. Pure, so `nextWakeAtMs` and
- * `runDueWork` agree on it.
- */
 export function nextDrawerTakeover(state: RoomState): DrawerTakeover | null {
   let best: DrawerTakeover | null = null
   for (const team of TEAM_IDS) {
@@ -238,13 +197,6 @@ export function nextDrawerTakeover(state: RoomState): DrawerTakeover | null {
   return best
 }
 
-/**
- * Runs a due takeover: the first connected teammate after the drawer
- * continues the same turn exactly as after an explicit leave (same cards
- * and remaining swaps, or same word and canvas, and the remaining time).
- * The dropped drawer stays on the team; back, they watch the rest of this
- * turn (they saw its cards) and guess again from the next one.
- */
 export function runDrawerTakeover(
   ctx: RoomContext,
   takeover: DrawerTakeover,

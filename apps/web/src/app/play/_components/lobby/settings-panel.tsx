@@ -47,7 +47,6 @@ const WORD_CHOICES = numberChoices(WORD_CHOICE_COUNT_CHOICES)
 const REPLACEMENTS = numberChoices(REPLACEMENT_CHOICES)
 const SHOWDOWN_SECONDS = numberChoices(SHOWDOWN_SECONDS_CHOICES, formatSeconds)
 
-/** The settings under "Advanced settings" (counted when changed). */
 const ADVANCED_KEYS = [
   'sharedWord',
   'sharedWordPicker',
@@ -62,13 +61,6 @@ const ADVANCED_KEYS = [
   'roundResultsSeconds',
 ] as const satisfies readonly (keyof RoomSettings)[]
 
-/**
- * Every room setting, most important first: which words, then the match
- * (rounds, drawing time, showdown), then the rest under "Advanced". Each
- * block is one row that opens, so the lobby is short and the row already
- * says what is set. The host edits (debounced into patches); everyone else
- * sees the same values read-only, so nobody is surprised at Start.
- */
 export function SettingsPanel({
   draft,
   editable,
@@ -211,7 +203,6 @@ export function SettingsPanel({
   )
 }
 
-/** Hints for guessers (word length, the letter vote, the category). */
 function HintsGroup({
   settings,
   readOnly,
@@ -224,7 +215,6 @@ function HintsGroup({
     value: RoomSettings[K],
   ) => void
 }) {
-  // Kept as chosen, but not used while the other team sees the words.
   const hints = ownWordCluesAllowed(settings)
   const offNote = 'Off while the other team sees the words on offer.'
   const opensAt = effectiveHintUnlockSeconds(settings)
@@ -291,10 +281,6 @@ function HintsGroup({
   )
 }
 
-/**
- * The less important settings. The closed row says how many differ from
- * the defaults, so a changed rule is never a surprise at Start.
- */
 function AdvancedSettings({
   settings,
   children,

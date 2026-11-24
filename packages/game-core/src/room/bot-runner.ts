@@ -26,12 +26,6 @@ import { activeCanvas } from './selectors'
 import type { WordDifficulty } from '../types'
 import type { BotScheduleItem, RoomMember } from './types'
 
-/**
- * A bot only "recognizes" a human drawing with at least this much ink by
- * the time its answer is due (strokes, and total length in canvas
- * fractions); otherwise it keeps looking. A few slashes are not a
- * lighthouse.
- */
 const MIN_HUMAN_INK: Readonly<
   Record<WordDifficulty, { strokes: number; length: number }>
 > = Object.freeze({
@@ -44,7 +38,6 @@ const BOT_ANSWER_RETRY_MS = 4_000
 const PUZZLE_CACHE = new Map<string, BotPuzzle>()
 const PUZZLE_CACHE_LIMIT = 64
 
-/** Memoized: every outline/letter item of a canvas asks for the same term. */
 function puzzleFor(term: string, layout: PuzzleLayout): BotPuzzle {
   const key = `${layout}:${term}`
   const cached = PUZZLE_CACHE.get(key)
@@ -58,7 +51,6 @@ function puzzleFor(term: string, layout: PuzzleLayout): BotPuzzle {
   return puzzle
 }
 
-/** `[begin, append…, end]` for one glyph polyline (appends chunked). */
 export function botStrokeOps(
   strokeId: string,
   points: readonly NormalizedPoint[],
@@ -80,7 +72,6 @@ export function botStrokeOps(
   return ops
 }
 
-/** Draws `strokes` on the bot's active canvas as one batch. */
 function drawStrokes(
   ctx: RoomContext,
   bot: RoomMember,
@@ -118,7 +109,6 @@ function drawStrokes(
   applyDrawerOps(ctx, bot.team, canvasId, ops, 'bot', bot.id)
 }
 
-/** Blanks first (and hyphens/apostrophes), then glyphs, in puzzle order. */
 function outlineStroke(puzzle: BotPuzzle, index: number) {
   const outline = [...puzzle.marks, ...puzzle.slots.map((slot) => slot.blank)]
   const stroke = outline[index]
@@ -158,7 +148,6 @@ function guess(
   else if (check.rateLimited) retry(GUESS_MIN_INTERVAL_MS)
 }
 
-/** Executes one due practice-bot action at `ctx.now` (its scheduled time). */
 export function runBotItem(ctx: RoomContext, item: BotScheduleItem): void {
   const bot = findActiveMember(ctx.state, item.botId)
   if (bot === undefined || bot.kind !== 'bot') return
@@ -171,10 +160,8 @@ export function runBotItem(ctx: RoomContext, item: BotScheduleItem): void {
       botHighlightWord(ctx, bot.id)
       return
     case 'draw.next-stroke':
-      // Retired: bots no longer write the answer out.
       return
     case 'draw.outline':
-      // Blanks would give away the letter count the team cannot see.
       if (!botPatternVisible(ctx.state, bot.team)) return
       drawStrokes(ctx, bot, action.canvasId, (puzzle) =>
         outlineStroke(puzzle, action.index),

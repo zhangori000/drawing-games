@@ -1,15 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `technology` pack, a subcategory of Science. Ids derive from
- * `technology/<slug(term)>`; never rename a term in place — deactivate it and add a
- * new entry instead. Words that came from `space-science` keep their old ids
- * through `LEGACY_WORD_IDS`.
- */
 export const TECHNOLOGY_PACK: WordPackData = {
   id: 'technology',
   words: [
-    // Easy
     {
       term: 'robot',
       difficulty: 'easy',
@@ -162,7 +155,6 @@ export const TECHNOLOGY_PACK: WordPackData = {
         'A thumb-sized gadget you plug into a laptop to carry files from place to place.',
       aliases: ['flash drive', 'thumb drive', 'USB'],
     },
-    // Medium
     {
       term: 'solar panel',
       difficulty: 'medium',
@@ -382,7 +374,6 @@ export const TECHNOLOGY_PACK: WordPackData = {
       definition:
         'Two people in headphones talking into big microphones for listeners to stream later.',
     },
-    // Hard
     {
       term: 'time machine',
       difficulty: 'hard',

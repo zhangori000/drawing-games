@@ -7,7 +7,6 @@ import { cx } from '../ui/cx'
 export interface PreviewGrid {
   readonly cols: number
   readonly rows: number
-  /** Row-major `#rrggbb` ink per cell, or null for empty paper. */
   readonly cells: readonly (string | null)[]
 }
 
@@ -19,11 +18,6 @@ export interface CanvasPreviewProps {
 
 const PAPER = '#fffdf7'
 
-/**
- * The opponent's drawing as a handful of big blurry blocks: enough to see
- * that they are busy (and roughly in which color), never enough to help.
- * The grid itself comes from the server; raw strokes never reach this tab.
- */
 export function CanvasPreview({
   preview,
   label = 'Opponent',
@@ -55,7 +49,6 @@ export function CanvasPreview({
   return (
     <figure
       className={cx(
-        // An inline-size container, so the blur grows with the tile.
         'relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-black/10 bg-[#ded8cc] [container-type:inline-size]',
         className,
       )}

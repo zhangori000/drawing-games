@@ -42,8 +42,6 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // Local Durable Objects (rooms + accounts). Isolated port and state dir
-      // so browser tests never touch a developer's `pnpm dev` data.
       command:
         'pnpm --filter @drawing-games/realtime exec wrangler dev --ip 127.0.0.1 --port 8788 --persist-to ../../test-results/.wrangler-e2e',
       url: 'http://127.0.0.1:8788/health',

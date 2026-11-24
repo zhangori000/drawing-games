@@ -19,7 +19,6 @@ export interface UntimedPhaseState {
 export interface TimedPhaseState {
   readonly type: TimedPhaseName
   readonly enteredAtMs: number
-  /** Absolute server timestamp; reconnecting clients derive remaining time. */
   readonly deadlineAtMs: number
 }
 
@@ -147,7 +146,6 @@ export function nextPhaseAfterRound(
   return completedRounds >= settings.rounds ? 'showdown' : 'word-draft'
 }
 
-/** Returns one drawer per team using an independent, stable round-robin. */
 export function getDrawersForRound(
   rosters: TeamRosters,
   roundNumber: number,
@@ -173,11 +171,6 @@ export function createDrawerSchedule(
   )
 }
 
-/**
- * A team may vote to forfeit at any point of a running match: the word
- * draft, drawing, the results between rounds, and the Showdown. The clock
- * never stops for the vote, except that results wait for an open vote.
- */
 export const SURRENDER_PHASES = [
   'word-draft',
   'drawing',
@@ -208,11 +201,6 @@ export interface SurrenderEligibilityInput {
   readonly settings: SurrenderSettings
 }
 
-/**
- * Whether a team may vote to surrender (forfeit), the same rule for A and B.
- * With a minimum deficit only a team trailing by at least that much may;
- * with none (the live rules, `SURRENDER_RULES`) either team may.
- */
 export function getSurrenderEligibility(
   input: SurrenderEligibilityInput,
 ): SurrenderEligibility {

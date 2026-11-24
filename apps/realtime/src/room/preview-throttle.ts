@@ -11,11 +11,6 @@ const globalTimers: TimerApi = {
 	clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
 };
 
-/**
- * At most one preview per canvas per interval, with a trailing flush: a
- * request inside the window schedules exactly one send at its end, which
- * reflects whatever the canvas looks like by then.
- */
 export class PreviewThrottle {
 	private readonly lastSentAtMs = new Map<string, number>();
 	private readonly pending = new Map<string, unknown>();
@@ -42,7 +37,6 @@ export class PreviewThrottle {
 		this.pending.set(canvasId, handle);
 	}
 
-	/** Cancels trailing sends and forgets history (new match, room reset). */
 	clear(): void {
 		for (const handle of this.pending.values()) this.timers.clearTimeout(handle);
 		this.pending.clear();
@@ -54,7 +48,6 @@ export class PreviewThrottle {
 		try {
 			this.send(canvasId);
 		} catch (error) {
-			// Runs from a timer, where nothing else would catch it.
 			console.error('room: preview send failed', describeError(error));
 		}
 	}

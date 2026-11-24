@@ -1,13 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `fantasy` pack. Ids derive from `fantasy/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const FANTASY_PACK: WordPackData = {
   id: 'fantasy',
   words: [
-    // Easy
     {
       term: 'dragon',
       difficulty: 'easy',
@@ -260,7 +255,6 @@ export const FANTASY_PACK: WordPackData = {
         'A U-shaped iron shoe nailed above a door, tips up, to catch good luck.',
     },
 
-    // Medium
     {
       term: 'giant',
       difficulty: 'medium',
@@ -646,7 +640,6 @@ export const FANTASY_PACK: WordPackData = {
         'A sparkling royal collection of crowns, rings and gem-topped rods locked in a vault.',
     },
 
-    // Hard
     {
       term: 'griffin',
       difficulty: 'hard',

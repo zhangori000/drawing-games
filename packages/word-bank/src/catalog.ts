@@ -16,9 +16,7 @@ export type CatalogWordStatus = 'active' | 'inactive'
 export type WordCollectionStatus = 'active' | 'inactive'
 
 export interface CatalogWordProvenance {
-  /** Account, admin, or system identifier. It is deliberately provider-neutral. */
   readonly createdBy?: string
-  /** Import file, catalog revision, or other opaque lineage reference. */
   readonly sourceReference?: string
   readonly generator?: GeneratorIdentity
   readonly model?: ModelIdentity
@@ -27,7 +25,6 @@ export interface CatalogWordProvenance {
 export interface CatalogWord {
   readonly id: string
   readonly term: string
-  /** NFKC-normalized, whitespace-collapsed, case-folded canonical term. */
   readonly canonicalTerm: string
   readonly definition: string
   readonly locale: string
@@ -37,7 +34,6 @@ export interface CatalogWord {
   readonly provenance: CatalogWordProvenance
   readonly status: CatalogWordStatus
   readonly eligibleForPlay: boolean
-  /** Monotonic optimistic-concurrency version for this stable word ID. */
   readonly version: number
   readonly createdAt: string
   readonly updatedAt: string
@@ -49,7 +45,6 @@ export interface WordCollection {
   readonly normalizedName: string
   readonly kind: 'master' | 'custom'
   readonly status: WordCollectionStatus
-  /** Stable word IDs; word text is never copied into a collection. */
   readonly wordIds: readonly string[]
 }
 
@@ -105,10 +100,6 @@ export interface ImportCatalogWordsResult {
   readonly words: readonly CatalogWord[]
 }
 
-/**
- * Persistence transaction used by the domain service. A SQL transaction,
- * Durable Object storage transaction, or test adapter can implement this port.
- */
 export interface WordCatalogTransaction {
   getWord(id: string): Promise<CatalogWord | undefined>
   findWordByLocaleAndCanonicalTerm(
@@ -126,7 +117,6 @@ export interface WordCatalogTransaction {
   saveCustomCollection(collection: CustomWordCollection): Promise<void>
 }
 
-/** Storage-agnostic repository boundary owned by the word-catalog domain. */
 export interface WordCatalogRepository {
   getWord(id: string): Promise<CatalogWord | undefined>
   findWordByLocaleAndCanonicalTerm(
@@ -478,10 +468,6 @@ export class WordCatalogService {
     })
   }
 
-  /**
-   * Validates the whole import before its first write. The repository transaction
-   * provides the second safety net if a storage operation fails mid-commit.
-   */
   async importWords(
     input: unknown,
   ): Promise<WordCatalogResult<ImportCatalogWordsResult>> {
@@ -860,9 +846,7 @@ function parseLocale(
     try {
       const locales = Intl.getCanonicalLocales(input)
       if (locales.length === 1) return locales[0] ?? null
-    } catch {
-      // Add one stable validation issue below.
-    }
+    } catch {}
   }
   issues.push({
     code: 'input.invalid',

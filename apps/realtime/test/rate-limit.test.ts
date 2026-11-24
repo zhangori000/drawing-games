@@ -8,11 +8,9 @@ describe('TokenBucket', () => {
 	it('allows a full burst, then refills at the sustained rate', () => {
 		const bucket = new TokenBucket({ capacity: 3, refillPerSecond: 2 }, 1_000);
 		expect([bucket.take(1_000), bucket.take(1_000), bucket.take(1_000)]).toEqual([0, 0, 0]);
-		// Empty: the next token is 500 ms away.
 		expect(bucket.take(1_000)).toBe(500);
 		expect(bucket.take(1_250)).toBe(250);
 		expect(bucket.take(1_500)).toBe(0);
-		// Refill never exceeds the capacity.
 		const later = 60_000;
 		expect([bucket.take(later), bucket.take(later), bucket.take(later)]).toEqual([0, 0, 0]);
 		expect(bucket.take(later)).toBeGreaterThan(0);
@@ -41,7 +39,6 @@ describe('KeyedRateLimiter', () => {
 		const limiter = new KeyedRateLimiter({ capacity: 1, refillPerSecond: 1 }, 2);
 		limiter.take('a', 0);
 		limiter.take('b', 0);
-		// Touching `a` makes `b` the oldest.
 		expect(limiter.take('a', 0)).toBeGreaterThan(0);
 		limiter.take('c', 0);
 		expect(limiter.size).toBe(2);

@@ -23,11 +23,6 @@ import {
 
 type Command<T extends RoomCommand['type']> = Extract<RoomCommand, { type: T }>
 
-/**
- * Locks a team's word; drawing starts once both teams have one. In a
- * shared-word round the picker's card is also the other team's word: it
- * becomes that team's only card, chosen by `shared`.
- */
 function lockWord(
   ctx: RoomContext,
   team: TeamId,
@@ -58,7 +53,6 @@ function lockWord(
   }
 }
 
-/** The actor's team round, if they are its drawer during an open draft. */
 function requireOpenDraft(
   ctx: RoomContext,
   actorId: string,
@@ -99,12 +93,6 @@ export function handleDraftSelect(
   lockWord(ctx, drawer.team, command.wordId, 'drawer')
 }
 
-/**
- * The shared-word picker's drawer marks the card they are considering (or
- * clears it with null), so the other team's drawer can watch the choice
- * before it is locked in. Only in a shared-word round: with each team
- * picking its own word nobody else could see it.
- */
 export function handleDraftHighlight(
   ctx: RoomContext,
   command: Command<'draft.highlight'>,
@@ -127,12 +115,6 @@ export function handleDraftHighlight(
   }))
 }
 
-/**
- * Swaps one card for another of the same difficulty, excluding every live
- * card (both teams') and every word replaced earlier this round; refused
- * when no such word is left (tiny custom-only lists). "Seen it" goes to the
- * drawer's in-room avoid memory, "don't know it" to soft memory.
- */
 export function handleDraftReplace(
   ctx: RoomContext,
   command: Command<'draft.replace'>,
@@ -177,7 +159,6 @@ export function handleDraftReplace(
         round.teams[team].replacements.map((entry) => entry.replacedWordId),
       ),
       wordMemory: ctx.state.wordMemory,
-      // Never the other team's cards: one could be their locked answer.
       allowOpponentCards: false,
     },
     random,
@@ -192,7 +173,6 @@ export function handleDraftReplace(
     options: current.options.map((option, optionIndex) =>
       optionIndex === index ? toDraftOption(replacement) : option,
     ),
-    // A swapped-out card is no longer the one being considered.
     ...(current.highlightedWordId === replaced.wordId
       ? { highlightedWordId: null }
       : {}),
@@ -217,11 +197,6 @@ export function handleDraftReplace(
   }))
 }
 
-/**
- * A random card for a drawer who is not choosing (the deadline, or a bot):
- * one never drawn in this room when there is one, so the room only repeats
- * a word when every card left is a repeat.
- */
 function automaticPick(
   ctx: RoomContext,
   teamRound: TeamRoundState,
@@ -229,7 +204,6 @@ function automaticPick(
   return ctx.rng.pick(automaticCandidates(ctx, teamRound))
 }
 
-/** The cards an automatic pick chooses among (see `automaticPick`). */
 function automaticCandidates(
   ctx: RoomContext,
   teamRound: TeamRoundState,
@@ -244,12 +218,6 @@ function automaticCandidates(
   return fresh.length > 0 ? fresh : teamRound.options
 }
 
-/**
- * Draft deadline: every unchosen team with cards of its own gets a card (in
- * a shared-word round, only the picker; its card then goes to the other
- * team too). A shared-word picker who highlighted a card gets that one,
- * the card the other drawer watched them settle on; otherwise a random one.
- */
 export function autoPickAndStartDrawing(ctx: RoomContext): void {
   for (const team of TEAM_IDS) {
     const round = requireRound(ctx.state)
@@ -263,7 +231,6 @@ export function autoPickAndStartDrawing(ctx: RoomContext): void {
   }
 }
 
-/** The bot's cards, while it is the drawer of a draft it still has to pick. */
 function botOpenDraft(
   ctx: RoomContext,
   botId: string,
@@ -279,11 +246,6 @@ function botOpenDraft(
   return picksOwnWord(round, bot.team) ? { bot, teamRound } : null
 }
 
-/**
- * A practice bot drawer picks one of its cards: the one it marked as the
- * shared word, otherwise one at random. A bot waiting for the other team's
- * shared pick has no cards and does nothing.
- */
 export function botPickWord(ctx: RoomContext, botId: string): void {
   const draft = botOpenDraft(ctx, botId)
   if (draft === null) return
@@ -295,18 +257,11 @@ export function botPickWord(ctx: RoomContext, botId: string): void {
   lockWord(ctx, bot.team, card.wordId, 'drawer')
 }
 
-/**
- * A practice bot picking the shared word marks a card it is considering (a
- * different one each time), so the other team's drawer watches a bot's
- * choice as they would a person's. The last card it marks is the one it
- * locks in.
- */
 export function botHighlightWord(ctx: RoomContext, botId: string): void {
   const draft = botOpenDraft(ctx, botId)
   if (draft === null) return
   const { bot, teamRound } = draft
   if (requireRound(ctx.state).wordPicker !== bot.team) return
-  // Each look moves to another card it could pick, so the watcher sees it.
   const candidates = automaticCandidates(ctx, teamRound)
   const others = candidates.filter(
     (option) => option.wordId !== teamRound.highlightedWordId,

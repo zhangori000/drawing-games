@@ -3,15 +3,6 @@ import { STOP_WORDS, answerTokens } from './text'
 
 type CompoundPosition = 'start' | 'end' | 'either'
 
-/**
- * Common heads and tails of English compound nouns. A token that starts or
- * ends with one of these (leaving at least `MIN_COMPOUND_REST` letters) joins
- * that family, so `cupcake` sits with `cup` and `cake`, `snowman` with `snow`
- * and `man`. Parts that often occur by accident inside unrelated words are
- * left out (`ice` in police, `corn` in unicorn, `sand` in sandwich) or only
- * count in the position where they are reliable (`man` only as a tail, since
- * mantis and mango are not men; `ball` only as a tail, since balloon).
- */
 const COMPOUND_PARTS: ReadonlyMap<string, CompoundPosition> = new Map([
   ['air', 'start'],
   ['ball', 'end'],
@@ -67,13 +58,6 @@ const COMPOUND_PARTS: ReadonlyMap<string, CompoundPosition> = new Map([
 const MIN_COMPOUND_REST = 3
 const MIN_STEM_TOKEN_LENGTH = 3
 
-/**
- * Coarse word-family keys used to avoid offering `snowman` next to
- * `snowball`, or one team drawing `fire truck` while the other draws `fire`.
- * Tokens are singularized; `-ing` verbs also contribute their base verb
- * (`running` sits with `home run`, `waving` with `wave`); compounds also
- * contribute their known parts.
- */
 export function wordStems(term: string): string[] {
   const stems = new Set<string>()
   for (const token of answerTokens(term)) {
@@ -91,7 +75,6 @@ export function wordStems(term: string): string[] {
   return [...stems]
 }
 
-/** True when the two terms share at least one word-family stem. */
 export function sharesWordStem(left: string, right: string): boolean {
   const leftStems = new Set(wordStems(left))
   return wordStems(right).some((stem) => leftStems.has(stem))

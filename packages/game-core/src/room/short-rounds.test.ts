@@ -44,12 +44,9 @@ describe('short drawing times', () => {
   })
 
   it('opens the letter vote in time for a short round to use it', () => {
-    // Never later than 15 s before the end, or halfway through rounds of
-    // 30 s or less.
     expect(unlockFor(15, 30)).toBe(7)
     expect(unlockFor(30, 30)).toBe(15)
     expect(unlockFor(60, 90)).toBe(45)
-    // Unchanged whenever the host's time already fits.
     expect(unlockFor(45, 30)).toBe(30)
     expect(unlockFor(90, 30)).toBe(30)
     expect(unlockFor(120, 5)).toBe(5)
@@ -82,7 +79,6 @@ describe('short drawing times', () => {
     expect(driver.teamRound('A').solution?.breakdown).toMatchObject({
       secondsRemaining: 5,
       roundSeconds: 15,
-      // 1000 * 2 ** (-3 * 10 / 15): two thirds in, so two halvings.
       speedScore: 250,
       hintCost: 100,
     })

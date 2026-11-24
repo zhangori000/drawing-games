@@ -48,22 +48,13 @@ export type * from './connection-types'
 
 const SOCKET_OPEN = 1
 const CLOSE_NORMAL = 1000
-/** The server refused a message above its size cap. */
 const CLOSE_TOO_LARGE = 1009
 const CLOSE_REPLACED = 4001
-/** The host removed this member (or the room dropped their seat). */
 const CLOSE_REMOVED = 4003
 const CLOSE_NOT_FOUND = 4404
 export const DEFAULT_COMMAND_TIMEOUT_MS = 8_000
-/** Hidden at least this long: assume the socket may be dead on return. */
 export const STALE_AFTER_HIDDEN_MS = 30_000
-/** Above this many queued bytes, drawing batches wait and coalesce. */
 export const SOCKET_CONGESTION_BYTES = 256 * 1024
-/**
- * After a bind, commands with an `isCurrent` check wait for the room's first
- * view (sent right after the ack) so the check sees fresh state. This is the
- * fallback if that view never comes.
- */
 export const FRESH_VIEW_WAIT_MS = 2_000
 
 const OPAQUE_TOKEN_PATTERN = /^[A-Za-z0-9_.-]{16,256}$/
@@ -75,7 +66,6 @@ interface PendingCommand {
   readonly resolve: (status: AckStatus) => void
   readonly reject: (error: RoomCommandError) => void
   timer: unknown
-  /** The socket this command was last written to, and its encoded size. */
   sentOn: WebSocketLike | null
   sentBytes: number
   readonly isCurrent: (() => boolean) | null
@@ -95,11 +85,6 @@ interface Handshake {
   timer: unknown
 }
 
-/**
- * One tab's live link to a room: handshake, command acks, retries with the
- * same command ids, reconnects, and server clock tracking. Framework-free;
- * `useRoom` adapts it for React.
- */
 export class RoomConnection {
   readonly roomCode: string
   private readonly options: RoomConnectionOptions
@@ -131,14 +116,8 @@ export class RoomConnection {
   private readonly pending = new Map<string, PendingCommand>()
   private clientSeq: number
   private lastRoomSeq = 0
-  /** Bound, but the room's first view since the bind has not arrived yet. */
   private awaitingView = false
-  /** A `canvas.sync` is waiting for its ack (one at a time is enough). */
   private canvasSyncPending = false
-  /**
-   * The socket whose oversized command the room already named (its 1009
-   * close must not give up another command too).
-   */
   private oversizeNamedOn: WebSocketLike | null = null
   private viewWaitTimer: unknown = null
   private stopLifecycle: () => void = () => {}
@@ -171,30 +150,24 @@ export class RoomConnection {
     }
   }
 
-  /* ----------------------------- subscriptions ---------------------------- */
-
   getState = (): RoomConnectionState => this.state
 
-  /** State changes (status, view, member). Compatible with useSyncExternalStore. */
   subscribe = (listener: () => void): (() => void) => {
     this.stateListeners.add(listener)
     return () => this.stateListeners.delete(listener)
   }
 
-  /** Domain events, notices, and unattributed server errors. */
   onEvent(listener: (event: RoomConnectionEvent) => void): () => void {
     this.eventListeners.add(listener)
     return () => this.eventListeners.delete(listener)
   }
 
-  /** Best estimate of the server's clock, in epoch milliseconds. */
   serverNow = (): number => this.clock.now(this.now())
 
   get status(): RoomConnectionStatus {
     return this.state.status
   }
 
-  /** True while the socket is bound and not backed up. */
   canSendDrawing(): boolean {
     return this.isBoundAndOpen() && !this.isCongested()
   }
@@ -202,8 +175,6 @@ export class RoomConnection {
   isCongested(): boolean {
     return (this.socket?.bufferedAmount ?? 0) > SOCKET_CONGESTION_BYTES
   }
-
-  /* ------------------------------- lifecycle ------------------------------ */
 
   connect(): void {
     if (this.started || this.state.status === 'closed') return
@@ -216,7 +187,6 @@ export class RoomConnection {
     this.openSocket()
   }
 
-  /** Ends the connection for good (unmount). Pending commands are rejected. */
   dispose(): void {
     if (this.state.status === 'closed') return
     this.stopLifecycle()
@@ -226,11 +196,6 @@ export class RoomConnection {
     this.setState({ status: 'closed' })
   }
 
-  /**
-   * Reconnect right away instead of waiting out the backoff. After a long
-   * time in the background a socket can look open but be dead (mobile
-   * Safari often never fires `close`), so it is replaced and resumed.
-   */
   wake(info: WakeInfo = {}): void {
     if (this.reconnectTimer !== null) {
       this.clearReconnectTimer()
@@ -244,29 +209,18 @@ export class RoomConnection {
     }
   }
 
-  /** Take the seat back after another tab replaced this one. */
   reclaim(): void {
     if (this.state.status !== 'replaced') return
     this.attempt = 0
     this.openSocket()
   }
 
-  /**
-   * Asks the room for authoritative canvases again (after local ink was
-   * dropped unsent) with `canvas.sync`: the room resends every canvas this
-   * member may see, in full or as a preview by the usual access rules, on
-   * the same socket. If the room refuses it (an older room answers
-   * `BAD_COMMAND`) or never answers, the seat is resumed on a fresh socket
-   * instead, since a fresh bind also sends full snapshots.
-   */
   resync(): void {
     if (this.isTerminal() || this.state.status === 'replaced') return
     if (this.reconnectTimer !== null) {
       this.wake()
       return
     }
-    // Not bound yet, or the room is closing this socket (1009) after naming
-    // an oversized command: the coming bind sends fresh snapshots anyway.
     if (!this.bound || this.canvasSyncPending) return
     if (this.oversizeNamedOn !== null && this.oversizeNamedOn === this.socket) {
       return
@@ -279,8 +233,6 @@ export class RoomConnection {
       },
       (error: unknown) => {
         this.canvasSyncPending = false
-        // A bind since then already sent fresh snapshots; a closed or
-        // expired seat has nothing to resync.
         if (this.socket !== socket || !this.bound) return
         if (isRoomCommandError(error) && !syncFallsBack(error)) return
         this.attempt = 0
@@ -288,8 +240,6 @@ export class RoomConnection {
       },
     )
   }
-
-  /* ------------------------------ handshake ------------------------------- */
 
   join(params: JoinParams): Promise<void> {
     if (this.bound) {
@@ -339,8 +289,6 @@ export class RoomConnection {
       if (!this.bound) this.setState({ status: this.unboundStatus() })
     }, this.commandTimeoutMs)
     this.pendingJoin = pendingJoin
-    // "Join as someone new": this tab stops using any saved seat. Storage is
-    // left alone because another tab may still be playing as it.
     if (this.handshake?.kind !== 'resume') this.seat = null
     this.setState({ status: 'joining', savedSeat: null })
 
@@ -354,7 +302,6 @@ export class RoomConnection {
     return promise
   }
 
-  /** "Continue as X": adopt the seat another tab saved. */
   resumeSavedSeat(): void {
     const saved = this.seats.loadLatestSeat(this.roomCode)
     if (!saved || this.bound) return
@@ -375,17 +322,11 @@ export class RoomConnection {
     }
   }
 
-  /**
-   * Leaves the room and forgets this tab's seat. The socket is replaced by a
-   * fresh, unbound one so the same screen can offer "join again".
-   */
   async leave(): Promise<void> {
     if (this.bound) {
       try {
         await this.send({ type: 'room.leave' })
-      } catch {
-        // Leaving is best effort: the seat is forgotten locally regardless.
-      }
+      } catch {}
     }
     if (this.seat) this.seats.forgetSeat(this.roomCode, this.seat.memberId)
     this.seat = null
@@ -396,21 +337,12 @@ export class RoomConnection {
     if (!this.isTerminal()) this.openSocket()
   }
 
-  /* ------------------------------- commands ------------------------------- */
-
-  /**
-   * Sends a command and resolves with the server's ack. While disconnected the
-   * command waits; after a reconnect and resume it is resent with the same
-   * commandId/clientSeq so the room applies it at most once.
-   */
   send(command: RoomCommand, options: SendOptions = {}): Promise<AckStatus> {
     if (this.isTerminal()) {
       return Promise.reject(
         new RoomCommandError('CLOSED', 'This room connection has ended.'),
       )
     }
-    // Drawing batches are built by the canvas store and are hot; everything
-    // else is cheap to validate before it can fail on the server.
     if (
       command.type !== 'drawing.batch' &&
       !clientCommandSchema.safeParse(command).success
@@ -457,9 +389,6 @@ export class RoomConnection {
     })
   }
 
-  /* ------------------------------- internals ------------------------------ */
-
-  /** No automatic reconnects. `leave()` can still start over after `removed`. */
   private isTerminal(): boolean {
     const { status } = this.state
     return status === 'closed' || status === 'not-found' || status === 'removed'
@@ -477,7 +406,6 @@ export class RoomConnection {
     )
   }
 
-  /** What to show while not bound, so the join form does not flicker. */
   private unboundStatus(): RoomConnectionStatus {
     if (this.pendingJoin) return 'joining'
     if (!this.seat && this.offeredJoin) return 'needs-join'
@@ -514,12 +442,9 @@ export class RoomConnection {
       if (this.socket !== socket) return
       this.handleClose(socket, event.code)
     }
-    socket.onerror = () => {
-      // A close event always follows; reconnect logic lives there.
-    }
+    socket.onerror = () => {}
   }
 
-  /** Detaches and closes the current socket without triggering reconnects. */
   private dropSocket(code: number): void {
     const socket = this.socket
     if (!socket) return
@@ -531,9 +456,7 @@ export class RoomConnection {
     socket.onerror = null
     try {
       socket.close(code)
-    } catch {
-      // Already closing.
-    }
+    } catch {}
   }
 
   private unbind(): void {
@@ -578,7 +501,6 @@ export class RoomConnection {
     const handshake: Handshake = { kind, commandId, timer: null }
     handshake.timer = this.timers.setTimeout(() => {
       if (this.handshake !== handshake) return
-      // No answer: treat the socket as dead and start over.
       this.handshake = null
       this.dropSocket(CLOSE_NORMAL)
       this.scheduleReconnect()
@@ -626,7 +548,6 @@ export class RoomConnection {
       }
     }
 
-    // The room sends this socket a fresh view right after the ack.
     this.awaitingView = true
     this.clearViewWait()
     this.viewWaitTimer = this.timers.setTimeout(() => {
@@ -636,7 +557,6 @@ export class RoomConnection {
 
     const socket = this.socket
     this.setState({ status: 'open', savedSeat: null })
-    // State listeners may already have sent (and written) new commands.
     for (const entry of [...this.pending.values()]) {
       if (!this.isBoundAndOpen() || this.socket !== socket) break
       if (entry.sentOn === socket || this.waitsForView(entry)) continue
@@ -644,12 +564,10 @@ export class RoomConnection {
     }
   }
 
-  /** Commands that check freshness wait for the first view after a bind. */
   private waitsForView(entry: PendingCommand): boolean {
     return this.awaitingView && entry.isCurrent !== null
   }
 
-  /** Writes the commands held for a fresh view (or drops stale ones). */
   private releaseAfterView(): void {
     if (!this.awaitingView) return
     this.awaitingView = false
@@ -673,11 +591,6 @@ export class RoomConnection {
     this.handshake = null
   }
 
-  /**
-   * Writes a pending command, unless it is over the room's message cap: the
-   * room would close the socket (1009) and every resume would resend it, so
-   * it is refused here with `TOO_LARGE` instead.
-   */
   private writeCommand(entry: PendingCommand): void {
     const socket = this.socket
     if (!socket) return
@@ -832,14 +745,6 @@ export class RoomConnection {
     this.emit({ type: 'error', error })
   }
 
-  /**
-   * The room refused a message as too large and is about to close the
-   * socket with 1009. A command it names is given up now, like one the
-   * local size check refuses (`TOO_LARGE`, which its caller handles), and
-   * the close then drops nothing else. Without a name the close gives up
-   * the largest command sent on the socket. Either way the resume after the
-   * close brings fresh canvases, and this is not an error to show.
-   */
   private handleMessageTooLarge(commandId: string | undefined): void {
     const entry = commandId === undefined ? null : this.pending.get(commandId)
     if (!entry || entry.sentOn !== this.socket) return
@@ -849,7 +754,6 @@ export class RoomConnection {
 
   private handleResumeRejected(event: ErrorServerEvent): void {
     if (event.code !== 'UNAUTHORIZED') {
-      // Transient trouble (e.g. INTERNAL): retry the resume on a new socket.
       this.dropSocket(CLOSE_NORMAL)
       this.scheduleReconnect()
       return
@@ -884,7 +788,6 @@ export class RoomConnection {
       view: state,
       memberId: me?.memberId ?? this.state.memberId,
     })
-    // Listeners have seen the fresh view; held commands can check it now.
     if (this.awaitingView) this.releaseAfterView()
   }
 
@@ -905,8 +808,6 @@ export class RoomConnection {
     this.seat = { ...seat, savedAtMs: this.now() }
     this.setState({ memberId: seat.memberId })
     this.emit({ type: 'session.issued', memberId: seat.memberId })
-    // Servers may send the private session event before the ack; either one
-    // completes the handshake.
     if (!this.bound && this.handshake) this.completeHandshake()
   }
 
@@ -937,13 +838,6 @@ export class RoomConnection {
     this.scheduleReconnect()
   }
 
-  /**
-   * The room refused something this socket sent as too large, despite the
-   * local size check (e.g. a smaller server cap). Resending it after the
-   * resume would fail the same way forever, so the largest command written
-   * to that socket is given up. Each 1009 drops one command, so repeated
-   * closes always make progress.
-   */
   private dropOversizedCommand(socket: WebSocketLike): void {
     let largest: PendingCommand | null = null
     for (const entry of this.pending.values()) {
@@ -953,11 +847,6 @@ export class RoomConnection {
     if (largest) this.rejectTooLarge(largest)
   }
 
-  /**
-   * Close 4003: the host removed this member. The room has already deleted
-   * the seat, so it is forgotten here and nothing reconnects; `leave()`
-   * offers a fresh join.
-   */
   private enterRemoved(): void {
     this.clearReconnectTimer()
     if (this.seat) this.seats.forgetSeat(this.roomCode, this.seat.memberId)
@@ -1037,12 +926,9 @@ export class RoomConnection {
 function writeTo(socket: WebSocketLike, data: string): void {
   try {
     socket.send(data)
-  } catch {
-    // The socket is closing; pending commands are resent after reconnect.
-  }
+  } catch {}
 }
 
-/** The room's `BAD_COMMAND` for a message over its size cap (1009 follows). */
 function isMessageTooLarge(event: ErrorServerEvent): boolean {
   return (
     event.code === 'BAD_COMMAND' &&
@@ -1050,11 +936,6 @@ function isMessageTooLarge(event: ErrorServerEvent): boolean {
   )
 }
 
-/**
- * Whether a failed `canvas.sync` should fall back to a reconnect: yes when
- * the room did not understand it (an older room), failed, or did not answer;
- * no when the seat or connection is gone, which a reconnect cannot fix.
- */
 function syncFallsBack(error: RoomCommandError): boolean {
   return (
     error.code !== 'CLOSED' &&
@@ -1063,11 +944,6 @@ function syncFallsBack(error: RoomCommandError): boolean {
   )
 }
 
-/**
- * A word-history list as `room.join` accepts it: valid ids only, at most
- * 300, or nothing at all (a list the schema would refuse is left out rather
- * than failing the join).
- */
 function joinWordIds(ids: readonly string[] | undefined): string[] {
   const valid = (ids ?? []).filter(isRecordableWordId).slice(0, 300)
   return valid.length > 0 && recentWordIdsSchema.safeParse(valid).success

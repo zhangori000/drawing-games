@@ -1,9 +1,5 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `food` pack. Ids derive from `food/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const FOOD_PACK: WordPackData = {
   id: 'food',
   words: [

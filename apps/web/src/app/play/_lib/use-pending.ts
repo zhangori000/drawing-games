@@ -3,21 +3,12 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 export interface Pending {
-  /** True while the command started under `key` has not settled. */
   has(key: string): boolean
   readonly any: boolean
-  /**
-   * Runs `task` under `key` unless one is already in flight. Resolves to
-   * whether it succeeded; never rejects, because the room client already
-   * turns failures into toasts.
-   */
   run(key: string, task: () => Promise<unknown>): Promise<boolean>
 }
 
-/** In-flight tracking so buttons disable while their command is pending. */
 export function usePending(): Pending {
-  // The ref answers "is it running?" synchronously for double clicks; the
-  // state copy re-renders the buttons.
   const inFlight = useRef(new Set<string>())
   const [keys, setKeys] = useState<readonly string[]>([])
 

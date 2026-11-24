@@ -1,10 +1,5 @@
 import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from './constants';
 
-/**
- * Random identifiers and token hashing, WebCrypto only.
- * SECURITY: resume tokens are bearer secrets for a room seat. Only their
- * SHA-256 hashes are stored, and they are never logged.
- */
 const encoder = new TextEncoder();
 
 const MEMBER_ID_BYTES = 9;
@@ -17,7 +12,6 @@ export function randomBase64Url(byteLength: number): string {
 	return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/** `m_` + 12 base64url characters. */
 export function createMemberId(): string {
 	return `m_${randomBase64Url(MEMBER_ID_BYTES)}`;
 }
@@ -37,7 +31,6 @@ export function randomUint32(): number {
 	return crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 }
 
-/** The alphabet has 32 symbols, so masking a random byte is unbiased. */
 export function generateRoomCode(): string {
 	const bytes = crypto.getRandomValues(new Uint8Array(ROOM_CODE_LENGTH));
 	let code = '';

@@ -13,35 +13,15 @@ import { effectiveWordLengthMode } from './settings'
 import { roomPool } from './words'
 import type { BotScheduleItem, RoomState } from './types'
 
-/** Bot drawers pick a card this long into the draft. */
 const DRAFT_PICK_DELAY_MS = { min: 2_000, max: 5_000 } as const
-/**
- * A bot picking the one shared word takes a little longer and goes from
- * card to card on the way, marking each one it looks at, so the other
- * team's drawer watches the choice being made as they would with a person.
- * The last card it marks is the one it locks in.
- */
 const SHARED_PICK_DELAY_MS = { min: 4_000, max: 7_000 } as const
 const SHARED_FIRST_LOOK_MS = 900
 const SHARED_LOOK_INTERVAL_MS = 1_200
-/** A bot drawer lays out its blanks one stroke at a time, this fast. */
 const OUTLINE_INTERVAL_MS = { min: 250, max: 450 } as const
-/**
- * Letters a bot drawer reveals: at most this share of them, and never all,
- * spread over this window of the time budget. A practice puzzle, not the
- * answer written out.
- */
 const MAX_REVEAL_SHARE = 0.6
 const REVEAL_WINDOW = { start: 0.15, end: 0.75 } as const
 const REVEAL_JITTER_MS = 1_500
 
-/**
- * One timing model for every bot guesser, whoever draws, so both teams of
- * a practice match play by the same clock: the correct guess lands in this
- * share of the time budget, and with `miss` odds it never comes (normal
- * rounds only). Harder words take longer and fail more, which is what the
- * difficulty bonus pays for.
- */
 const SOLVE_MODEL: Readonly<
   Record<WordDifficulty, { min: number; max: number; miss: number }>
 > = Object.freeze({
@@ -53,7 +33,6 @@ const WRONG_GUESSES = { min: 1, max: 3 } as const
 const FIRST_GUESS_DELAY_MS = 1_500
 const WRONG_GUESS_ATTEMPTS = 12
 
-/** Keeps the schedule sorted by time; equal times keep insertion order. */
 export function scheduleBotItem(ctx: RoomContext, item: BotScheduleItem): void {
   const schedule = ctx.state.bots.schedule
   let index = schedule.length
@@ -78,7 +57,6 @@ export function takeNextBotItem(ctx: RoomContext): BotScheduleItem | null {
   return first
 }
 
-/** Drops planned actions (and stroke progress) for a finished canvas. */
 export function dropBotCanvas(ctx: RoomContext, canvasId: string): void {
   const { schedule, strokesDrawn } = ctx.state.bots
   const remaining = schedule.filter(
@@ -135,25 +113,11 @@ export interface CanvasPlan {
   readonly term: string
   readonly aliases: readonly string[]
   readonly difficulty: WordDifficulty
-  /** Time the bots plan around (the remaining round, or a showdown card). */
   readonly budgetMs: number
-  /** Terms bots must never use as wrong guesses (every live card). */
   readonly reservedTerms: readonly string[]
-  /**
-   * Whether a bot guesser may never get it (default true). Off for showdown
-   * cards, which have no per-card deadline to end a stuck card.
-   */
   readonly canMiss?: boolean
 }
 
-/**
- * Whether `team`'s guessers can see their word's letter pattern right now:
- * a normal round's drawing with word length shown, or revealed by the
- * team's vote. Never during a showdown card (no length is shown there), or
- * while the length is never shown or clues are off (`effectiveWordLengthMode`).
- * A bot drawer only draws the blanks once this holds, so the canvas never
- * gives away the letter count the room's settings keep hidden.
- */
 export function botPatternVisible(state: RoomState, team: TeamId): boolean {
   const round = state.match?.round
   if (state.phase !== 'drawing' || round === null || round === undefined) {
@@ -163,18 +127,12 @@ export function botPatternVisible(state: RoomState, team: TeamId): boolean {
   return mode === 'shown' || round.teams[team].hint.revealed
 }
 
-/**
- * Where a bot drawer's blanks go: across the whole text area when the length
- * is shown from the start, else under the letter tray, which holds the
- * letters revealed before the team could see the length.
- */
 export function botPuzzleLayout(state: RoomState): PuzzleLayout {
   return effectiveWordLengthMode(state.settings) === 'shown'
     ? 'full'
     : 'below-tray'
 }
 
-/** Schedules the blanks (and hyphens/apostrophes), quickly, from now. */
 function scheduleBotOutline(
   ctx: RoomContext,
   botId: string,
@@ -195,11 +153,6 @@ function scheduleBotOutline(
   return at
 }
 
-/**
- * The team just revealed its word's length by vote: a bot drawing for it
- * now draws the blanks, and its later letters land in them (letters already
- * shown stay loose in the tray).
- */
 export function planBotOutlineOnReveal(ctx: RoomContext, team: TeamId): void {
   const teamRound = ctx.state.match?.round?.teams[team]
   if (teamRound === undefined || teamRound.solution !== null) return
@@ -211,13 +164,6 @@ export function planBotOutlineOnReveal(ctx: RoomContext, team: TeamId): void {
   scheduleBotOutline(ctx, teamRound.drawerId, teamRound.canvasId, word.term)
 }
 
-/**
- * Schedules a bot drawer's letter puzzle. With the pattern visible to the
- * team (`botPatternVisible`) it draws a blank per letter first and reveals
- * letters into them (see `renderLetterPuzzle`); otherwise it reveals them as
- * loose tiles in the tray (`renderLooseLetter`), never drawing blanks, so
- * the exact letter count stays hidden as the room's settings say.
- */
 function planBotPuzzle(ctx: RoomContext, plan: CanvasPlan): void {
   const start = ctx.now
   const visible = botPatternVisible(ctx.state, plan.team)
@@ -228,7 +174,6 @@ function planBotPuzzle(ctx: RoomContext, plan: CanvasPlan): void {
   const reveals = Math.min(
     letters - 1,
     Math.floor(letters * MAX_REVEAL_SHARE),
-    // Loose letters each need a tray cell; blanks never run out.
     visible ? letters : LETTER_TRAY_CELLS,
   )
   if (reveals <= 0) return
@@ -259,16 +204,6 @@ function planBotPuzzle(ctx: RoomContext, plan: CanvasPlan): void {
   }
 }
 
-/**
- * Plans practice-bot behavior for a fresh canvas starting at `ctx.now`. A
- * bot drawer draws a letter puzzle: a few letters revealed over the budget
- * (never the whole word), in blanks once the team can see the length, so a
- * human guesser gets a fair puzzle rather than the answer to read. Every bot guesser follows
- * `SOLVE_MODEL` whoever draws: 1–3 wrong guesses, then the answer at a
- * random share of the budget, or (sometimes) never. A human drawer's ink
- * must also look like a real attempt before the answer lands (bot-runner).
- * Everything is drawn from the room PRNG.
- */
 export function planBotsForCanvas(ctx: RoomContext, plan: CanvasPlan): void {
   const start = ctx.now
   const drawer = findMember(ctx.state, plan.drawerId)
@@ -317,7 +252,6 @@ export function planBotsForCanvas(ctx: RoomContext, plan: CanvasPlan): void {
   }
 }
 
-/** Another pool word that is clearly wrong (never "close" or "partial"). */
 function pickWrongGuess(ctx: RoomContext, plan: CanvasPlan): string | null {
   const pool = roomPool(ctx.state.settings)
   if (pool.length === 0) return null

@@ -1,13 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `jobs` pack. Ids derive from `jobs/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const JOBS_PACK: WordPackData = {
   id: 'jobs',
   words: [
-    // Easy
     {
       term: 'doctor',
       difficulty: 'easy',
@@ -250,7 +245,6 @@ export const JOBS_PACK: WordPackData = {
       aliases: ['hair stylist'],
     },
 
-    // Medium
     {
       term: 'lifeguard',
       difficulty: 'medium',
@@ -616,7 +610,6 @@ export const JOBS_PACK: WordPackData = {
       aliases: ['bellboy'],
     },
 
-    // Hard
     {
       term: 'crossing guard',
       difficulty: 'hard',

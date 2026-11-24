@@ -20,13 +20,11 @@ export const ackServerEventSchema = z.strictObject({
   status: z.enum(['applied', 'duplicate']),
 })
 
-/** Room state remains domain-owned; the protocol guarantees JSON-safe transport. */
 export const snapshotServerEventSchema = z.strictObject({
   type: z.literal('room.snapshot'),
   state: z.json(),
 })
 
-/** Public domain events are named and versioned by the enclosing protocol. */
 export const domainServerEventSchema = z.strictObject({
   type: z.literal('domain.event'),
   name: domainEventNameSchema,
@@ -53,24 +51,12 @@ export const errorServerEventSchema = z.strictObject({
   details: z.json().optional(),
 })
 
-/**
- * `details` of a room `RATE_LIMITED` error: the command was refused by the
- * room's command budget, not applied, and may be resent unchanged (same
- * commandId) after `retryAfterMs`. Lenient so later fields stay compatible.
- */
 export const rateLimitDetailsSchema = z.object({
   retryAfterMs: z.number().int().positive().max(3_600_000),
 })
 
-/** Largest client message a room accepts, in UTF-8 bytes. */
 export const MAX_COMMAND_MESSAGE_BYTES = 64 * 1024
 
-/**
- * `details` of the `BAD_COMMAND` a room sends right before closing a socket
- * with 1009 for a message over `MAX_COMMAND_MESSAGE_BYTES`. The room names
- * the refused `commandId` when it can read it cheaply from the start of the
- * message. Lenient so later fields stay compatible.
- */
 export const messageTooLargeDetailsSchema = z.object({
   reason: z.literal('message-too-large'),
   maxBytes: z.number().int().positive(),

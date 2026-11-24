@@ -7,8 +7,6 @@ import {
   type WordLengthMode,
 } from '@drawing-games/game-core'
 
-/** Choices and copy for every lobby setting, derived from the room limits. */
-
 export interface Choice<T> {
   readonly value: T
   readonly label: string
@@ -121,10 +119,6 @@ export const VISIBILITY_CHOICES: readonly Choice<OpponentDraftVisibility>[] = [
   },
 ]
 
-/**
- * Why the hints for guessers are off while the other team sees the words on
- * offer (game-core's `ownWordCluesAllowed` is the rule).
- */
 export const CLUES_OFF_WITH_CARDS =
   'Hints are off because the other team can see the words on offer: one hint plus that list would give the word away.'
 
@@ -133,7 +127,6 @@ export const CUSTOM_MODE_LABELS: Readonly<Record<CustomWordsMode, string>> = {
   only: 'Only my words',
 }
 
-/** Moves one step, snapping to the grid and staying within the limits. */
 export function stepValue(
   value: number,
   spec: StepperSpec,
@@ -146,7 +139,6 @@ export function stepValue(
   return Math.min(spec.max, Math.max(spec.min, snapped))
 }
 
-/** "Use only my words" needs two full drafts' worth of custom words. */
 export function minimumCustomWordsForOnly(wordChoiceCount: number): number {
   return wordChoiceCount * 2
 }
@@ -154,13 +146,6 @@ export function minimumCustomWordsForOnly(wordChoiceCount: number): number {
 export type PackToggle =
   { readonly packIds: readonly string[] } | { readonly refused: string }
 
-/**
- * The packs after the host taps one, or why the tap is refused. The room
- * needs a pack on unless it plays only custom words and has two drafts'
- * worth (game-core's settings rule), so switching off the last pack is
- * refused here rather than sent: quick taps go out as one patch, and a
- * refused patch would undo every tap in it.
- */
 export function togglePackIds(
   settings: PackSettings,
   packId: string,
@@ -173,11 +158,6 @@ type PackSettings = Pick<
   'packIds' | 'customWords' | 'customWordsMode' | 'wordChoiceCount'
 >
 
-/**
- * The packs after the host switches a whole category (every one of
- * `packIds`) on or off, or why that is refused: the same last-pack rule as
- * `togglePackIds`. Packs already in the wanted state keep their place.
- */
 export function setPacksEnabled(
   settings: PackSettings,
   packIds: readonly string[],

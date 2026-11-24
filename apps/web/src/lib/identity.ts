@@ -9,22 +9,6 @@ import {
 } from './browser-storage'
 import { randomId } from './random-id'
 
-/**
- * Room seats and per-tab identity.
- *
- * A seat is the room's answer to `room.join`: the member id plus the opaque
- * resume token that re-binds a new socket to that member. The resume token is
- * a bearer secret: never log it, render it, or send it anywhere except a
- * `room.resume` command to its own room.
- *
- * Storage layout (localStorage unless noted):
- * - `dd.seat.<CODE>`            the most recent seat in this browser
- * - `dd.seat.<CODE>.<memberId>` every seat, so several tabs can each hold one
- * - `dd.tab.<CODE>` (session)   memberId of the seat this tab is playing as
- * - `dd.displayName`            the last name the player typed
- * - `dd.joinName.<CODE>` (session) the name typed with the code on the home page
- * - `dd.session` / `dd.clientSeq` (session) the protocol session for this tab
- */
 export interface Seat {
   readonly memberId: string
   readonly resumeToken: string
@@ -38,7 +22,6 @@ const DISPLAY_NAME_KEY = 'dd.displayName'
 const JOIN_NAME_PREFIX = 'dd.joinName.'
 const SESSION_ID_KEY = 'dd.session'
 const CLIENT_SEQ_KEY = 'dd.clientSeq'
-/** Rooms are deleted after 6 idle hours; a week covers any real comeback. */
 const SEAT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
 const MEMBER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
@@ -77,12 +60,10 @@ function parseSeat(value: unknown): Seat | null {
   }
 }
 
-/** The most recently saved seat for this room in this browser, if any. */
 export function loadLatestSeat(roomCode: string): Seat | null {
   return parseSeat(readJson('local', latestSeatKey(roomCode)))
 }
 
-/** The seat this tab already plays as (survives refresh), if any. */
 export function loadTabSeat(roomCode: string): Seat | null {
   const memberId = readString('session', tabKey(roomCode))
   if (!memberId) return null
@@ -91,7 +72,6 @@ export function loadTabSeat(roomCode: string): Seat | null {
   return parseSeat(readJson('local', memberSeatKey(roomCode, memberId)))
 }
 
-/** Marks this tab as playing `memberId` (the "Continue as X" choice). */
 export function claimSeatForTab(roomCode: string, memberId: string): void {
   writeString('session', tabKey(roomCode), memberId)
 }
@@ -109,7 +89,6 @@ export function saveSeat(
   return stored
 }
 
-/** Keeps the remembered name in sync with the room's de-duplicated name. */
 export function updateSeatDisplayName(
   roomCode: string,
   memberId: string,
@@ -130,10 +109,6 @@ export function updateSeatDisplayName(
   }
 }
 
-/**
- * Forgets a seat (after leaving, or when the room no longer recognizes it).
- * Defaults to this tab's seat.
- */
 export function forgetSeat(roomCode: string, memberId?: string): void {
   const target =
     memberId ??
@@ -169,7 +144,6 @@ export function rememberDisplayName(displayName: string): void {
   if (trimmed) writeString('local', DISPLAY_NAME_KEY, trimmed)
 }
 
-/** Mirrors the room's name rules (trim, collapse spaces, 24 chars). */
 export function normalizeDisplayName(raw: string): string {
   return raw.trim().replace(/\s+/g, ' ').slice(0, 24)
 }
@@ -178,10 +152,6 @@ function joinNameKey(roomCode: string): string {
   return `${JOIN_NAME_PREFIX}${roomCode}`
 }
 
-/**
- * Keeps the name typed beside the room code on the home page, for this tab,
- * so the room's join gate opens on the team step instead of asking again.
- */
 export function saveJoinName(roomCode: string, displayName: string): void {
   const name = normalizeDisplayName(displayName)
   if (!name) return
@@ -189,7 +159,6 @@ export function saveJoinName(roomCode: string, displayName: string): void {
   rememberDisplayName(name)
 }
 
-/** The name the home page handed over for this room, if any. */
 export function loadJoinName(roomCode: string): string | null {
   const stored = readString('session', joinNameKey(roomCode))
   return (stored && normalizeDisplayName(stored)) || null
@@ -199,7 +168,6 @@ export function clearJoinName(roomCode: string): void {
   removeKey('session', joinNameKey(roomCode))
 }
 
-/** Random, opaque protocol session id for this tab (kept across refreshes). */
 export function getTabSessionId(): string {
   const existing = readString('session', SESSION_ID_KEY)
   if (existing && SESSION_ID_PATTERN.test(existing)) return existing
@@ -208,10 +176,6 @@ export function getTabSessionId(): string {
   return created
 }
 
-/**
- * Last client sequence number used by this tab's session. Persisted so a
- * refresh keeps `clientSeq` increasing for the same `sessionId`.
- */
 export function loadClientSeq(): number {
   const value = Number(readString('session', CLIENT_SEQ_KEY))
   return Number.isSafeInteger(value) && value > 0 ? value : 0

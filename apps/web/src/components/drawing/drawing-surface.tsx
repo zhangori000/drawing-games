@@ -24,17 +24,14 @@ export interface DrawingSurfaceInteraction {
   readonly tool: DrawingTool
   readonly color: string
   readonly width: number
-  /** Receives drawing-model actions (send them via `actions.sendDrawing`). */
   readonly onOps: (ops: DrawingAction[]) => void
 }
 
 export interface DrawingSurfaceProps {
   readonly drawing: DrawingState
-  /** Present only for the active drawer. */
   readonly interactive?: DrawingSurfaceInteraction | null
   readonly ariaLabel: string
   readonly className?: string
-  /** Overlay content positioned over the paper (labels, chips). */
   readonly children?: ReactNode
 }
 
@@ -43,12 +40,6 @@ interface EraseGesture {
   readonly erased: Set<string>
 }
 
-/**
- * The 4:3 paper, letterboxed and centered in its parent. Renders on the next
- * animation frame after the drawing changes. When interactive it turns
- * pointer input (mouse, pen, touch) into drawing ops; it never lets the page
- * pan or zoom from a touch that starts on the paper.
- */
 export function DrawingSurface({
   drawing,
   interactive,
@@ -80,7 +71,6 @@ export function DrawingSurface({
     })
   }, [])
 
-  // Letterbox the paper inside whatever space the parent gives us.
   useEffect(() => {
     const frame = frameRef.current
     if (!frame) return
@@ -97,7 +87,6 @@ export function DrawingSurface({
     return () => observer.disconnect()
   }, [])
 
-  // Size the backing store (capped DPR) and repaint.
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || paper.width === 0) return
@@ -116,14 +105,12 @@ export function DrawingSurface({
     () => () => {
       if (frameRequest.current !== 0) {
         window.cancelAnimationFrame(frameRequest.current)
-        // Reset so a remount (React strict mode re-runs effects) can paint.
         frameRequest.current = 0
       }
     },
     [],
   )
 
-  // Safari pinch/rotate gestures must never zoom while touching the paper.
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -137,7 +124,6 @@ export function DrawingSurface({
     }
   }, [])
 
-  // Losing drawer rights mid-stroke: forget the gesture without emitting.
   useEffect(() => {
     if (interactive) return
     gestureRef.current.cancel()
@@ -167,16 +153,13 @@ export function DrawingSurface({
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (!interactive) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
-    // One finger draws; any extra touch is ignored (never zooms or adds ink).
     if (gestureRef.current.activePointerId !== null || eraseRef.current) return
     event.preventDefault()
 
     const canvas = event.currentTarget
     try {
       canvas.setPointerCapture(event.pointerId)
-    } catch {
-      // Synthetic or already-released pointers cannot be captured.
-    }
+    } catch {}
     const point = normalizePointer(event, canvas.getBoundingClientRect())
 
     if (interactive.tool === 'eraser') {

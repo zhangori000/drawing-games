@@ -8,17 +8,12 @@ import type { RolePlayer, TeamRoles } from '../../_lib/round-roles'
 
 const HEAD_CLASS =
   'pb-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-black/45'
-/** Names show in full: a long one wraps onto the next line. */
 const NAME_CELL_CLASS = 'align-top [overflow-wrap:anywhere]'
 
 function nameOf(player: RolePlayer): string {
   return player.isMe ? `${player.name} (you)` : player.name
 }
 
-/**
- * Who draws and who guesses, as three plain lines: a heading and one row
- * per team.
- */
 export function RoundRoles({
   teams,
 }: {

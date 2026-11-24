@@ -14,21 +14,17 @@ import { MAX_OPS_PER_EVENT } from './constants';
 import { domainEvent, encodeEnvelope, type OutgoingEvent } from './envelopes';
 import { safeSend, type BoundSocket, type SocketRegistry } from './sockets';
 
-/** Accepted drawing ops from one effect, ready to fan out. */
 export interface CanvasBatch {
 	readonly canvasId: string;
 	readonly team: TeamId;
 	readonly ops: readonly DrawingAction[];
-	/** The member who drew them (their socket already has them); null for bots. */
 	readonly authorId: string | null;
 }
 
 export interface CanvasChanges {
 	readonly resetIds: ReadonlySet<string>;
 	readonly batches: readonly CanvasBatch[];
-	/** Canvases whose document changed through drawing ops (previews are due). */
 	readonly drawnIds: ReadonlySet<string>;
-	/** canvasId → member whose ops hit the canvas cap; they get an authoritative snapshot. */
 	readonly overLimit: ReadonlyMap<string, string>;
 }
 
@@ -39,11 +35,6 @@ export const NO_CANVAS_CHANGES: CanvasChanges = Object.freeze({
 	overLimit: new Map<string, string>(),
 });
 
-/**
- * Everything the room sends after a change: per-viewer views (skipped when
- * unchanged), canvas ops for sockets that already hold the canvas, and
- * snapshots or previews for canvases a socket may newly see.
- */
 export class RoomOutbox {
 	private readonly previews = new WeakMap<DrawingDocument, CanvasPreview>();
 
@@ -60,12 +51,9 @@ export class RoomOutbox {
 		for (const ws of this.registry.socketsOf(memberId)) this.send(ws, state, event);
 	}
 
-	/** Each bound socket gets its own projection, unless only `seq` changed. */
 	views(state: RoomState, nowMs: number): void {
 		for (const { ws, memberId, entry } of this.registry.bound()) {
 			const view = projectRoomView(state, memberId, nowMs);
-			// seq moves on every accepted change (each drawing batch); a view
-			// that differs only in seq carries nothing new for the browser.
 			const comparable = JSON.stringify({ ...view, seq: 0 });
 			if (comparable === entry.lastView) continue;
 			entry.lastView = comparable;
@@ -77,12 +65,6 @@ export class RoomOutbox {
 		for (const socket of this.registry.bound()) this.deliverCanvases(state, changes, socket);
 	}
 
-	/**
-	 * `canvas.sync`: sends one socket a fresh copy of every canvas its member
-	 * may see now, under the same access rules as `canvasesFor` (snapshots
-	 * for full access, previews for preview-only access), whatever it was
-	 * sent before.
-	 */
 	resyncCanvases(state: RoomState, ws: WebSocket): void {
 		const socket = this.registry.bound().find((entry) => entry.ws === ws);
 		if (socket === undefined) return;
@@ -91,7 +73,6 @@ export class RoomOutbox {
 		this.deliverCanvases(state, NO_CANVAS_CHANGES, socket);
 	}
 
-	/** Sends the latest preview of a canvas to every socket limited to previews of it. */
 	previewToWatchers(state: RoomState, canvasId: string): void {
 		const canvas = this.canvases.get(canvasId);
 		if (canvas === null) return;
@@ -127,7 +108,6 @@ export class RoomOutbox {
 		entry.preview = new Set(access.preview);
 	}
 
-	/** Snapshot (completed strokes) plus ops that replay half-drawn strokes. */
 	private sendSnapshot(ws: WebSocket, state: RoomState, canvasId: string): void {
 		const canvas = this.canvases.get(canvasId);
 		if (canvas === null) return;

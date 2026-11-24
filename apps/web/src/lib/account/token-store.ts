@@ -2,10 +2,6 @@ import { ACCOUNT_TOKEN_PATTERN } from '@drawing-games/protocol'
 
 import { isRecord, readJson, removeKey, writeJson } from '../browser-storage'
 
-/**
- * The quick-account bearer token, kept in localStorage so every tab and room
- * shares one sign-in. It authorizes the account: never log or render it.
- */
 export const ACCOUNT_STORAGE_KEY = 'dd.account.v1'
 const CHANGE_EVENT = 'dd:account-token'
 
@@ -27,7 +23,6 @@ export function clearAccountToken(): void {
   announce()
 }
 
-/** Fires when the token changes in this tab or any other tab. */
 export function subscribeAccountToken(listener: () => void): () => void {
   if (typeof window === 'undefined') return () => {}
   const onStorage = (event: StorageEvent) => {

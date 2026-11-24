@@ -35,7 +35,6 @@ function showdownCanvasId(
   return `m${matchNumber}-sd-${team}-${cardIndex}`
 }
 
-/** Each team's chosen words from the normal rounds, in round order. */
 function showdownCardsFor(ctx: RoomContext, team: TeamId): DraftOption[] {
   return requireMatch(ctx.state).history.flatMap((round) => {
     const chosen = chosenOption(round.teams[team])
@@ -43,11 +42,6 @@ function showdownCardsFor(ctx: RoomContext, team: TeamId): DraftOption[] {
   })
 }
 
-/**
- * The relay drawer after `afterId`: the relay continues the team's normal
- * rotation (it starts after the last round's drawer) and moves on one
- * teammate per card, skipping anyone past their reconnect grace.
- */
 function relayDrawerId(
   ctx: RoomContext,
   team: TeamId,
@@ -56,7 +50,6 @@ function relayDrawerId(
   return nextRotationDrawer(ctx.state, team, afterId, ctx.now).id
 }
 
-/** Resets the card's canvas, credits the relay drawer, and plans bots. */
 function openCard(ctx: RoomContext, team: TeamId): void {
   const teamState = requireShowdown(ctx.state).teams[team]
   const card = teamState.cards[teamState.cardIndex]
@@ -73,14 +66,12 @@ function openCard(ctx: RoomContext, team: TeamId): void {
     term: card.term,
     aliases: card.aliases,
     difficulty: card.difficulty,
-    // No per-card deadline: a bot that "misses" would stall the relay.
     canMiss: false,
     budgetMs: SHOWDOWN_BOT_CARD_BUDGET_MS,
     reservedTerms: teamState.cards.map((entry) => entry.term),
   })
 }
 
-/** Relay redraw of each team's own words, shuffled independently. */
 export function startShowdown(ctx: RoomContext): void {
   const match = requireMatch(ctx.state)
   const settings = ctx.state.settings
@@ -145,11 +136,6 @@ function addShowdownPoints(
   })
 }
 
-/**
- * Logs the active card's outcome in the team's `results` (so a late account
- * link can be credited) and reports it to account members. False when the
- * team has no active card.
- */
 function finishActiveCard(
   ctx: RoomContext,
   team: TeamId,
@@ -181,10 +167,6 @@ function finishActiveCard(
   return true
 }
 
-/**
- * A correct showdown guess: +10, then the next card and relay drawer on a
- * fresh canvas. Clearing the last card finishes the team (+20 if first).
- */
 export function clearShowdownCard(
   ctx: RoomContext,
   team: TeamId,
@@ -204,7 +186,6 @@ export function clearShowdownCard(
   const cardIndex = teamState.cardIndex + 1
   const finished = cardIndex >= teamState.cards.length
   const relayTurn = teamState.relayTurn + 1
-  // The ink of the cleared card does not carry over.
   const { inkTail: _clearedTail, ...cleared } = teamState
   const next: ShowdownTeamState = finished
     ? {
@@ -249,7 +230,6 @@ export function clearShowdownCard(
   }
 }
 
-/** Deadline or both teams finished: unfinished active cards count as drawn. */
 export function endShowdown(ctx: RoomContext): void {
   for (const team of TEAM_IDS) finishActiveCard(ctx, team, null)
   updateShowdown(ctx, (current) => ({ ...current, endedAtMs: ctx.now }))

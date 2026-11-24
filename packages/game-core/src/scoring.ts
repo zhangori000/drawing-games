@@ -1,16 +1,8 @@
 import type { TeamId, TeamScores, WinStreak, WordDifficulty } from './types'
 import { otherTeam } from './types'
 
-/** Speed points for a guess at the very first instant of the round. */
 export const MAX_SPEED_POINTS = 1000
-/**
- * How many times the speed points halve over a full round. The clock is an
- * exponential decay on the exact time elapsed, so every millisecond costs a
- * little and the first seconds cost the most: 1000, 500 a third of the way
- * in, 250 at two thirds, 125 at the buzzer.
- */
 const SPEED_HALVINGS = 3
-/** Speed points for a guess at the buzzer. */
 export const MIN_SPEED_POINTS = MAX_SPEED_POINTS / 2 ** SPEED_HALVINGS
 
 export const DIFFICULTY_MULTIPLIERS: Readonly<Record<WordDifficulty, number>> =
@@ -42,11 +34,6 @@ export interface GuessScoreBreakdown {
   readonly total: number
 }
 
-/**
- * Scores a correct guess. Time values are clamped so a stale or dishonest
- * client cannot award more than the round maximum or create a negative score.
- * The authoritative server should supply both values from its own clock.
- */
 export function getGuessScoreBreakdown(
   input: GuessScoreInput,
 ): GuessScoreBreakdown {
@@ -83,7 +70,6 @@ export interface ShowdownScoreInput {
   readonly firstToClear: boolean
 }
 
-/** Showdown stays simple: no difficulty or shutdown multipliers. */
 export function calculateShowdownScore(input: ShowdownScoreInput): number {
   const cardsGuessed = Math.max(
     0,
@@ -96,19 +82,11 @@ export function calculateShowdownScore(input: ShowdownScoreInput): number {
 }
 
 export interface ShutdownBountyInput {
-  /** The team that just won the round and would collect the bounty. */
   readonly roundWinner: TeamId
-  /** Scores immediately before awarding points for the round. */
   readonly scoresBeforeRound: TeamScores
-  /** The uninterrupted streak that existed before this round. */
   readonly activeStreakBeforeRound: WinStreak | null
 }
 
-/**
- * A trailing team collects 100 points per opponent win beyond the first, capped
- * at 300, when it breaks that opponent's streak. Tied or leading teams cannot
- * collect a shutdown bounty.
- */
 export function calculateShutdownBounty(input: ShutdownBountyInput): number {
   const opponent = otherTeam(input.roundWinner)
   const winnerScore = normalizeNonNegative(

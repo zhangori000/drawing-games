@@ -4,20 +4,11 @@ import { ACCOUNT_LIMITS } from './limits';
 import type { WordRoleEntry } from './stats';
 import { sanitizeMatchSummary, sanitizeWordEvent } from './validate';
 
-/**
- * Word events, the lifetime drawn-word and "seen it" sets, and match
- * summaries (all bounded). The event log is for display and the `soft`
- * memory; the never-again (`avoid`) list comes from the two lifetime sets,
- * so trimming old events never lets a drawn or "seen it" word back in.
- */
-
 export interface WordInsertOutcome {
 	readonly inserted: number;
-	/** Drawn word ids this account had never drawn before. */
 	readonly newlyDrawn: number;
 }
 
-/** Inserts events, ignoring exact (wordId, role, roomCode, atMs) repeats. */
 export function insertWordEvents(sql: SqlStorage, events: readonly WordHistoryEvent[]): WordInsertOutcome {
 	let inserted = 0;
 	let newlyDrawn = 0;
@@ -42,7 +33,6 @@ export function insertWordEvents(sql: SqlStorage, events: readonly WordHistoryEv
 	return { inserted, newlyDrawn };
 }
 
-/** Returns true when the word was not yet in the drawn set. */
 function markDrawn(sql: SqlStorage, wordId: string, atMs: number): boolean {
 	const known = sql.exec(`SELECT 1 FROM drawn_words WHERE word_id = ?`, wordId).toArray().length > 0;
 	sql.exec(
@@ -82,11 +72,6 @@ function trimWordHistory(sql: SqlStorage): void {
 	);
 }
 
-/**
- * Word ids the account drew or reported "seen it" on, most recent first
- * (ties by id), at most `limit`. Read from the lifetime sets, not the
- * trimmed event log.
- */
 export function avoidedWordIds(sql: SqlStorage, limit: number): string[] {
 	return sql
 		.exec<{ word_id: string }>(
@@ -110,7 +95,6 @@ export function recentWordEvents(sql: SqlStorage, limit: number): WordHistoryEve
 	});
 }
 
-/** Every stored (wordId, role) pair, newest first, for the `soft` memory. */
 export function wordRoleEntries(sql: SqlStorage): WordRoleEntry[] {
 	const rows = sql.exec<{ word_id: string; role: string }>(`SELECT word_id, role FROM word_events ORDER BY at_ms DESC, id DESC`).toArray();
 	return rows.flatMap(({ word_id: wordId, role }) => (isWordHistoryRole(role) ? [{ wordId, role }] : []));
@@ -120,7 +104,6 @@ function isWordHistoryRole(value: string): value is WordHistoryRole {
 	return WORD_HISTORY_ROLES.some((role) => role === value);
 }
 
-/** Inserts a match summary; false when (roomCode, matchNumber) was already recorded. */
 export function insertMatch(sql: SqlStorage, summary: MatchSummaryRecord): boolean {
 	const rows = sql
 		.exec(

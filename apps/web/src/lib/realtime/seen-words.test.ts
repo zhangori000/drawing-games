@@ -36,7 +36,6 @@ function drawingView(wordId: string, roundNumber = 2) {
 
 test('the drawer remembers every card shown plus the chosen word, once per round', () => {
   const tracker = new SeenWordsTracker()
-  // Cards are remembered as soon as they are dealt, each once.
   expect(
     tracker.observe(
       draftView([{ wordId: 'animals/cat' }, { wordId: 'food/pizza' }]),
@@ -47,7 +46,6 @@ test('the drawer remembers every card shown plus the chosen word, once per round
       draftView([{ wordId: 'animals/cat' }, { wordId: 'food/pizza' }]),
     ),
   ).toEqual({ avoid: [], soft: [] })
-  // A replacement swaps one card: only the new card is new.
   expect(
     tracker.observe(
       draftView([{ wordId: 'animals/cat' }, { wordId: 'nature/volcano' }]),
@@ -67,7 +65,6 @@ test('the drawer remembers every card shown plus the chosen word, once per round
       teams: { A: { term: 'cat' }, B: { term: 'kite' } },
     },
   })
-  // The word they drew is strict memory; the other cards they saw are soft.
   expect(tracker.observe(results)).toEqual({
     avoid: ['animals/cat'],
     soft: ['food/pizza', 'nature/volcano'],
@@ -115,7 +112,6 @@ test('the drawer named in the results drew the word; one whose turn was taken ov
     avoid: ['animals/cat'],
     soft: ['food/pizza', 'everyday/kite'],
   })
-  // Lost connection after picking; a teammate drew it: only seen.
   expect(picked().observe(resultsDrawnBy('ben'))).toEqual({
     avoid: [],
     soft: ['animals/cat', 'food/pizza', 'everyday/kite'],
@@ -188,7 +184,6 @@ test('a guesser on the other team remembers both revealed words, own first', () 
 })
 
 test('draft cards survive a reload or a match abandoned before the results', () => {
-  // Before the reload: the draft is recorded straight away.
   const before = new SeenWordsTracker()
   expect(
     before.observe(
@@ -202,8 +197,6 @@ test('draft cards survive a reload or a match abandoned before the results', () 
     avoid: [],
     soft: ['vehicles/motorcycle', 'everyday/coat-hanger', 'food/brain-freeze'],
   })
-  // After the reload a new tracker only sees the drawing phase: the word
-  // being drawn is remembered at once, and is strict after the results.
   const after = new SeenWordsTracker()
   expect(after.observe(drawingView('everyday/coat-hanger'))).toEqual({
     avoid: [],

@@ -20,7 +20,6 @@ async function storedMembers(roomCode: string): Promise<{ readonly connected: bo
 	});
 }
 
-/** Polls with real timers (tests may fake Date). */
 async function waitFor(check: () => Promise<boolean>, label: string, timeoutMs = 3_000): Promise<void> {
 	const started = performance.now();
 	while (!(await check())) {
@@ -29,13 +28,6 @@ async function waitFor(check: () => Promise<boolean>, label: string, timeoutMs =
 	}
 }
 
-/**
- * Pins a fresh room's PRNG seed (`rngState` in the stored core state), then
- * evicts the object so it reloads with it. Bot plans (pick times, wrong
- * guesses, and the deliberate misses of `SOLVE_MODEL`) come from that PRNG,
- * so a pinned room plays out the same way on every run. Call it before any
- * socket joins.
- */
 async function pinRoomSeed(roomCode: string, rngState: number): Promise<void> {
 	const stub = env.GAME_ROOM.getByName(roomCode);
 	await runInDurableObject(stub, (_instance, state) => {
@@ -46,7 +38,6 @@ async function pinRoomSeed(roomCode: string, rngState: number): Promise<void> {
 	await evictDurableObject(stub);
 }
 
-/** Whether the stored bot schedule has a bot guesser answering `canvasId` correctly. */
 async function plansCorrectGuess(roomCode: string, canvasId: string): Promise<boolean> {
 	return runInDurableObject(env.GAME_ROOM.getByName(roomCode), (_instance, state) => {
 		const row = state.storage.sql.exec<{ value: string }>(`SELECT value FROM kv WHERE key = 'state.bots'`).one();
@@ -62,11 +53,6 @@ function requireRound(view: RoomView): NonNullable<RoomView['round']> {
 	return view.round;
 }
 
-/**
- * Ana + Ben on Team 1 (A), Cy + a bot on Team 2 (B); both human drawers pick their
- * first card. Each team picks its own word here (the canvases, not the word
- * draft, are under test), so the two words differ.
- */
 async function startDrawingRoom(): Promise<{
 	readonly roomCode: string;
 	readonly ana: RoomSocket;
@@ -136,7 +122,6 @@ describe('live drawing', () => {
 			const first = await cy.domain('canvas.preview', (payload) => payload.canvasId === canvasId);
 			await cy.barrier();
 			expect(cy.hasDomain('canvas.preview', (payload) => payload.canvasId === canvasId)).toBe(false);
-			// The trailing flush shows all three strokes.
 			const trailing = await cy.domain('canvas.preview', (payload) => payload.canvasId === canvasId);
 			const inked = (cells: readonly (string | null)[]) => cells.filter((cell) => cell !== null).length;
 			expect(inked(trailing.cells)).toBeGreaterThan(inked(first.cells));
@@ -156,14 +141,12 @@ describe('live drawing', () => {
 			await ben.domain('canvas.preview', (payload) => payload.canvasId === moon);
 			await ana.domain('canvas.preview', (payload) => payload.canvasId === moon);
 			await cy.domain('canvas.preview', (payload) => payload.canvasId === sun);
-			// A half-drawn stroke is replayed as ops after the snapshot.
 			const begun = stroke('s2', 0.6).slice(0, 2);
 			await run(ana, { type: 'drawing.batch', operations: begun });
 			await ben.domain('canvas.ops', (payload) => payload.canvasId === sun);
 			await Promise.all([ana.barrier(), ben.barrier(), cy.barrier()]);
 			for (const client of [ana, ben, cy]) client.clearInbox();
 
-			// A guesser: their team's canvas in full, the opponent's as a preview only.
 			const sync = { commandId: 'sync_ben_1', clientSeq: 900 };
 			const syncId = ben.send({ type: 'canvas.sync' }, sync);
 			expect((await ben.ack(syncId)).event.status).toBe('applied');
@@ -175,7 +158,6 @@ describe('live drawing', () => {
 			expect(ben.hasDomain('canvas.snapshot', (payload) => payload.canvasId === moon)).toBe(false);
 			expect(ben.hasDomain('canvas.ops', (payload) => payload.canvasId === moon)).toBe(false);
 
-			// The drawer gets their own canvas back; nobody else is sent anything.
 			await ana.ack(ana.send({ type: 'canvas.sync' }));
 			expect((await ana.domain('canvas.snapshot', (payload) => payload.canvasId === sun)).document.strokeOrder).toEqual(['s1']);
 			await ana.domain('canvas.preview', (payload) => payload.canvasId === moon);
@@ -183,8 +165,6 @@ describe('live drawing', () => {
 			expect(cy.hasDomain('canvas.snapshot')).toBe(false);
 			expect(cy.hasDomain('canvas.preview')).toBe(false);
 
-			// A resend of the same command (after a reconnect, whose bind already
-			// sent fresh canvases) is only acknowledged.
 			await ben.barrier();
 			ben.clearInbox();
 			expect((await ben.ack(ben.send({ type: 'canvas.sync' }, sync))).event.status).toBe('duplicate');
@@ -210,7 +190,6 @@ describe('live drawing', () => {
 		const { roomCode, ana, ben, cy, anaView } = await startDrawingRoom();
 		try {
 			const canvasId = requireRound(anaView).mine?.canvasId ?? '';
-			// Ink drawn on an earlier canvas that arrives late.
 			const commandId = ana.send({ type: 'drawing.batch', canvasId: 'm1-r0-A', operations: stroke('late') });
 			expect(await ana.error(commandId)).toMatchObject({ code: 'STALE_CLIENT', retryable: false });
 			await run(ana, { type: 'drawing.batch', canvasId, operations: stroke('now') });
@@ -281,7 +260,6 @@ describe('live drawing', () => {
 			const cyView = await cy.view((view) => view.round?.opponent?.solved === true, 'opponent sees solve');
 			expect(cyView.round?.mine?.solved).toBe(false);
 
-			// Solving widens Team 1's access to Team 2's canvas.
 			await ben.domain('canvas.snapshot', (payload) => payload.canvasId === opponentCanvas);
 			await cy.barrier();
 			expect(cy.hasDomain('guess.feedback')).toBe(false);
@@ -303,13 +281,11 @@ describe('one word for both teams (the default)', () => {
 			await run(cy, { type: 'lobby.ready', ready: true });
 			await run(ana, { type: 'match.start' });
 
-			// Round 1 is 0–0, so Team 1 picks first.
 			const anaDraft = requireRound(await ana.view((view) => view.phase === 'word-draft', 'draft'));
 			const cyDraft = requireRound(await cy.view((view) => view.phase === 'word-draft', 'draft'));
 			expect(anaDraft.wordPicker).toBe('A');
 			expect(anaDraft.mine?.options).toHaveLength(3);
 			expect(cyDraft.mine).toMatchObject({ amDrawer: true, options: [] });
-			// Cy (Team 2's drawer) watches Ana's cards; Ben (Team 1's guesser) does not.
 			expect(cyDraft.opponent?.options?.map((option) => option.highlighted)).toEqual([false, false, false]);
 
 			const card = anaDraft.mine?.options?.[1];
@@ -318,7 +294,6 @@ describe('one word for both teams (the default)', () => {
 				"Team 1's drawer picks the word for both teams this round.",
 			);
 
-			// Ana considers a card: Cy sees it highlighted, live.
 			await run(ana, { type: 'draft.highlight', optionId: card.wordId });
 			const watching = requireRound(await cy.view((view) => view.round?.opponent?.options?.[1]?.highlighted === true, 'highlight'));
 			expect(watching.opponent?.options?.map((option) => option.term)).toEqual(anaDraft.mine?.options?.map((option) => option.term));
@@ -338,7 +313,6 @@ describe('one word for both teams (the default)', () => {
 	});
 });
 
-/** A seed whose first practice round has the Team 2 bot guesser solve (see `pinRoomSeed`). */
 const PRACTICE_SEED = 3;
 
 describe('practice match on alarms', () => {
@@ -349,9 +323,6 @@ describe('practice match on alarms', () => {
 	it('progresses through draft, drawing, and results with bots', async () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
 		const roomCode = await createRoom();
-		// Bots miss on purpose now and then (8-20% per word), so a random seed
-		// would make "the bot team solves" fail some runs. With this seed the
-		// Team 2 bot guesser plans the answer in round 1 (checked below).
 		await pinRoomSeed(roomCode, PRACTICE_SEED);
 		const stub = env.GAME_ROOM.getByName(roomCode);
 		const host = await joinRoom(roomCode, 'Ana');
@@ -370,7 +341,6 @@ describe('practice match on alarms', () => {
 			await host.domain('canvas.snapshot', (payload) => payload.canvasId === ownCanvas);
 			await host.domain('canvas.preview', (payload) => payload.canvasId === botCanvas);
 
-			// The draft deadline passes: the host's card is auto-picked.
 			vi.setSystemTime((draft.phaseDeadlineAtMs ?? 0) + 1);
 			expect(await runDurableObjectAlarm(stub)).toBe(true);
 			const drawing = await host.view((view) => view.phase === 'drawing', 'drawing');
@@ -380,7 +350,6 @@ describe('practice match on alarms', () => {
 				'This seed now plans a deliberate bot miss (a game-core change to PRNG use?): pick another PRACTICE_SEED',
 			).toBe(true);
 
-			// The bot drawer draws and its teammate solves before the deadline.
 			vi.setSystemTime((drawing.phaseDeadlineAtMs ?? 0) + 1);
 			expect(await runDurableObjectAlarm(stub)).toBe(true);
 			const results = await host.view((view) => view.phase === 'round-results', 'results');
@@ -395,7 +364,6 @@ describe('practice match on alarms', () => {
 			expect(next.match?.roundNumber).toBe(2);
 			expect(requireRound(next).mine?.amDrawer).toBe(false);
 
-			// The alarm stays armed for the next deadline.
 			const alarmAt = await runInDurableObject(stub, (_instance, state) => state.storage.getAlarm());
 			expect(alarmAt).not.toBeNull();
 			expect(alarmAt ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(next.phaseDeadlineAtMs ?? 0);

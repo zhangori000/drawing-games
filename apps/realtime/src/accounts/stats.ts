@@ -7,8 +7,6 @@ import {
 	type WordHistoryRole,
 } from '@drawing-games/game-core';
 
-/** Pure folds over account history; storage lives in the *-store modules. */
-
 function minNullable(a: number | null, b: number | null): number | null {
 	if (a === null) return b;
 	if (b === null) return a;
@@ -38,10 +36,6 @@ export function foldMatchIntoStats(stats: AccountStats, summary: MatchSummaryRec
 	};
 }
 
-/**
- * Reads persisted stats, defaulting any missing or corrupt field so stats
- * added to `AccountStats` later start from zero for existing accounts.
- */
 export function parseStoredStats(json: string): AccountStats {
 	let stored: unknown;
 	try {
@@ -55,11 +49,9 @@ export function parseStoredStats(json: string): AccountStats {
 		const value: unknown = Reflect.get(stored, key);
 		if (typeof value === 'number' && Number.isFinite(value)) merged[key] = value;
 	}
-	// Every AccountStats key was copied from EMPTY_ACCOUNT_STATS above.
 	return merged as unknown as AccountStats;
 }
 
-/** Roles whose words go on the never-again list (kept in lifetime sets). */
 const AVOID_ROLES: ReadonlySet<WordHistoryRole> = new Set<WordHistoryRole>(['drew', 'seen-report']);
 
 export interface WordRoleEntry {
@@ -67,13 +59,6 @@ export interface WordRoleEntry {
 	readonly role: WordHistoryRole;
 }
 
-/**
- * `avoid` = words the player drew or reported as seen (never offer to them
- * as drawer again), from the lifetime sets (`avoidedWordIds`), not the
- * trimmed event log; `soft` = every other word they met in the event log.
- * Both are de-duplicated, keep the input order (pass newest first), and
- * are capped at `WORD_MEMORY_LIMITS`.
- */
 export function deriveWordMemory(avoidNewestFirst: readonly string[], eventsNewestFirst: readonly WordRoleEntry[]): PlayerWordMemory {
 	const avoid = [...new Set(avoidNewestFirst)].slice(0, WORD_MEMORY_LIMITS.avoid);
 	const soft = new Set<string>();

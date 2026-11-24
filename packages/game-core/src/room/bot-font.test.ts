@@ -93,7 +93,6 @@ describe('renderTextStrokes', () => {
   })
 
   it('corrects glyph proportions for the 4:3 canvas', () => {
-    // H is 0.55 em wide: on a 4:3 canvas its x-span is 0.55 · height · 3/4.
     const box = bounds(renderTextStrokes('H'))
     const height = box.maxY - box.minY
     expect(box.maxX - box.minX).toBeCloseTo(0.55 * height * 0.75, 3)

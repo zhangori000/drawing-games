@@ -10,10 +10,6 @@ interface RepositoryState {
   readonly collections: Map<string, CustomWordCollection>
 }
 
-/**
- * Transactional test/development adapter. Production storage only needs to
- * implement the same domain-owned repository port.
- */
 export class InMemoryWordCatalogRepository implements WordCatalogRepository {
   #state: RepositoryState = { words: new Map(), collections: new Map() }
   #transactionTail: Promise<void> = Promise.resolve()

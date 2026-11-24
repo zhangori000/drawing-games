@@ -7,7 +7,6 @@ import type {
   WebSocketLike,
 } from './connection-types'
 
-/** Browser defaults for `RoomConnection`; tests inject fakes instead. */
 export const browserTimers: TimerApi = {
   setTimeout: (callback, ms) => globalThis.setTimeout(callback, ms),
   clearTimeout: (handle) =>
@@ -58,18 +57,6 @@ export function defaultSocketUrl(roomCode: string, sessionId: string): string {
 const WS_CONNECTING = 0
 const WS_CLOSING = 2
 
-/**
- * Adapts a real WebSocket to the narrow, test-friendly interface.
- *
- * Closing a socket that is still connecting makes browsers log "WebSocket is
- * closed before the connection is established". That happens on every room
- * entry under `pnpm dev` (React StrictMode mounts, unmounts and mounts the
- * room screen at once) and whenever a connecting socket is replaced, so a
- * close asked for while connecting is held until the socket opens and done
- * then. From the moment it is asked for, the adapter reports `CLOSING` and
- * forwards no `open` or message, as if the close had happened; a failed
- * connection still ends with the socket's own `close` event.
- */
 export function createBrowserSocket(url: string): WebSocketLike {
   const socket = new WebSocket(url)
   let pendingClose: { code?: number; reason?: string } | null = null

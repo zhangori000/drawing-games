@@ -24,20 +24,17 @@ type JoinField = 'code' | 'name'
 
 interface ActionError {
   readonly for: 'create' | 'join'
-  /** The join field to fix, when one is at fault. */
   readonly field: JoinField | null
   readonly message: string
 }
 
 const MAX_NAME_LENGTH = 24
 
-/** Local `next dev` only, like the room's dev skip button. */
 const DEV_TOOLS = process.env.NODE_ENV === 'development'
 
 const START_SEARCH = {
   create: '',
   practice: '?practice=1',
-  // Seated on Team 2, so Team 1's bot picks the round-1 word and I draw it.
   'practice-watch': '?practice=1&team=B',
 } as const
 
@@ -46,14 +43,9 @@ const FIELD_LABEL_CLASS =
 const FIELD_CLASS =
   'min-h-12 w-full min-w-0 rounded-xl border border-black/10 bg-[#f5f0e8] px-4 text-base outline-none placeholder:text-black/25 focus:ring-4 focus:ring-[#5c4cf2]/25'
 
-// The remembered name lives in localStorage, which the server render lacks.
 const neverChanges = () => () => {}
 const noName = () => ''
 
-/**
- * Create a room, start a solo practice match, or join a room with its code
- * and a name (which lands on the room's team picker).
- */
 export function HomeActions() {
   const router = useRouter()
   const account = useAccount()

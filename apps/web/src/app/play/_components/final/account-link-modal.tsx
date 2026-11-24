@@ -23,20 +23,8 @@ import { useRoomSession } from '../room-session'
 
 type Mode = 'signup' | 'login'
 
-/**
- * `this-match`: the seat played and nothing is saved yet, so linking saves
- * the match just played. `next-matches`: the room would not add this match
- * (the seat did not play it, or it is already saved to another account).
- */
 export type LinkPurpose = 'this-match' | 'next-matches'
 
-/**
- * Quick account from the final screen: sign up or log in, then link the
- * account to this seat so the room records history from now on (and, for
- * `this-match`, credits the match just played). The room client confirms
- * the link in a toast; `onLinked` lets the final screen show where the
- * stats went.
- */
 export function AccountLinkModal({
   open,
   purpose,
@@ -101,8 +89,6 @@ function AccountLinkForm({
     setBusy(true)
     setError(null)
     try {
-      // A retry after the link failed: this browser is already signed in
-      // as this name, so only the link is left to do.
       const signedIn = readAccountToken()
       if (signedIn === null || accountIdFromToken(signedIn) !== name.data) {
         if (mode === 'signup') {
@@ -111,8 +97,6 @@ function AccountLinkForm({
           await account.login({ username: name.data, password })
         }
       }
-      // Signing in already links this seat (the room client follows the
-      // browser's sign-in); this waits for that same request.
       const token = readAccountToken()
       if (token) await actions.linkAccount(token)
       onLinked()

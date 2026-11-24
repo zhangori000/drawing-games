@@ -11,12 +11,6 @@ const PHASES: ReadonlySet<string> = new Set<RoomPhase>([
   'stats',
 ])
 
-/**
- * Structural check for a `room.snapshot` state. The protocol only promises
- * JSON here (the view is game-core's to define), so this guards the fields
- * every screen dereferences unconditionally and trusts the projection for
- * the rest.
- */
 export function isRoomView(value: unknown): value is RoomView {
   if (!isRecord(value)) return false
   if (typeof value.roomCode !== 'string') return false

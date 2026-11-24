@@ -144,7 +144,6 @@ describe('quick account HTTP lifecycle', () => {
 		await expectError(await call('POST', '/accounts/session', { body: { username } }), 400, 'INVALID_INPUT');
 		await expectError(await call('POST', '/accounts/session', { body: { username, password: '' } }), 400, 'INVALID_INPUT');
 
-		// None of the rejected signups created the account.
 		expect(await tableNames(username)).toEqual([]);
 
 		const { token } = await signup(username);
@@ -207,7 +206,6 @@ describe('quick account HTTP lifecycle', () => {
 		const retryAfter = Number(locked.headers.get('Retry-After'));
 		expect(retryAfter).toBeGreaterThan(0);
 		expect(retryAfter).toBeLessThanOrEqual(ACCOUNT_LIMITS.failedLoginWindowMs / 1000);
-		// Locked attempts are not verified or counted, so the window cannot be extended.
 		await expectError(await login(username, 'still-wrong'), 429, 'RATE_LIMITED');
 		expect(await countRows(username, 'failed_logins')).toBe(ACCOUNT_LIMITS.maxFailedLogins);
 
@@ -298,7 +296,7 @@ describe('quick account sessions', () => {
 		}
 		expect(await countRows(username, 'sessions')).toBe(ACCOUNT_LIMITS.maxSessions);
 
-		await getMe(first.token); // refresh the oldest session so the second-oldest becomes LRU
+		await getMe(first.token);
 		const newest = await readJson<SessionBody>(await login(username));
 
 		expect(await countRows(username, 'sessions')).toBe(ACCOUNT_LIMITS.maxSessions);
@@ -471,7 +469,6 @@ describe('account history recorded by rooms', () => {
 		expect(profile.recentMatches).toHaveLength(ACCOUNT_LIMITS.profileMatches);
 		expect(profile.recentMatches[0]?.matchNumber).toBe(matches.length);
 		expect(profile.stats.matchesPlayed).toBe(matches.length);
-		// Lifetime stats and the never-again list survive history trimming.
 		const drawn = Math.ceil(words.length / 2);
 		expect(profile.stats.distinctWordsDrawn).toBe(drawn);
 		expect(profile.avoidedWordCount).toBe(drawn);
@@ -480,7 +477,6 @@ describe('account history recorded by rooms', () => {
 		expect(verified?.memory.avoid[0]).toBe(`w-${words.length - 1}`);
 		expect(verified?.memory.avoid).toHaveLength(drawn);
 		expect(verified?.memory.avoid).toContain('w-0');
-		// Recently met words come from the trimmed log only.
 		expect(verified?.memory.soft).toHaveLength(ACCOUNT_LIMITS.storedWordEvents / 2);
 	});
 
@@ -492,7 +488,6 @@ describe('account history recorded by rooms', () => {
 			wordEvent({ wordId: 'w-old-seen', role: 'seen-report', atMs: 1_001 }),
 			wordEvent({ wordId: 'w-old-met', role: 'offered', atMs: 1_002 }),
 		]);
-		// About 50 matches of draft cards, guesses and Showdown cards later.
 		const later = Array.from({ length: ACCOUNT_LIMITS.storedWordEvents + 10 }, (_, index) =>
 			wordEvent({ wordId: `w-met-${index}`, role: index % 3 === 0 ? 'guessed' : 'offered', atMs: 10_000 + index }),
 		);
@@ -510,13 +505,11 @@ describe('account history recorded by rooms', () => {
 	it('caps the never-again list at the newest drawn or "seen it" words', async () => {
 		const username = uniqueUsername('avoidcap');
 		const { token } = await signup(username);
-		// More "seen it" reports than the lifetime set keeps, too.
 		const total = 2 * ACCOUNT_LIMITS.storedSeenReports + 100;
 		const events = Array.from({ length: total }, (_, index) =>
 			wordEvent({ wordId: `w-${index}`, role: index % 2 === 0 ? 'drew' : 'seen-report', atMs: 1_000 + index }),
 		);
 		await recordAccountWords(env, username, events);
-		// Drawing an old word again makes it recent.
 		await recordAccountWords(env, username, [wordEvent({ wordId: 'w-0', role: 'drew', atMs: 1_000_000, roomCode: 'AGAIN' })]);
 
 		expect(await countRows(username, 'seen_reports')).toBe(ACCOUNT_LIMITS.storedSeenReports);
@@ -619,7 +612,6 @@ describe('account pure helpers', () => {
 		expect(memory.avoid).toHaveLength(WORD_MEMORY_LIMITS.avoid);
 		expect(memory.soft).toHaveLength(WORD_MEMORY_LIMITS.soft);
 		expect(memory.avoid.slice(0, 2)).toEqual(['w-0', 'w-1']);
-		// Avoid roles in the event log never land in soft.
 		expect(memory.soft[0]).toBe('w-700');
 	});
 

@@ -65,7 +65,6 @@ function bool(value: unknown, message: string): boolean {
   return typeof value === 'boolean' ? value : reject('BAD_COMMAND', message)
 }
 
-/** Known pack ids only, de-duplicated, capped. */
 function sanitizePackIds(raw: unknown): string[] {
   if (!Array.isArray(raw)) return reject('BAD_COMMAND', 'Packs must be a list.')
   const known = new Set(WORD_PACKS.map((pack) => pack.id))
@@ -78,13 +77,6 @@ function sanitizePackIds(raw: unknown): string[] {
   return ids.slice(0, ROOM_SETTINGS_LIMITS.packIds.maxCount)
 }
 
-/**
- * Trims, collapses whitespace, strips control characters, keeps 2–32
- * character words, and de-duplicates case-insensitively (first spelling
- * wins). An optional difficulty tag (`kite|hard`, `parseCustomWordEntry`)
- * is kept in canonical form; entries with a malformed tag are dropped, and
- * the length limits apply to the word itself.
- */
 function sanitizeCustomWords(raw: unknown): string[] {
   if (!Array.isArray(raw)) {
     return reject('BAD_COMMAND', 'Custom words must be a list.')
@@ -113,11 +105,6 @@ function sanitizeCustomWords(raw: unknown): string[] {
   return words
 }
 
-/**
- * Validates a host's settings patch against `ROOM_SETTINGS_LIMITS` and
- * returns the merged settings. Rejects (never throws other errors) on any
- * invalid field so the host sees what to fix.
- */
 export function applySettingsPatch(
   current: RoomSettings,
   patch: Partial<RoomSettings>,

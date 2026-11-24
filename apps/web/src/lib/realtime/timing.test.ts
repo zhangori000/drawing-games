@@ -20,11 +20,11 @@ test('server clock smooths samples and ignores a latency spike', () => {
   const clock = new ServerClock()
   expect(clock.now(1_000)).toBe(1_000)
 
-  clock.observe(11_000, 1_000) // server is 10 s ahead
+  clock.observe(11_000, 1_000)
   clock.observe(11_100, 1_050)
   expect(Math.abs(clock.offset - 10_025)).toBeLessThan(1)
 
-  clock.observe(13_000, 4_000) // one sample 1 s+ late: ignored
+  clock.observe(13_000, 4_000)
   expect(Math.abs(clock.offset - 10_025)).toBeLessThan(1)
   expect(clock.now(2_000)).toBe(12_025)
 })

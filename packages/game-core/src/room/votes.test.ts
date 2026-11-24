@@ -4,10 +4,6 @@ import { RECONNECT_GRACE_MS, SURRENDER_VOTE_WINDOW_MS } from './constants'
 import { getNextWakeAtMs } from './engine'
 import { RoomDriver } from './test-driver'
 
-/**
- * Team A: a drawer and four human guessers; team B: two humans. Both words
- * picked, drawing open, and the hint vote unlocked (30 s in).
- */
 function hintRoom(seed = 21): {
   driver: RoomDriver
   drawer: string
@@ -49,7 +45,6 @@ describe('length hint vote after the electorate shrinks', () => {
       votesNeeded: 3,
     })
 
-    // {yes1, yes2, quiet2}: 2 yes of 3 is a majority.
     driver.now += 1_000
     driver.ok({ type: 'member.leave', memberId: quiet1 })
 
@@ -58,7 +53,6 @@ describe('length hint vote after the electorate shrinks', () => {
     const mine = driver.view(yes1).round?.mine
     expect(mine?.hint).toMatchObject({ revealed: true, canVote: false })
     expect(mine?.pattern).toMatch(/^[_ '\-]+$/)
-    // Team-local: the other team still sees nothing.
     expect(driver.view('x1').round?.mine?.pattern).toBeNull()
   })
 
@@ -77,15 +71,12 @@ describe('length hint vote after the electorate shrinks', () => {
     driver.ok({ type: 'member.presence', memberId: quiet2, connected: false })
     const lastDropAt = driver.now
 
-    // Once quiet1's grace runs out, 2 yes of {yes1, yes2, quiet2} is a
-    // majority (quiet2 is still within grace).
     const firstExpiry = dropAt + RECONNECT_GRACE_MS + 1
     expect(getNextWakeAtMs(driver.state)).toBe(firstExpiry)
     driver.advanceTo(firstExpiry - 1)
     expect(driver.teamRound('A').hint.revealed).toBe(false)
     expect(driver.view(yes1).round?.mine?.hint.votesNeeded).toBe(3)
 
-    // A late alarm still reveals at the moment it passed.
     driver.advanceTo(lastDropAt + 60_000)
     expect(driver.teamRound('A').hint).toMatchObject({
       revealed: true,
@@ -115,7 +106,6 @@ describe('length hint vote after the electorate shrinks', () => {
     voteYes(driver, [yes1, yes2])
     driver.ok({ type: 'member.presence', memberId: yes2, connected: false })
     driver.advanceBy(RECONNECT_GRACE_MS + 5_000)
-    // {yes1, g3, g4}: one yes of three is not a majority.
     expect(driver.teamRound('A').hint.revealed).toBe(false)
     expect(driver.view(yes1).round?.mine?.hint).toMatchObject({
       votesFor: 1,
@@ -136,7 +126,6 @@ describe('length hint vote after the electorate shrinks', () => {
     driver.ok({ type: 'member.presence', memberId: drawer, connected: false })
     const takeoverAt = driver.now + RECONNECT_GRACE_MS
     driver.advanceTo(takeoverAt + 5_000)
-    // `next` draws now, so 2 yes of the other three guessers is a majority.
     expect(driver.drawer('A')).toBe(next)
     expect(driver.teamRound('A').hint).toMatchObject({
       revealed: true,
@@ -158,7 +147,6 @@ describe('length hint vote after the electorate shrinks', () => {
     expect(driver.teamRound('A').hint.revealed).toBe(false)
 
     driver.ok({ type: 'hint.vote', actorId: yes1, approve: true })
-    // {yes1, no1}: a tie fails.
     expect(driver.teamRound('A').hint.revealed).toBe(false)
     driver.solve('A', yes1)
     driver.ok({ type: 'member.presence', memberId: no1, connected: false })
@@ -167,10 +155,6 @@ describe('length hint vote after the electorate shrinks', () => {
   })
 })
 
-/**
- * Team A (4 humans) trails team B after three rounds, in the results. Any
- * team may forfeit at any time; this just sets up a results phase.
- */
 function surrenderRoom(): RoomDriver {
   const driver = new RoomDriver({ seed: 22 })
   for (const id of ['h', 'g1', 'g2', 'g3']) {
@@ -245,13 +229,11 @@ describe('surrender vote after the electorate shrinks', () => {
 describe('surrender window', () => {
   it('holds the host skip only while a forfeit vote is under way', () => {
     const driver = surrenderRoom()
-    // Nobody has asked to forfeit: the host may skip ahead.
     expect(driver.view('h').results).toMatchObject({
       canContinue: true,
       continueHeldBy: null,
     })
 
-    // One yes vote of four (three needed) holds the skip for everyone.
     driver.ok({ type: 'surrender.vote', actorId: 'g1', approve: true })
     expect(driver.view('h').results).toMatchObject({
       canContinue: false,
@@ -264,7 +246,6 @@ describe('surrender window', () => {
         'Team 1 is voting on a forfeit. Results continue when the clock runs out.',
     })
 
-    // Two no votes of four: the 3-vote threshold is out of reach.
     driver.ok({ type: 'surrender.vote', actorId: 'g2', approve: false })
     expect(driver.view('h').results?.continueHeldBy).toBe('A')
     driver.ok({ type: 'surrender.vote', actorId: 'g3', approve: false })
@@ -298,7 +279,6 @@ describe('surrender window', () => {
     expect(driver.view('x1').results?.continueHeldBy).toBe('A')
     driver.ok({ type: 'member.presence', memberId: 'a1', connected: false })
     driver.ok({ type: 'member.presence', memberId: 'a2', connected: false })
-    // Still within reconnect grace: they could come back and vote.
     driver.now += RECONNECT_GRACE_MS
     expect(driver.view('x1').results?.canContinue).toBe(false)
     driver.now += 1
@@ -313,25 +293,21 @@ describe('surrender window', () => {
   it('extends the results clock once, on the first yes vote', () => {
     const driver = surrenderRoom()
     const base = driver.state.phaseDeadlineAtMs!
-    // A no vote alone changes nothing.
     driver.now = base - 2_000
     driver.ok({ type: 'surrender.vote', actorId: 'g3', approve: false })
     expect(driver.state.phaseDeadlineAtMs).toBe(base)
 
-    // 2 s left: the first yes vote leaves the whole window.
     driver.ok({ type: 'surrender.vote', actorId: 'g1', approve: true })
     const extended = driver.now + SURRENDER_VOTE_WINDOW_MS
     expect(driver.state.phaseDeadlineAtMs).toBe(extended)
     expect(driver.view('g2').phaseDeadlineAtMs).toBe(extended)
     expect(getNextWakeAtMs(driver.state)).toBe(extended)
 
-    // Changing a vote and voting again never extends it a second time.
     driver.now += 5_000
     driver.ok({ type: 'surrender.vote', actorId: 'g1', approve: false })
     driver.ok({ type: 'surrender.vote', actorId: 'g1', approve: true })
     expect(driver.state.phaseDeadlineAtMs).toBe(extended)
 
-    // The teammates answer inside the window and the match ends.
     driver.ok({ type: 'surrender.vote', actorId: 'h', approve: true })
     expect(driver.state.phase).toBe('round-results')
     driver.ok({ type: 'surrender.vote', actorId: 'g2', approve: true })

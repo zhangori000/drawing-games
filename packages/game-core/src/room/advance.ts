@@ -14,13 +14,8 @@ import { endShowdown } from './showdown'
 import type { RoomState } from './types'
 import { nextVoteResolution, runVoteResolution } from './votes'
 
-/** Safety valve: a settled room needs far fewer steps than this. */
 const MAX_STEPS_PER_ADVANCE = 100_000
 
-/**
- * When a disconnected host should hand over: 15 s after they dropped, but
- * not before some other human has been continuously connected.
- */
 function hostTransferDueAtMs(state: RoomState): number | null {
   if (state.hostId === null) return null
   const host = findActiveMember(state, state.hostId)
@@ -36,10 +31,6 @@ function hostTransferDueAtMs(state: RoomState): number | null {
   return Math.max(host.lastSeenAtMs + HOST_TRANSFER_MS, connectedSince)
 }
 
-/**
- * When a running match with no connected human is abandoned: a minute after
- * the last human dropped, or right away once every human has left.
- */
 function abandonDueAtMs(state: RoomState): number | null {
   if (!isMatchRunning(state)) return null
   const humans = state.members.filter((member) => member.kind === 'human')
@@ -57,10 +48,6 @@ interface DueWork {
   readonly atMs: number
 }
 
-/**
- * Earliest pending work; ties go deadline → abandon → host → drawer →
- * votes → bot.
- */
 function nextDueWork(state: RoomState): DueWork | null {
   const candidates: DueWork[] = []
   if (state.phaseDeadlineAtMs !== null) {
@@ -89,10 +76,6 @@ export function nextWakeAtMs(state: RoomState): number | null {
   return nextDueWork(state)?.atMs ?? null
 }
 
-/**
- * What the current phase's deadline does: pick words, end the round, move
- * on from the results, or end the showdown. Also the dev skip-ahead.
- */
 export function runPhaseDeadline(ctx: RoomContext): void {
   switch (ctx.state.phase) {
     case 'word-draft':
@@ -118,14 +101,6 @@ function runHostTransfer(ctx: RoomContext): void {
   patchState(ctx, { hostId: chooseHost(ctx.state, current) })
 }
 
-/**
- * Processes every piece of work due at or before `untilMs` in time order,
- * each at its own scheduled time, so a late alarm never changes outcomes.
- * `floorMs` keeps time from running backwards after a command at that time,
- * and work that only became due through earlier work (whose time may have
- * passed) runs at the time it was caused, never earlier.
- * Each processed item is one state change (`seq` + 1, `changedAtMs`).
- */
 export function runDueWork(
   ctx: RoomContext,
   untilMs: number,

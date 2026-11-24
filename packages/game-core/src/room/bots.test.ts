@@ -19,7 +19,6 @@ function soloRoom(seed: number, rounds = 4): RoomDriver {
   return driver
 }
 
-/** Each difficulty's solve window, as a share of the round (bots.ts). */
 const SOLVE_WINDOWS: Record<WordDifficulty, readonly [number, number]> = {
   easy: [0.2, 0.6],
   medium: [0.3, 0.7],
@@ -32,7 +31,6 @@ function chosenDifficulty(teamRound: TeamRoundState): WordDifficulty {
   )!.difficulty
 }
 
-/** A straight human stroke with `points` points, `step` apart. */
 function humanStroke(
   strokeId: string,
   points: number,
@@ -63,7 +61,6 @@ function humanStroke(
   ]
 }
 
-/** The human draws eight solid strokes over the first ten seconds. */
 function drawPicture(driver: RoomDriver): void {
   for (let index = 0; index < 8; index += 1) {
     driver.advanceBy(1_200)
@@ -80,10 +77,6 @@ function playOutRound(driver: RoomDriver): void {
   while (driver.state.phase === 'drawing') driver.wake()
 }
 
-/**
- * A plausible solo player: picks the medium card and draws a real picture;
- * as a guesser, solves the bot's puzzle once two letters are showing.
- */
 function playAsHuman(driver: RoomDriver, lettersNeeded = 2): void {
   let revealed = 0
   let canvasId: string | null = null
@@ -172,7 +165,6 @@ function playAsHuman(driver: RoomDriver, lettersNeeded = 2): void {
   }
 }
 
-/** Letter reveals come after the blanks; blanks are single short strokes. */
 function isLetterBatch(effect: Extract<RoomEffect, { type: 'canvas.ops' }>) {
   const begin = effect.ops.find((op) => op.type === 'stroke.begin')
   const append = effect.ops.find((op) => op.type === 'stroke.append')
@@ -187,7 +179,6 @@ function isLetterBatch(effect: Extract<RoomEffect, { type: 'canvas.ops' }>) {
   return !flat
 }
 
-/** Advances only by time, checking that pending work always has a wake. */
 function runByTime(driver: RoomDriver, limit = 5_000): number {
   let wakes = 0
   for (; wakes < limit; wakes += 1) {
@@ -216,8 +207,6 @@ describe('practice bots', () => {
 
     const match = driver.state.match!
     expect(match.history).toHaveLength(4)
-    // Bot guessers make 1–4 clearly wrong guesses; when they solve, the
-    // correct guess is their last one.
     for (const round of match.history) {
       const botGuesses = round.teams.B.guesses
       expect(botGuesses.length).toBeGreaterThanOrEqual(1)
@@ -226,11 +215,9 @@ describe('practice bots', () => {
       expect(wrong.every((guess) => guess.verdict === 'wrong')).toBe(true)
       if (solved) expect(botGuesses.at(-1)?.verdict).toBe('correct')
     }
-    // Bot drawers picked their own cards 2–5 s into the draft.
     for (const round of match.history) {
       expect(round.teams.B.chosenBy).toBe('drawer')
     }
-    // The human never drew, so their bot teammate never answered.
     const humanRounds = match.history.filter(
       (round) => round.teams.A.drawerId === 'solo',
     )
@@ -275,7 +262,6 @@ describe('practice bots', () => {
     let scribbled = 0
     let drew = 0
     for (let seed = 1; seed <= 12; seed += 1) {
-      // Three dots: never enough ink, so the bot keeps looking.
       const dots = soloRoom(seed)
       dots.advanceTo(dots.state.phaseDeadlineAtMs!)
       for (let index = 0; index < 3; index += 1) {
@@ -290,8 +276,6 @@ describe('practice bots', () => {
       expect(dots.state.match!.history[0]!.teams.A.solution).toBeNull()
       scribbled += 1
 
-      // A real drawing: the bot answers in its window for the difficulty,
-      // or (sometimes) never.
       const real = soloRoom(seed)
       real.advanceTo(real.state.phaseDeadlineAtMs!)
       const start = real.state.match!.round!.drawingStartedAtMs!
@@ -327,7 +311,6 @@ describe('practice bots', () => {
       const round = driver.state.match!.history[0]!
       const share = (solution: { atMs: number } | null) =>
         solution === null ? null : (solution.atMs - start) / budget
-      // Same difficulty on both sides keeps the comparison fair.
       if (chosenDifficulty(round.teams.A) !== chosenDifficulty(round.teams.B)) {
         continue
       }
@@ -357,7 +340,6 @@ describe('practice bots', () => {
       }
       return tally
     }
-    // Solving the bot's puzzle at its 2nd, 3rd, or 5th letter.
     const quick = results(2)
     const average = results(3)
     const slow = results(5)

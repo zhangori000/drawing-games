@@ -6,7 +6,6 @@ import { HomeActions } from '@/components/home/home-actions'
 const FOOTER_LINK_CLASS =
   'inline-flex min-h-11 items-center underline-offset-4 hover:text-[#181713] hover:underline'
 
-/** The way in: start a room, practice, or join one. */
 export default function Home() {
   return (
     <main className="flex min-h-dvh flex-col bg-[#f5f0e8] text-[#181713]">

@@ -1,9 +1,5 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `everyday` pack. Ids derive from `everyday/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const EVERYDAY_PACK: WordPackData = {
   id: 'everyday',
   words: [

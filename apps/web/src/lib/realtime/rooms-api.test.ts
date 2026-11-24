@@ -83,7 +83,6 @@ test('room info: a body that is not an object is an error', () => {
 test('room info polling backs off after a failed lookup', () => {
   expect(roomInfoPollDelayMs(false)).toBe(ROOM_INFO_POLL_MS)
   expect(roomInfoPollDelayMs(true)).toBe(ROOM_INFO_BACKOFF_MS)
-  // Two phones on one Wi-Fi stay well inside the server's 2 lookups/s.
   expect(ROOM_INFO_POLL_MS).toBeGreaterThanOrEqual(3_000)
   expect(ROOM_INFO_BACKOFF_MS).toBeGreaterThan(ROOM_INFO_POLL_MS)
 })

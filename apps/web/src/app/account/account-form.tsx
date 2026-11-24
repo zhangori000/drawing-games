@@ -27,7 +27,6 @@ interface FieldErrors {
   displayName?: string
 }
 
-/** Field order on the page: a failed submit focuses the first invalid one. */
 const FIELD_ORDER = ['username', 'password', 'displayName'] as const
 
 export interface AccountFormProps {
@@ -67,7 +66,6 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
     return found
   }
 
-  /** Once a field shows an error, re-check it as the player types. */
   const recheck = (
     field: keyof FieldErrors,
     issue: string | undefined,
@@ -84,8 +82,6 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
     setFormError(null)
     const firstInvalid = FIELD_ORDER.find((field) => found[field])
     if (firstInvalid) {
-      // Screen readers announce the focused field as invalid, with its
-      // error (aria-describedby), instead of staying silent on the button.
       const input = {
         username: usernameRef,
         password: passwordRef,
@@ -345,11 +341,6 @@ function Shell({ children }: { readonly children: ReactNode }) {
   )
 }
 
-/**
- * A labelled input with its error (when there is one) above its hint. The
- * hint stays visible under an error, so the password field never hides the
- * "no reset by email" warning while the player is fixing it.
- */
 function Field({
   id,
   label,
@@ -386,7 +377,6 @@ function Field({
   )
 }
 
-/** The input's description: its error first, then its hint. */
 function describedBy(
   id: string,
   error: string | undefined,

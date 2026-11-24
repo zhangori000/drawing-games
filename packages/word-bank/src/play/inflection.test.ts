@@ -70,16 +70,13 @@ describe('ingForms', () => {
   })
 
   it.each([
-    // Already an -ing form.
     'running',
     'juggling',
     'ceiling',
-    // Plurals are nouns, not verbs.
     'hands',
     'bubbles',
     'marbles',
     'sunglasses',
-    // Stubs, no vowel, non-Latin.
     'go',
     'tv',
     'zzz',
@@ -113,7 +110,6 @@ describe('baseVerbForms', () => {
     ['sleepwalking', ['sleepwalk']],
     ['crawling', ['crawl']],
     ['bowling', ['bowl']],
-    // Doubled consonants undo; natural pairs stay.
     ['running', ['run']],
     ['swimming', ['swim']],
     ['digging', ['dig']],
@@ -124,7 +120,6 @@ describe('baseVerbForms', () => {
     ['spilling', ['spill']],
     ['kissing', ['kiss']],
     ['sniffing', ['sniff']],
-    // Silent e comes back.
     ['dancing', ['dance']],
     ['juggling', ['juggle']],
     ['tickling', ['tickle']],
@@ -141,25 +136,21 @@ describe('baseVerbForms', () => {
     ['charging', ['charge']],
     ['arguing', ['argue']],
     ['coming', ['come']],
-    // -ie became -y.
     ['lying', ['lie']],
     ['tying', ['tie']],
     ['dying', ['die']],
-    // Vowel endings.
     ['skiing', ['ski']],
     ['seeing', ['see']],
     ['tiptoeing', ['tiptoe']],
     ['crying', ['cry']],
     ['flying', ['fly']],
     ['playing', ['play']],
-    // Multi-syllable stems.
     ['whispering', ['whisper']],
     ['shivering', ['shiver']],
     ['ironing', ['iron']],
     ['opening', ['open']],
     ['visiting', ['visit', 'visite']],
     ['hibernating', ['hibernat', 'hibernate']],
-    // Endings that may have had a silent e.
     ['sunbathing', ['sunbath', 'sunbathe']],
     ['raising', ['rais', 'raise']],
     ['changing', ['chang', 'change']],
@@ -171,7 +162,6 @@ describe('baseVerbForms', () => {
   })
 
   it.each([
-    // Not -ing forms at all.
     'king',
     'ring',
     'thing',
@@ -180,11 +170,9 @@ describe('baseVerbForms', () => {
     'swing',
     'sing',
     'jump',
-    // Would leave fewer than MIN_VERB_STEM letters.
     'being',
     'doing',
     'going',
-    // -ing nouns whose stem is a different word or a stub.
     'wedding',
     'bedding',
     'pudding',
@@ -201,7 +189,6 @@ describe('baseVerbForms', () => {
     'lining',
     'landing',
     'charming',
-    // Non-Latin or accented tokens are left alone.
     'кошкаing',
   ])('%s has no base form', (token) => {
     expect(baseVerbForms(token)).toEqual([])
@@ -266,7 +253,6 @@ describe('verbFormKeys', () => {
     expect(keys('wedding ring')).toEqual([])
     expect(keys('silver lining')).toEqual([])
     expect(keys('moon landing')).toEqual([])
-    // A leading -ing modifier is not a verb phrase without a marker.
     expect(keys('swimming pool')).toEqual([])
     expect(keys('shooting star')).toEqual([])
     expect(keys('washing machine')).toEqual([])

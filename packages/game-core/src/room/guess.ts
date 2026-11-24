@@ -46,14 +46,9 @@ export type GuessCheck =
   | {
       readonly ok: false
       readonly error: RoomError
-      /** Only the 400 ms spacing failed; bots retry shortly. */
       readonly rateLimited: boolean
     }
 
-/**
- * Whether `memberId` may guess `rawText` right now. Pure, so human commands
- * and practice bots share exactly the same rules.
- */
 export function checkGuess(
   state: RoomState,
   memberId: string,
@@ -107,7 +102,6 @@ export function checkGuess(
   return { ok: true, target: { canvas, text } }
 }
 
-/** Scores a normal-round solve; the room's hint cost replaces the default. */
 function scoreSolve(
   state: RoomState,
   team: TeamId,
@@ -117,7 +111,6 @@ function scoreSolve(
   const teamRound = round.teams[team]
   const settings = state.settings
   const deadline = round.drawingDeadlineAtMs ?? atMs
-  // The shared helper's fixed hint cost is replaced by the room setting.
   const base = getGuessScoreBreakdown({
     secondsRemaining: (deadline - atMs) / 1000,
     roundSeconds: settings.drawingSeconds,
@@ -171,7 +164,6 @@ function recordGuess(
   }
 }
 
-/** Locks in a normal-round solve for `team`, credited to `guesserId`. */
 export function solveRound(
   ctx: RoomContext,
   team: TeamId,
@@ -208,15 +200,12 @@ export function solveRound(
   if (TEAM_IDS.every((id) => after.teams[id].solution !== null)) endRound(ctx)
 }
 
-/** Records a validated guess at `ctx.now` and applies its consequences. */
 export function applyGuess(
   ctx: RoomContext,
   memberId: string,
   target: GuessTarget,
 ): GuessVerdict {
   const { canvas, text } = target
-  // The room pool lets the matcher refuse a verb form that is another word
-  // in play (`wave` while `waving` is a card), not just another curated word.
   const verdict = matchGuess(text, {
     term: canvas.term,
     aliases: canvas.aliases,

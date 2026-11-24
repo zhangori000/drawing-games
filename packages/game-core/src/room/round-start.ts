@@ -28,11 +28,6 @@ function roundCanvasId(
   return `m${matchNumber}-r${roundNumber}-${team}`
 }
 
-/**
- * Draws one drawer's draft cards and records them as offered. `shared`: the
- * hand picks the word for both teams, so it steers away from words anyone
- * in the room has met, not only the drawer's teammates.
- */
 function draftCards(
   ctx: RoomContext,
   pool: readonly PlayableWord[],
@@ -91,18 +86,6 @@ function teamRound(
   }
 }
 
-/**
- * Opens the next normal round: picks both drawers from the rotation, deals
- * the cards, resets both canvases, and starts the word-draft deadline.
- *
- * Each team picking its own word: deals team A's cards then team B's
- * (excluding A's). When the room has too few never-drawn words for two full
- * hands, A takes only its share (`freshShareFor`), so B is never left with
- * drawn words while fresh ones went to A.
- *
- * Shared word: only the picker team's drawer (`chooseWordPicker`) gets
- * cards; the other team gets the pick when it is locked (see `lockWord`).
- */
 export function startRound(ctx: RoomContext): void {
   const match = requireMatch(ctx.state)
   const number = match.completedRounds + 1
@@ -110,8 +93,6 @@ export function startRound(ctx: RoomContext): void {
   const pool = roomPool(settings)
   const wordPicker = chooseWordPicker(settings, match.scores, match.history)
 
-  // Each team's rotation continues after whoever drew its last round
-  // (after any mid-turn takeover), so nobody draws twice in a row.
   const previous = match.history[match.history.length - 1]
   const drawerA = nextRotationDrawer(
     ctx.state,
@@ -171,7 +152,6 @@ export function startRound(ctx: RoomContext): void {
     shutdownBonus: 0,
   }
 
-  // Each round starts with no forfeit vote (a vote lasts one round).
   updateMatch(ctx, (current) => ({
     ...current,
     round,
@@ -190,7 +170,6 @@ export function startRound(ctx: RoomContext): void {
       team,
     })
   }
-  // A bot drawer picks only when it has cards of its own.
   if (wordPicker !== 'B') planBotDraftPick(ctx, drawerA.id)
   if (wordPicker !== 'A') planBotDraftPick(ctx, drawerB.id)
 }

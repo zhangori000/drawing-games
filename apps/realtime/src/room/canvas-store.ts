@@ -4,11 +4,6 @@ import { drawingDocumentSchema } from '@drawing-games/protocol';
 
 import { CANVAS_LIMITS } from './constants';
 
-/**
- * The authoritative canvases of the current match. Memory is a cache over
- * the `canvases` table; only the history-free document is persisted, so
- * undo history and half-drawn strokes do not survive an eviction.
- */
 export interface LiveCanvas {
 	readonly canvasId: string;
 	readonly team: TeamId;
@@ -21,9 +16,7 @@ export interface CanvasLimits {
 }
 
 export interface CanvasOpsResult {
-	/** Ops that changed the canvas, in order; only these are fanned out. */
 	readonly applied: readonly DrawingAction[];
-	/** Some ops were refused because the canvas is full. */
 	readonly overLimit: boolean;
 	readonly documentChanged: boolean;
 }
@@ -47,18 +40,11 @@ export class CanvasStore {
 		return loaded;
 	}
 
-	/** A fresh, empty canvas (new round or showdown card). */
 	reset(canvasId: string, team: TeamId): void {
 		this.live.set(canvasId, { canvasId, team, drawing: createDrawingState() });
 		this.dirty.add(canvasId);
 	}
 
-	/**
-	 * Applies ops with the drawing-model reducer. Ops the reducer ignores
-	 * (duplicates, out of order) are dropped, as are ops that would push the
-	 * canvas past its stroke or point cap; an append over the cap abandons
-	 * its stroke (as an explicit `stroke.delete`) so it never stays half-drawn.
-	 */
 	applyOps(canvasId: string, team: TeamId, ops: readonly DrawingAction[]): CanvasOpsResult {
 		const canvas = this.get(canvasId) ?? this.create(canvasId, team);
 		const before = canvas.drawing.document;
@@ -84,14 +70,12 @@ export class CanvasStore {
 		return { applied, overLimit, documentChanged };
 	}
 
-	/** Forgets every canvas (a new match started). Applied by the next flush. */
 	deleteAll(): void {
 		this.live.clear();
 		this.dirty.clear();
 		this.clearPending = true;
 	}
 
-	/** Writes pending changes. Call inside the commit transaction. */
 	flush(nowMs: number): void {
 		if (this.clearPending) {
 			this.sql.exec(`DELETE FROM canvases`);
@@ -112,7 +96,6 @@ export class CanvasStore {
 		this.dirty.clear();
 	}
 
-	/** Drops the memory cache; the next read comes from storage. */
 	dropCache(): void {
 		this.live.clear();
 		this.dirty.clear();
@@ -145,7 +128,6 @@ export class CanvasStore {
 	}
 }
 
-/** Completed plus in-progress strokes. */
 export function strokeCount(drawing: DrawingState): number {
 	return drawing.document.strokeOrder.length + drawing.inProgressOrder.length;
 }

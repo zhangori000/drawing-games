@@ -48,9 +48,6 @@ export function ProfileHeader({
         })
       : null
 
-  // The rename form gets its own full-width row under the name, so the input
-  // stays wide on a phone instead of sharing a row with the avatar and the
-  // buttons; long names wrap rather than truncate.
   return (
     <section className="rounded-xl border border-black/10 bg-[#fffdf7] p-3 sm:p-4">
       <div className="flex items-center gap-3">

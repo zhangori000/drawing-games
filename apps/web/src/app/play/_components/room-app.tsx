@@ -22,13 +22,10 @@ import {
 export interface RoomAppProps {
   readonly roomCode: string
   readonly packs: readonly PackInfo[]
-  /** `?practice=1`: fill a solo host's room with bots once. */
   readonly practice: boolean
-  /** The team a practice player is seated on; null lets the room choose. */
   readonly practiceTeam: TeamId | null
 }
 
-/** Connects to the room and routes between the gate, status, and match. */
 export function RoomApp({
   roomCode,
   packs,
@@ -178,7 +175,6 @@ function RoomContent({
   }
 }
 
-/** This tab has no seat in the room any more; offers a fresh join. */
 function RemovedScreen({
   roomCode,
   onRejoin,
@@ -250,7 +246,6 @@ function Seated({
   )
 }
 
-/** Adds the practice bots once, then drops `?practice=1` from the URL. */
 function usePracticeSetup(session: RoomSession, practice: boolean): void {
   const { view, actions, roomCode } = session
   useEffect(() => {

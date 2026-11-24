@@ -17,7 +17,6 @@ export { useCompactKeyboardPreference } from './keyboard-preference'
 
 interface CharKey {
   readonly char: string
-  /** Spoken name; letters and digits are their own. */
   readonly label?: string
 }
 
@@ -27,11 +26,6 @@ const LETTER_ROWS: readonly (readonly CharKey[])[] = [
   'zxcvbnm',
 ].map((row) => [...row].map((char) => ({ char })))
 
-/**
- * The "123" layer, the same shape as the letters (10, 9 and 7 keys) so the
- * keys never change height. Digits are what answers need (custom words such
- * as "Catch 22"); the symbols are there because players expect them.
- */
 const NUMBER_ROWS: readonly (readonly CharKey[])[] = [
   [...'1234567890'].map((char) => ({ char })),
   [
@@ -62,23 +56,12 @@ export interface CompactKeyboardProps {
   readonly onKey: (text: string) => void
   readonly onBackspace: () => void
   readonly onSend: () => void
-  /** Tuck the keys away (tapping the guess input brings them back). */
   readonly onHide?: () => void
   readonly disabled?: boolean
   readonly sendDisabled?: boolean
   readonly className?: string
 }
 
-/**
- * In-app QWERTY for guessing on phones. It never opens the native keyboard,
- * so the visual viewport (and the drawing) never resizes. Keys act on
- * pointer-down with `preventDefault`, so focus and the caret stay in the
- * guess input. Rows are 40 px tall (four rows, about 180 px in all) so the
- * drawing above keeps most of a phone screen; switching to the device
- * keyboard lives in the guess input row. The "123" key swaps the letter
- * rows for digits and symbols (custom words may hold digits) and "ABC"
- * swaps them back; sending a guess also returns to the letters.
- */
 export function CompactKeyboard({
   onKey,
   onBackspace,
@@ -212,16 +195,10 @@ const KEY_TONES: Readonly<Record<KeyTone, string>> = {
 
 interface KeyProps {
   readonly label: string
-  /** Colors live here (not in className) so they never fight the base. */
   readonly tone?: KeyTone
   readonly onPress: () => void
   readonly disabled: boolean
   readonly repeat?: boolean
-  /**
-   * Act when the finger lifts instead of when it lands. For a key that
-   * removes the keyboard: acting on the press would move the page under the
-   * finger, and the click that follows would land on whatever slid there.
-   */
   readonly actsOnRelease?: boolean
   readonly className?: string
   readonly children: ReactNode
@@ -242,7 +219,6 @@ function Key({
     delay: 0,
     interval: 0,
   })
-  // Auto-repeat must call the latest handler (it reads the latest input text).
   const onPressRef = useRef(onPress)
   useEffect(() => {
     onPressRef.current = onPress
@@ -263,7 +239,6 @@ function Key({
   })
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
-    // Keep focus (and the caret) in the guess input.
     event.preventDefault()
     if (disabled || event.button > 0) return
     setPressed(true)
@@ -280,8 +255,6 @@ function Key({
     }
   }
 
-  // Keyboard activation (Enter/Space on a focused key) has detail === 0;
-  // pointer clicks were already handled on pointer-down.
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     if (actsOnRelease) {
       pressOnRelease.onClick(event)

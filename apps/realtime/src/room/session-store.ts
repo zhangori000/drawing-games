@@ -1,7 +1,3 @@
-/**
- * Resume-token hash → member id. SECURITY: callers pass SHA-256 hashes;
- * the tokens themselves are never stored or logged.
- */
 export function insertSession(sql: SqlStorage, tokenHash: string, memberId: string, nowMs: number): void {
 	sql.exec(
 		`INSERT INTO sessions (token_hash, member_id, created_at) VALUES (?, ?, ?)

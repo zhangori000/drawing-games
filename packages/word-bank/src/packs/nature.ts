@@ -1,13 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `nature` pack. Ids derive from `nature/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const NATURE_PACK: WordPackData = {
   id: 'nature',
   words: [
-    // Easy
     {
       term: 'tree',
       difficulty: 'easy',
@@ -260,7 +255,6 @@ export const NATURE_PACK: WordPackData = {
         'A sparkling clear gem cut with many flat sides, the hardest stone on Earth.',
     },
 
-    // Medium
     {
       term: 'waterfall',
       difficulty: 'medium',
@@ -609,7 +603,6 @@ export const NATURE_PACK: WordPackData = {
       aliases: ['dew'],
     },
 
-    // Hard
     {
       term: 'quicksand',
       difficulty: 'hard',

@@ -1,8 +1,3 @@
-/**
- * Defensive wrappers around Web Storage. Storage can be missing (server
- * render, tests), disabled (Safari private mode, embedded webviews), or full;
- * every helper degrades to "nothing stored" instead of throwing.
- */
 export type StorageArea = 'local' | 'session'
 
 function area(kind: StorageArea): Storage | null {
@@ -30,17 +25,13 @@ export function writeString(
 ): void {
   try {
     area(kind)?.setItem(key, value)
-  } catch {
-    // Quota or privacy mode: the app keeps working without persistence.
-  }
+  } catch {}
 }
 
 export function removeKey(kind: StorageArea, key: string): void {
   try {
     area(kind)?.removeItem(key)
-  } catch {
-    // Ignore: see writeString.
-  }
+  } catch {}
 }
 
 export function readJson(kind: StorageArea, key: string): unknown {

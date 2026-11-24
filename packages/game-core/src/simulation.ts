@@ -157,7 +157,6 @@ export class SimulationInvariantError extends Error {
   }
 }
 
-/** Creates a headless room with at least one drawer and one guesser per team. */
 export function createFakeRoom(
   options: CreateFakeRoomOptions,
 ): SimulationRoomState {
@@ -202,7 +201,6 @@ export function createFakeRoom(
   return room
 }
 
-/** Applies one authoritative command without clocks, randomness, or I/O globals. */
 export function applySimulationCommand(
   state: SimulationRoomState,
   command: SimulationCommand,
@@ -245,7 +243,6 @@ export function applySimulationCommand(
   return next
 }
 
-/** Runs repeatable normal rounds; the same inputs always produce deep equality. */
 export function runSeededRounds(
   options: RunSeededRoundsOptions,
 ): SimulationRoomState {
@@ -359,7 +356,6 @@ export function runSeededRounds(
   return state
 }
 
-/** Throws with a focused message as soon as authoritative state drifts. */
 export function assertSimulationInvariants(state: SimulationRoomState): void {
   invariant(
     Number.isSafeInteger(state.roomSeq) && state.roomSeq >= 0,

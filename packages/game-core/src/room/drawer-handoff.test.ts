@@ -16,7 +16,6 @@ const STROKE: DrawingAction[] = [
   { type: 'stroke.end', strokeId: 'h1', pointCount: 1 },
 ]
 
-/** Ana, Ben, and Eve on A (Ana draws first); Cy and Di on B. */
 function threeVsTwo(
   options: {
     readonly accounts?: boolean
@@ -113,7 +112,6 @@ describe('a drawer who leaves mid-turn hands the turn over', () => {
     driver.solve('A', 'eve')
     const roundEnd = driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.view('eve').results?.teams.A.drawerName).toBe('Ben')
-    // Ana keeps the report she made; Ben drew the word and saw the cards.
     expect(wordEventsFor(roundEnd, 'ana-acct')).toEqual(['seen-report'])
     expect(wordEventsFor(roundEnd, 'ben-acct')).toEqual([
       'drew',
@@ -121,7 +119,6 @@ describe('a drawer who leaves mid-turn hands the turn over', () => {
       'offered',
     ])
 
-    // The rotation carries on from the remaining roster.
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.state.phase).toBe('word-draft')
     expect(driver.drawer('A')).toBe('eve')
@@ -150,7 +147,6 @@ describe('a drawer who leaves mid-turn hands the turn over', () => {
       canGuess: true,
       word: null,
     })
-    // Custom words sit in the (public) settings; nothing else names the term.
     const { settings: _settings, ...eveView } = driver.view('eve')
     expect(JSON.stringify(eveView)).not.toContain(term)
 
@@ -214,7 +210,6 @@ describe('a drawer who leaves mid-turn hands the turn over', () => {
     wakeUntil(draft, () => draft.state.phase === 'drawing')
     expect(draft.teamRound('A').chosenBy).toBe('drawer')
 
-    // A seed where the bot guesser gets it (bots sometimes miss).
     const drawing = threeVsTwo({ botsOnA: 2, seed: 6 })
     drawing.pickWords()
     leave(drawing, 'ana')
@@ -318,7 +313,6 @@ describe('a drawer who stays disconnected past the reconnect grace', () => {
     driver.pickWords()
     expect(driver.teamRound('A').chosenBy).toBe('drawer')
 
-    // Back after the takeover: Ana saw the cards, so she sits this word out.
     presence(driver, 'ana', true)
     expect(driver.drawer('A')).toBe('ben')
     expect(driver.view('ana').round?.mine).toMatchObject({
@@ -328,7 +322,6 @@ describe('a drawer who stays disconnected past the reconnect grace', () => {
       word: null,
       options: null,
     })
-    // Her teammates guess as usual; only she sits out.
     expect(driver.view('eve').round?.mine).toMatchObject({
       canGuess: true,
       sittingOut: null,
@@ -343,8 +336,6 @@ describe('a drawer who stays disconnected past the reconnect grace', () => {
     ).toBe('You saw this word as the drawer, so sit this one out.')
     driver.solve('A', 'eve')
     const roundEnd = driver.advanceTo(driver.state.phaseDeadlineAtMs!)
-    // Ana keeps her report and saw every card, but gets no "missed" for a
-    // word she could not guess.
     expect(wordEventsFor(roundEnd, 'ana-acct')).toEqual([
       'offered',
       'offered',
@@ -356,7 +347,6 @@ describe('a drawer who stays disconnected past the reconnect grace', () => {
       'offered',
       'offered',
     ])
-    // Next round Ana guesses again, and the rotation continues after Ben.
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.drawer('A')).toBe('eve')
     driver.pickWords()
@@ -376,11 +366,9 @@ describe('a drawer who stays disconnected past the reconnect grace', () => {
     pair.ok({ type: 'match.start', actorId: 'ana' })
     pair.pickWords()
     presence(pair, 'ana', false)
-    // Only the host hand-over (15 s) is pending, no drawer takeover.
     expect(getNextWakeAtMs(pair.state)).toBe(pair.now + 15_000)
     pair.advanceBy(30_000)
     expect(pair.drawer('A')).toBe('ana')
-    // Back, Ana simply carries on drawing for Ben.
     presence(pair, 'ana', true)
     pair.ok({ type: 'drawing.ops', actorId: 'ana', ops: STROKE })
     pair.solve('A', 'ben')
@@ -395,7 +383,6 @@ describe('a drawer who stays disconnected past the reconnect grace', () => {
     driver.ok({ type: 'drawing.ops', actorId: 'ana', ops: STROKE })
     const deadline = driver.state.phaseDeadlineAtMs
     presence(driver, 'ana', false)
-    // Ben is away too (but still within his grace): Eve, who is here, draws.
     presence(driver, 'ben', false)
     driver.advanceBy(RECONNECT_GRACE_MS)
     expect(driver.drawer('A')).toBe('eve')
@@ -446,7 +433,6 @@ describe('a drawer who stays disconnected past the reconnect grace', () => {
     expect(getNextWakeAtMs(driver.state)).toBe(driver.state.phaseDeadlineAtMs)
     driver.advanceBy(RECONNECT_GRACE_MS + 1_000)
     expect(driver.drawer('A')).toBe('ana')
-    // Eve comes back: she takes over at once (Ana's grace is long gone).
     presence(driver, 'eve', true)
     expect(driver.drawer('A')).toBe('eve')
   })
@@ -458,8 +444,6 @@ describe('a drawer who stays disconnected past the reconnect grace', () => {
     presence(driver, 'ana', false)
     driver.advanceBy(RECONNECT_GRACE_MS + 1_000)
     expect(driver.drawer('A')).toBe('ana')
-    // Fay joins mid-turn, so she may not guess it, but she may draw it for
-    // Ben and Eve, who can once they are back.
     driver.join('fay', 'Fay', { team: 'A' })
     expect(driver.drawer('A')).toBe('fay')
     expect(driver.view('fay').round?.mine).toMatchObject({
@@ -475,13 +459,11 @@ describe('a drawer who stays disconnected past the reconnect grace', () => {
     leave(driver, 'ana')
     driver.join('fay', 'Fay', { team: 'A' })
     driver.join('gus', 'Gus', { team: 'A' })
-    // Either of them could be Ana back: nobody left could guess this turn.
     expect(driver.drawer('A')).toBe('ana')
     expect(driver.view('gus').round?.mine).toMatchObject({
       canGuess: false,
       sittingOut: 'joined-mid-turn',
     })
-    // The next round deals them in as usual.
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
@@ -526,7 +508,6 @@ describe('a drawer who stays disconnected past the reconnect grace', () => {
       drawerId: next,
       guesserId: guesser,
     })
-    // A new card: the dropped drawer may guess again.
     expect(driver.view(dropped).showdown?.mine?.canGuess).toBe(
       teamA().drawerId !== dropped,
     )
@@ -544,7 +525,6 @@ describe('a drawer who stays disconnected past the reconnect grace', () => {
 })
 
 describe('a member who joins mid-turn sits that turn out', () => {
-  /** Ana (drawing) and Ben on A; Cy and Di on B; 40 custom words. */
   function twoVsTwo(settings: Record<string, unknown> = {}): RoomDriver {
     const driver = new RoomDriver({ seed: 5 })
     driver.join('ana', 'Ana', { team: 'A', accountId: 'ana-acct' })
@@ -573,7 +553,6 @@ describe('a member who joins mid-turn sits that turn out', () => {
     leave(driver, 'ana')
     expect(driver.drawer('A')).toBe('ben')
 
-    // Same browser, same name, normal join form: a brand-new seat.
     driver.join('ana-2', 'Ana', { team: 'A', accountId: 'ana-acct' })
     expect(driver.view('ana-2').me?.role).toBe('guesser')
     expect(driver.view('ana-2').round?.mine).toMatchObject({
@@ -598,10 +577,8 @@ describe('a member who joins mid-turn sits that turn out', () => {
       guessesSubmitted: 0,
       pointsWon: 0,
     })
-    // She sat it out, so no "missed" lands on her account for it.
     expect(wordEventsFor(roundEnd, 'ana-acct')).toEqual([])
 
-    // From the next turn she plays as usual.
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.state.phase).toBe('word-draft')
     driver.pickWords()
@@ -625,7 +602,6 @@ describe('a member who joins mid-turn sits that turn out', () => {
         text: driver.term('A'),
       }).code,
     ).toBe('NOT_ALLOWED')
-    // The rest of the team is unaffected.
     expect(driver.view('ben').round?.mine).toMatchObject({
       canGuess: true,
       sittingOut: null,

@@ -89,7 +89,6 @@ describe('quick accounts in rooms', () => {
 			const pick = draft.round?.mine?.options?.[0];
 			if (pick === undefined) throw new Error('the host should be drawing first');
 			await run(host, { type: 'draft.select', optionId: pick.wordId });
-			// Time is frozen: let the bot drawer reach its pick.
 			vi.setSystemTime((draft.phaseDeadlineAtMs ?? 0) - 1);
 			expect(await runDurableObjectAlarm(stub)).toBe(true);
 			const drawing = await host.view((view) => view.phase === 'drawing', 'drawing');
@@ -118,7 +117,6 @@ describe('quick accounts in rooms', () => {
 			for (const team of ['A', 'B', 'B'] as const) await run(host, { type: 'lobby.bot.add', team });
 			await run(host, { type: 'lobby.settings', patch: { rounds: 2, showdown: false } });
 			await run(host, { type: 'match.start' });
-			// Time is frozen: jump to each deadline until the final screen.
 			let view = await host.view((entry) => entry.phase === 'word-draft', 'draft');
 			for (let step = 0; step < 12 && view.phase !== 'stats'; step += 1) {
 				const phase = view.phase;
@@ -130,7 +128,6 @@ describe('quick accounts in rooms', () => {
 			const playedWordIds = view.final?.rounds.map((round) => round.teams.A.wordId) ?? [];
 			expect(playedWordIds).toHaveLength(2);
 
-			// The guest signs up on the final screen and links the new account.
 			const account = await signup('late');
 			await run(host, { type: 'account.link', accountToken: account.token });
 			await host.view((entry) => entry.me?.accountId === account.username, 'linked');
@@ -143,10 +140,8 @@ describe('quick accounts in rooms', () => {
 			expect(credited.recentMatches).toEqual([expect.objectContaining({ roomCode, matchNumber: 1, team: 'A', roundsPlayed: 2 })]);
 			expect(credited.stats.matchesPlayed).toBe(1);
 			const roles = credited.recentWords.map((event) => `${event.role}:${event.wordId}`);
-			// Gia drew round 1 and guessed (missed) the bot's word in round 2.
 			expect(roles).toEqual(expect.arrayContaining([`drew:${playedWordIds[0]}`, `missed:${playedWordIds[1]}`]));
 
-			// Linking again (or re-sending the link) never counts the match twice.
 			await run(host, { type: 'account.link', accountToken: account.token });
 			await run(host, { type: 'account.link', accountToken: null });
 			await run(host, { type: 'account.link', accountToken: account.token });

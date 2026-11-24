@@ -12,18 +12,18 @@ describe('display name cleaning', () => {
     for (const raw of [
       '',
       '   ',
-      '​​', // zero-width spaces
-      '‍', // zero-width joiner
-      '‮', // right-to-left override
-      '⁦⁩', // bidi isolates
-      '؜', // Arabic letter mark
-      '­', // soft hyphen
-      '⁠﻿', // word joiner, BOM
-      '\u{e0041}\u{e0042}', // tag characters
-      '́̈', // combining marks alone
-      '️', // variation selector alone
-      'ㅤᅟﾠ', // Hangul fillers
-      '⠀', // braille blank
+      '​​',
+      '‍',
+      '‮',
+      '⁦⁩',
+      '؜',
+      '­',
+      '⁠﻿',
+      '\u{e0041}\u{e0042}',
+      '́̈',
+      '️',
+      'ㅤᅟﾠ',
+      '⠀',
       ' ​ ‮ ',
     ]) {
       expect(cleanDisplayName(raw), JSON.stringify(raw)).toBeNull()

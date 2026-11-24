@@ -144,7 +144,6 @@ describe('surrender and rematch', () => {
       'round-results',
       'showdown',
     ] as const) {
-      // Trailing, leading, and tied, before any round has finished.
       for (const scores of [
         { A: 0, B: 200 },
         { A: 250, B: 100 },

@@ -27,8 +27,6 @@ const canvasOps = (effects: readonly RoomEffect[]) =>
 
 describe('drawing batches tagged with a canvas', () => {
   it('drops ink sent for a showdown card that has since ended', () => {
-    // Four rounds give each team four showdown cards; Team 1's relay goes
-    // Ana, Ben, Ana, so Ana draws again two cards later.
     const driver = startHumanRoom({ settings: { rounds: 4 } })
     for (let round = 0; round < 4; round += 1) {
       driver.pickWords()
@@ -51,8 +49,6 @@ describe('drawing batches tagged with a canvas', () => {
     expect(thirdCard).toMatchObject({ drawerId: 'ana', strokeCount: 0 })
     expect(thirdCard.canvasId).not.toBe(firstCard)
 
-    // A batch Ana drew on the first card arrives late (e.g. resent after a
-    // reconnect): refused as stale, so the new card stays blank.
     expect(
       driver.fail({
         type: 'drawing.ops',
@@ -70,7 +66,6 @@ describe('drawing batches tagged with a canvas', () => {
       firstStrokeAtMs: null,
     })
 
-    // Tagged with the current card, the batch is drawn as usual.
     driver.ok({
       type: 'drawing.ops',
       actorId: 'ana',
@@ -94,7 +89,6 @@ describe('drawing batches tagged with a canvas', () => {
     const oldDrawer = driver.drawer('A')
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
 
-    // During results, and again during the next draft, it is stale too.
     expect(
       driver.fail({
         type: 'drawing.ops',
@@ -135,7 +129,6 @@ describe('drawing batches tagged with a canvas', () => {
     const drawer = driver.drawer('A')
     driver.ok({ type: 'drawing.ops', actorId: drawer, ops: stroke('legacy') })
     expect(driver.teamRound('A').strokeCount).toBe(1)
-    // Untagged, a non-drawer is still refused as before.
     const guesser = driver.guesser('A')
     expect(
       driver.fail({ type: 'drawing.ops', actorId: guesser, ops: stroke('x') })

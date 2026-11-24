@@ -46,7 +46,6 @@ export function createDrawingState(
   }
 }
 
-/** Pure reducer: invalid, duplicate, and out-of-order actions return the same state. */
 export function drawingReducer(
   state: DrawingState,
   action: DrawingAction,

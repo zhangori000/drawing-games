@@ -4,11 +4,6 @@ import type { CanvasAccess, RoomState } from './types'
 
 const NONE: CanvasAccess = Object.freeze({ full: [], preview: [] })
 
-/**
- * Which canvases a viewer may receive raw strokes for, per the contract
- * table. Non-members (and members who left) see previews during play and
- * everything in results and final stats.
- */
 export function canvasAccessFor(
   state: RoomState,
   viewerId: string | null,

@@ -5,11 +5,6 @@ export interface NamedColor {
   readonly value: string
 }
 
-/**
- * Twelve inks with distinct hues and lightness so they stay tellable apart
- * for common color-vision differences; every swatch also has a name.
- * Keys 1–9 pick the first nine.
- */
 export const DRAWING_COLORS: readonly NamedColor[] = [
   { name: 'Ink', value: '#181713' },
   { name: 'Violet', value: '#5c4cf2' },
@@ -27,7 +22,6 @@ export const DRAWING_COLORS: readonly NamedColor[] = [
 
 export interface NamedSize {
   readonly name: string
-  /** Normalized stroke width (fraction of the paper's short side). */
   readonly value: number
 }
 
@@ -41,7 +35,6 @@ export const STROKE_SIZES: readonly NamedSize[] = [
 export const DEFAULT_COLOR = DRAWING_COLORS[0]?.value ?? '#181713'
 export const DEFAULT_SIZE = STROKE_SIZES[1]?.value ?? 0.012
 
-/** Object-eraser hit radius, normalized like stroke width. */
 export const ERASER_RADIUS = 0.025
 
 export function colorName(value: string): string {

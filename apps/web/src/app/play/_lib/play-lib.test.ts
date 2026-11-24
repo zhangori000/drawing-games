@@ -33,8 +33,6 @@ import { roundRoles } from './round-roles'
 import { ROUND_CHOICES, stepValue } from './settings-options'
 import { parseWordLibrary } from './word-library'
 
-/* -------------------------------- fixtures -------------------------------- */
-
 function member(id: string, overrides: Partial<MemberView> = {}): MemberView {
   return {
     id,
@@ -116,8 +114,6 @@ function hint(overrides: Partial<HintView> = {}): HintView {
   }
 }
 
-/* ------------------------------ custom words ------------------------------ */
-
 test('custom words: split on commas and lines, cleaned and de-duplicated', () => {
   const parsed = parseCustomWords(
     'Pizza, pizza\n  ice   cream ,\r\nx\n\u200bTaco\u200b\n' + 'y'.repeat(33),
@@ -136,15 +132,12 @@ test('custom words: an import keeps the host’s skipped entries below the list'
   const typed = parseCustomWords('kite, tree house|mediun\nx')
   const text = formatWithSkipped(['kite', 'lava lamp|easy'], typed.skipped)
   expect(text).toBe('kite\nlava lamp|easy\ntree house|mediun\nx')
-  // The box still describes exactly the imported list, and still flags them.
   const again = parseCustomWords(text)
   expect(again.words).toEqual(['kite', 'lava lamp|easy'])
   expect(again.skipped).toEqual(typed.skipped)
 })
 
 test('custom words: lengths count characters, and kept words fit the wire schema', () => {
-  // 32 emoji are 32 characters for the room and the protocol alike, though
-  // 64 UTF-16 units; one character more is too long for both.
   const party = '🎉'.repeat(CUSTOM_WORD_LIMITS.maxLength)
   const parsed = parseCustomWords(`${party}\n${party}🎉\nkite`)
   expect(parsed.words).toEqual([party, 'kite'])
@@ -169,7 +162,6 @@ test('custom words: difficulty tags are kept canonical, bad ones skipped', () =>
   ])
   expect(parsed).toMatchObject({ badTags: 1, duplicates: 1, invalid: 0 })
   expect(parsed.skipped).toEqual([{ entry: 'typo|huge', reason: 'tag' }])
-  // The tag does not count toward the length, for the room or the wire.
   expect(
     roomSettingsPatchSchema.safeParse({ customWords: [...parsed.words] })
       .success,
@@ -194,8 +186,6 @@ test('custom words: merging keeps existing spellings and counts additions', () =
   expect(merged.words).toEqual(['Cat', 'Dog', 'Bird', 'Fish'])
   expect(merged.addedCount).toBe(2)
 })
-
-/* ------------------------------ word library ------------------------------ */
 
 test('word library: master lists active playable words, collections resolve ids', () => {
   const library = parseWordLibrary({
@@ -253,8 +243,6 @@ test('word library: anything else is not a library', () => {
   expect(parseWordLibrary({ version: 1, words: {} })).toBeNull()
 })
 
-/* -------------------------------- settings -------------------------------- */
-
 test('settings: rounds are the even numbers 2–16', () => {
   expect(ROUND_CHOICES).toEqual([2, 4, 6, 8, 10, 12, 14, 16])
 })
@@ -266,8 +254,6 @@ test('settings: steppers snap to the grid and clamp', () => {
   expect(stepValue(5, spec, -1)).toBe(4)
   expect(stepValue(20, spec, 1)).toBe(20)
 })
-
-/* -------------------------------- practice -------------------------------- */
 
 test('practice: a solo host gets one teammate bot and two opponents', () => {
   const view = lobbyView([member('me', { isHost: true, team: 'B' })], 'me')
@@ -291,8 +277,6 @@ test('practice: setup is claimed once per room per tab', () => {
   expect(claimPracticeSetup('PRAC2')).toBe(true)
 })
 
-/* ---------------------------------- roles --------------------------------- */
-
 test('roles: each team lists its drawer and its guessers, my team first', () => {
   const members = [
     member('ari', { displayName: 'Ari' }),
@@ -310,7 +294,6 @@ test('roles: each team lists its drawer and its guessers, my team first', () => 
   })
   expect(mine.team).toBe('B')
   expect(mine.drawer).toEqual({ id: 'mina', name: 'Mina', isMe: false })
-  // I come first among the guessers; the rest keep their join order.
   expect(mine.guessers).toEqual([
     { id: 'me', name: 'Me', isMe: true },
     { id: 'noa', name: 'Noa', isMe: false },
@@ -334,8 +317,6 @@ test('roles: the drawer is never also listed as a guesser', () => {
   expect(mine.guessers).toEqual([])
 })
 
-/* --------------------------------- format --------------------------------- */
-
 test('format: stakes, seconds, and the points sentence', () => {
   expect(difficultyStake('easy')).toBe('Easy')
   expect(difficultyStake('hard')).toBe('Hard · ×1.5')
@@ -352,7 +333,6 @@ test('format: stakes, seconds, and the points sentence', () => {
   const parts = breakdownParts(breakdown, 'hard')
   expect(parts.map((part) => part.points)).toEqual([877, 439, -100])
   expect(parts[1]?.label).toBe('Hard ×1.5')
-  // The time shows hundredths: every fraction of a second moves the score.
   expect(parts[0]?.label).toBe('Speed (84.32s left)')
   expect(
     breakdownSentence(
@@ -380,8 +360,6 @@ test('format: phase label shows round progress', () => {
   }
   expect(phaseLabel(view)).toBe('Round 3/6')
 })
-
-/* ---------------------------------- clue ---------------------------------- */
 
 test('clue: the reveal vote unlocks from the countdown', () => {
   const base = { solved: false, guessing: true }
@@ -436,8 +414,6 @@ test('clue: compact patterns drop letter spacing but keep words apart', () => {
   expect(patternWords('')).toEqual([])
 })
 
-/* --------------------------- final and leave copy --------------------------- */
-
 test('the final banner only calls a loss "so close" when it was', () => {
   expect(finalResultLine('lost', 870 - 2170)).toBe(
     'Their match. Shake it off and run it back?',
@@ -481,27 +457,20 @@ test('the leave dialog says a solo practice match ends when you leave', () => {
   )
 })
 
-/* ------------------------------- play layout ------------------------------- */
-
 test('play layout: phones, tablets and desktops get the layout their screen fits', () => {
-  // Portrait phone, landscape phones, a landscape tablet, a desktop.
   expect(playLayoutMode(412, 915, true)).toBe('stacked')
   expect(playLayoutMode(844, 390, true)).toBe('wide-short')
   expect(playLayoutMode(863, 360, true)).toBe('wide-short')
   expect(playLayoutMode(1138, 712, true)).toBe('wide')
   expect(playLayoutMode(1280, 800, false)).toBe('wide')
-  // A narrow desktop window stacks; a short wide one is still side by side.
   expect(playLayoutMode(800, 900, false)).toBe('stacked')
   expect(playLayoutMode(1280, 480, false)).toBe('wide-short')
-  // An unfolded foldable in portrait stacks (aspect under 4:3).
   expect(playLayoutMode(884, 1104, true)).toBe('stacked')
 })
 
 test('play layout: given the keyboard-closed height, a soft keyboard never switches layouts', () => {
-  // The visible heights with a keyboard up would have flipped the layout...
   expect(playLayoutMode(1138, 392, true)).toBe('wide-short')
   expect(playLayoutMode(884, 662, true)).toBe('wide')
-  // ...so the layout is decided on the height with the keyboard closed.
   expect(playLayoutMode(1138, 712, true)).toBe('wide')
   expect(playLayoutMode(884, 1104, true)).toBe('stacked')
 })

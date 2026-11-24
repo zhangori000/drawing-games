@@ -59,11 +59,6 @@ export function randomCommandId(): string {
 	return `c_${crypto.randomUUID().replace(/-/g, '')}`;
 }
 
-/**
- * A test client for one room socket. Every server message is validated
- * against the protocol schemas (envelope and domain payloads) and queued;
- * `next` takes the first queued message matching a predicate.
- */
 export class RoomSocket {
 	readonly closed: Promise<{ readonly code: number; readonly reason: string }>;
 	memberId: string | null = null;
@@ -99,7 +94,6 @@ export class RoomSocket {
 		return client;
 	}
 
-	/** Sends a command envelope and returns its commandId. */
 	send(command: ClientCommand, options: { readonly commandId?: string; readonly clientSeq?: number } = {}): string {
 		const commandId = options.commandId ?? randomCommandId();
 		const clientSeq = options.clientSeq ?? (this.clientSeq += 1);
@@ -161,13 +155,11 @@ export class RoomSocket {
 		return envelope.event as ErrorServerEvent;
 	}
 
-	/** Next view satisfying `predicate`; earlier views stay queued unless they match. */
 	async view(predicate: (view: RoomView) => boolean = () => true, label = 'view'): Promise<RoomView> {
 		const envelope = await this.next((e) => e.event.type === 'room.snapshot' && predicate(e.event.state as unknown as RoomView), label);
 		return (envelope.event as { state: unknown }).state as RoomView;
 	}
 
-	/** Drops queued views and returns the newest one received so far (waits if none). */
 	async latestView(): Promise<RoomView> {
 		let latest: RoomView | null = null;
 		for (let index = this.inbox.length - 1; index >= 0; index -= 1) {
@@ -190,27 +182,20 @@ export class RoomSocket {
 		return (envelope.event as { payload: unknown }).payload as PayloadByName[N];
 	}
 
-	/** Whether any queued message matches (use after `barrier()` for negative checks). */
 	has(predicate: (envelope: Envelope) => boolean): boolean {
 		return this.inbox.some(predicate);
 	}
 
-	/** How many queued messages match (use after `barrier()`). */
 	count(predicate: (envelope: Envelope) => boolean): number {
 		return this.inbox.filter(predicate).length;
 	}
 
-	/** Whether any queued message is a `name` domain event matching `predicate`. */
 	hasDomain<N extends keyof PayloadByName>(name: N, predicate: (payload: PayloadByName[N]) => boolean = () => true): boolean {
 		return this.inbox.some(
 			(e) => e.event.type === 'domain.event' && e.event.name === name && predicate(e.event.payload as unknown as PayloadByName[N]),
 		);
 	}
 
-	/**
-	 * Sends an ack-only command and waits for its ack. The room answers in
-	 * order, so every message it sent this socket earlier has arrived.
-	 */
 	async barrier(): Promise<void> {
 		await this.ack(this.send({ type: 'rematch.vote', mode: 'decline' }));
 	}
@@ -222,9 +207,7 @@ export class RoomSocket {
 	close(): void {
 		try {
 			this.socket.close(1000, 'test complete');
-		} catch {
-			// Already closed by the server.
-		}
+		} catch {}
 	}
 
 	private receive(text: string): void {
@@ -266,7 +249,6 @@ export interface JoinOptions {
 	readonly recentAvoidIds?: readonly string[];
 }
 
-/** Opens a socket and joins; resolves once the seat is issued and acknowledged. */
 export async function joinRoom(roomCode: string, displayName: string, options: JoinOptions = {}): Promise<RoomSocket> {
 	const client = await RoomSocket.open(roomCode);
 	const commandId = client.send({
@@ -284,7 +266,6 @@ export async function joinRoom(roomCode: string, displayName: string, options: J
 	return client;
 }
 
-/** Opens a new socket and resumes an existing seat. */
 export async function resumeRoom(roomCode: string, resumeToken: string): Promise<RoomSocket> {
 	const client = await RoomSocket.open(roomCode);
 	const commandId = client.send({ type: 'room.resume', resumeToken });
@@ -295,7 +276,6 @@ export async function resumeRoom(roomCode: string, resumeToken: string): Promise
 	return client;
 }
 
-/** Sends a command and waits for its ack (fails the test on a protocol error). */
 export async function run(client: RoomSocket, command: ClientCommand): Promise<void> {
 	const commandId = client.send(command);
 	const outcome = await client.next(

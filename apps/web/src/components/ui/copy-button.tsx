@@ -48,11 +48,6 @@ export function CopyButton({
   )
 }
 
-/**
- * Copies text. `navigator.clipboard` only exists in secure contexts, and
- * phones on the LAN dev server use plain http, so fall back to a hidden
- * textarea. The fallback uses a 16 px font so iOS never zooms on it.
- */
 export async function copyText(text: string): Promise<boolean> {
   if (await copiedWithClipboardApi(text)) return true
 

@@ -31,7 +31,6 @@ const NEXT_LABELS = {
   stats: { button: 'See final scores', countdown: 'Final scores in' },
 } as const
 
-/** Both words, both drawings, and exactly where the points came from. */
 export function ResultsScreen({
   results,
 }: {

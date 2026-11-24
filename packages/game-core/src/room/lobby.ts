@@ -60,7 +60,6 @@ function requireHuman(ctx: RoomContext, memberId: string): RoomMember {
   return member
 }
 
-/** Requested team if it has room, otherwise the smaller team (ties → A). */
 function joinTeam(state: RoomState, preferred: TeamId | undefined): TeamId {
   const sizeA = teamRoster(state, 'A').length
   const sizeB = teamRoster(state, 'B').length
@@ -68,10 +67,6 @@ function joinTeam(state: RoomState, preferred: TeamId | undefined): TeamId {
   if (preferred === 'B' && sizeB < MAX_MEMBERS_PER_TEAM) return 'B'
   return sizeB < sizeA ? 'B' : 'A'
 }
-
-/* ------------------------------------------------------------------------ */
-/* Membership                                                               */
-/* ------------------------------------------------------------------------ */
 
 export function handleJoin(
   ctx: RoomContext,
@@ -111,18 +106,10 @@ export function handleJoin(
       stats: { ...match.stats, [member.id]: EMPTY_MEMBER_MATCH_STATS },
     }))
     if (member.accountId !== null) markMatchCredited(ctx, member.id)
-    // Could be this turn's drawer back as a new seat, or a second tab.
     markLateJoiner(ctx, member)
   }
 }
 
-/**
- * For connected members `lastSeenAtMs` is when they (re)connected; for
- * disconnected members it is when they dropped (reconnect grace, host
- * transfer). Dropping out of the lobby clears Ready: the host should never
- * start on a tick from someone who is not there, so a returning player
- * readies up again.
- */
 export function handlePresence(
   ctx: RoomContext,
   command: Command<'member.presence'>,
@@ -177,7 +164,6 @@ export function handleLinkAccount(
     accountId,
     memory: mergeMemory(current.memory, capMemory(command.memory)),
   }))
-  // A guest who signs up mid-match or on the final screen keeps this match.
   if (accountId !== null) creditLinkedMember(ctx, member.id)
 }
 
@@ -190,10 +176,6 @@ export function handleRename(
   if (displayName === member.displayName) return
   updateMember(ctx, member.id, (current) => ({ ...current, displayName }))
 }
-
-/* ------------------------------------------------------------------------ */
-/* Lobby                                                                    */
-/* ------------------------------------------------------------------------ */
 
 export function handleSetTeam(
   ctx: RoomContext,
@@ -323,7 +305,6 @@ export function handleRemoveMember(
   })
 }
 
-/** "Dev", "Dev and Eve", "Dev, Eve and Fay". */
 function listNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? ''
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
@@ -334,14 +315,6 @@ function playerCount(count: number): string {
   return count === 1 ? '1 player' : `${count} players`
 }
 
-/**
- * Plain-language reasons the host cannot start yet. Only players who are
- * here count toward a team's minimum (bots always are): a match started on
- * an offline teammate leaves the one who is here drawing for nobody, and in
- * a pair the turn waits for the missing drawer, so that team could not
- * score until they came back. Offline players who are not needed for the
- * minimum do not block the start; they rejoin the match when they return.
- */
 export function lobbyBlockers(state: RoomState): string[] {
   const blockers: string[] = []
   for (const team of TEAM_IDS) {

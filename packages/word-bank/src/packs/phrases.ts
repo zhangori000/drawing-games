@@ -1,13 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `phrases` pack. Ids derive from `phrases/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const PHRASES_PACK: WordPackData = {
   id: 'phrases',
   words: [
-    // Easy
     {
       term: 'thumbs up',
       difficulty: 'easy',
@@ -298,7 +293,6 @@ export const PHRASES_PACK: WordPackData = {
         'A strong, determined person, drawn as a baked treat flexing big muscles.',
     },
 
-    // Medium
     {
       term: 'piece of cake',
       difficulty: 'medium',
@@ -772,7 +766,6 @@ export const PHRASES_PACK: WordPackData = {
         'To set a limit, drawn as someone chalking a stripe on the ground and saying no further.',
     },
 
-    // Hard
     {
       term: 'break the ice',
       difficulty: 'hard',

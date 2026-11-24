@@ -6,7 +6,6 @@ import { createSameWordSet } from './same-word'
 import { foldText, normalizeAnswer } from './text'
 import type { PlayableWord, WordPackData, WordPoolOptions } from './types'
 
-/** URL/id-safe slug: lowercase ascii letters, digits, and single hyphens. */
 export function slugifyTerm(term: string): string {
   return foldText(term)
     .replace(/&/g, ' and ')
@@ -15,7 +14,6 @@ export function slugifyTerm(term: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-/** FNV-1a, base36: a short stable suffix for slugs that lose letters. */
 function stableHash(text: string): string {
   let hash = 0x811c9dc5
   for (let index = 0; index < text.length; index += 1) {
@@ -25,16 +23,8 @@ function stableHash(text: string): string {
   return hash.toString(36)
 }
 
-/**
- * Marks a hashed custom slug. `slugifyTerm` never emits a double hyphen, so
- * hashed slugs cannot collide with plain ones.
- */
 const HASHED_SLUG_SEPARATOR = '--'
 
-/**
- * Slug for a host word. When the ascii slug drops letters (non-Latin
- * scripts), a hash of the full answer key keeps distinct words distinct.
- */
 function customSlug(term: string, answerKey: string): string {
   const slug = slugifyTerm(term)
   if (slug.length > 0 && normalizeAnswer(slug) === answerKey) return slug
@@ -53,13 +43,6 @@ export function playableWordsForPack(pack: WordPackData): PlayableWord[] {
   }))
 }
 
-/**
- * Curated words that moved to another pack, by their old id. Ids are
- * stable forever, so memories and histories that still hold an old id (an
- * account's never-again list, a guest's seen words, a room's drawn words)
- * keep naming the same word: `answerKeyForWordId`, `getPlayableWordById`,
- * and `canonicalWordId` resolve them.
- */
 export const LEGACY_WORD_IDS: Readonly<Record<string, string>> = Object.freeze(
   Object.fromEntries([
     ...[
@@ -85,7 +68,6 @@ export const LEGACY_WORD_IDS: Readonly<Record<string, string>> = Object.freeze(
     ].map((slug) => [`space-science/${slug}`, `body-health/${slug}`]),
     ['space-science/elevator', 'places/elevator'],
     ['space-science/escalator', 'places/escalator'],
-    // Science split into subcategories; Space kept the `space-science` id.
     ...(
       [
         [
@@ -155,7 +137,6 @@ export const LEGACY_WORD_IDS: Readonly<Record<string, string>> = Object.freeze(
   ] as const),
 )
 
-/** The current id of a word id (itself unless the word moved packs). */
 export function canonicalWordId(id: string): string {
   return LEGACY_WORD_IDS[id] ?? id
 }
@@ -188,7 +169,6 @@ function getCuratedIndex(): CuratedIndex {
   return curatedIndex
 }
 
-/** Every curated word across every pack, in pack display order. */
 export function getAllPlayableWords(): readonly PlayableWord[] {
   return getCuratedIndex().words
 }
@@ -201,11 +181,6 @@ export function getPackWordCount(packId: string): number {
   return getCuratedIndex().countByPack.get(packId) ?? 0
 }
 
-/**
- * The answer key a word id stands for, even when the word is not in the
- * current pool: curated ids via the catalog, custom ids via their slug.
- * Lets room memory recognize `custom/cat` and `animals/cat` as one word.
- */
 export function answerKeyForWordId(id: string): string | null {
   const curated = getCuratedIndex().answerKeyById.get(canonicalWordId(id))
   if (curated !== undefined) return curated
@@ -216,12 +191,6 @@ export function answerKeyForWordId(id: string): string | null {
   return normalizeAnswer(slug)
 }
 
-/**
- * The term a word id stands for, even when the word is not in the current
- * pool: curated ids via the catalog, custom ids via their slug (`custom/mr-
- * whiskers` → `mr whiskers`, same answer key as the original). Null for an
- * unknown pack's id and for hashed custom slugs, which cannot be read back.
- */
 export function termForWordId(id: string): string | null {
   const curated = getPlayableWordById(id)
   if (curated !== undefined) return curated.term
@@ -232,7 +201,6 @@ export function termForWordId(id: string): string | null {
   return slug.replace(/-/g, ' ')
 }
 
-/** Trimmed, control-free, whitespace-collapsed display form. */
 function cleanCustomTerm(raw: string): string {
   return raw
     .normalize('NFC')
@@ -241,18 +209,6 @@ function cleanCustomTerm(raw: string): string {
     .replace(/\s+/g, ' ')
 }
 
-/**
- * Host custom words become playable words in the `custom` pack with ids
- * `custom/<slug>`, so room memory recognizes repeats. Words that share a slug
- * or an answer key (`ice cream`, `Ice-Cream`, `icecream`), or are the same
- * word by inflection (`cat`, `cats`; see `isSameWord`), are kept once, in
- * first-seen order; words with no letters or digits, and entries with a
- * malformed difficulty tag, are dropped. A tagged entry (`kite|hard`, see
- * `parseCustomWordEntry`) gets that difficulty; an untagged one gets
- * `untaggedDifficulty` and is marked `unrated`. The id comes from the term
- * alone, so re-tagging a word never makes it look new. Custom words have no
- * definition.
- */
 export function customPlayableWords(
   customWords: readonly string[],
   untaggedDifficulty: WordDifficulty = 'medium',
@@ -283,10 +239,6 @@ export function customPlayableWords(
   return words
 }
 
-/**
- * Keeps the first word of each same word (one answer key, or one word by
- * inflection, see `isSameWord`), curated before custom.
- */
 function dedupeSameWords(words: readonly PlayableWord[]): PlayableWord[] {
   const seenIds = new Set<string>()
   const seenWords = createSameWordSet()
@@ -298,15 +250,6 @@ function dedupeSameWords(words: readonly PlayableWord[]): PlayableWord[] {
   })
 }
 
-/**
- * The playable pool for a room's settings: enabled curated packs (unknown ids
- * ignored) plus custom words, or only custom words in `only` mode. A custom
- * word that repeats a curated term, or is the same word by inflection
- * (`dolphins` beside the curated `dolphin`), is dropped in favor of the
- * curated entry, which has a real definition and difficulty. Never empty
- * while any curated pack exists: an empty selection falls back to every
- * curated word.
- */
 export function buildWordPool(options: WordPoolOptions): PlayableWord[] {
   const custom = customPlayableWords(options.customWords)
   if (options.customWordsMode === 'only' && custom.length > 0) return custom

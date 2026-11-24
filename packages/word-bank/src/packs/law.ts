@@ -1,14 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `law` pack, a subcategory of Society. Ids derive from
- * `law/<slug(term)>`; never rename a term in place — deactivate it and add a
- * new entry instead.
- */
 export const LAW_PACK: WordPackData = {
   id: 'law',
   words: [
-    // Easy
     {
       term: 'gavel',
       difficulty: 'easy',
@@ -113,7 +107,6 @@ export const LAW_PACK: WordPackData = {
       definition:
         'Twelve ordinary people sitting in a box who decide if someone did it.',
     },
-    // Medium
     {
       term: 'jailbird',
       difficulty: 'medium',
@@ -294,7 +287,6 @@ export const LAW_PACK: WordPackData = {
       definition:
         'Nosy neighbors peeking through binoculars and curtains to keep an eye on the street.',
     },
-    // Hard
     {
       term: 'alibi',
       difficulty: 'hard',

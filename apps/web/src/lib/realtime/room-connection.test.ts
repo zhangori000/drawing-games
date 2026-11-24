@@ -88,7 +88,6 @@ function savedSeat(): MemorySeats {
   return seats
 }
 
-/** Completes a resume handshake on the current socket. */
 function bindByResume(ctx: ReturnType<typeof setup>) {
   ctx.socket().open()
   const resume = ctx.socket().lastEnvelope()
@@ -206,13 +205,11 @@ test('commands wait while disconnected and are resent with the same ids after re
   ctx.connection.connect()
   bindByResume(ctx)
 
-  // In flight when the socket drops.
   const ready = ctx.connection.send({ type: 'lobby.ready', ready: true })
   const original = ctx.socket().lastEnvelope()
   ctx.socket().serverClose(1006)
   expect(ctx.connection.status).toBe('reconnecting')
 
-  // Queued while offline.
   const guess = ctx.connection.send({
     type: 'guess.submit',
     text: 'lighthouse',
@@ -223,7 +220,7 @@ test('commands wait while disconnected and are resent with the same ids after re
   ctx.socket().open()
   const resume = ctx.socket().lastEnvelope()
   expect(resume.command.type).toBe('room.resume')
-  expect(ctx.socket().sent).toHaveLength(1) // nothing else before the resume ack
+  expect(ctx.socket().sent).toHaveLength(1)
 
   ctx.socket().receive(ack(resume.commandId, resume.clientSeq), { roomSeq: 9 })
   const resent = ctx.socket().envelopes().slice(1)
@@ -251,7 +248,7 @@ test('reconnects with backoff and immediately on wake', () => {
   ctx.connection.connect()
   ctx.socket().serverClose(1006)
   expect(ctx.connection.status).toBe('connecting')
-  ctx.timers.advance(188) // first cap 250 ms; equal jitter at 0.5 → 188 ms
+  ctx.timers.advance(188)
   expect(ctx.sockets).toHaveLength(2)
 
   ctx.socket().serverClose(1006)
@@ -373,7 +370,6 @@ test('views, domain events, and the server clock', () => {
     ],
   )
 
-  // Server clock runs 5 s ahead of the device.
   ctx
     .socket()
     .receive(ack('unknown', 1), { serverTimeMs: ctx.timers.now() + 5_000 })
@@ -476,7 +472,6 @@ test('close 4003 means removed by the host: the seat is forgotten and nothing re
   ctx.connection.resync()
   expect(ctx.sockets).toHaveLength(1)
 
-  // "Join again" starts over on a fresh, unbound socket.
   await ctx.connection.leave()
   expect(ctx.connection.status).toBe('needs-join')
   expect(ctx.sockets).toHaveLength(2)
@@ -499,7 +494,6 @@ test('a command over the 64 KiB message cap is refused locally, never sent', asy
   expect(ctx.socket().sent).toHaveLength(sentBefore)
   expect(ctx.socket().closedWith).toBeNull()
 
-  // Queued while offline, refused at resume instead of looping.
   ctx.socket().serverClose(1006)
   const later = ctx.connection.send(
     { type: 'drawing.batch', operations: bigAppends(32, 128) },
@@ -525,7 +519,6 @@ test('close 1009 gives up the largest command sent on that socket instead of res
   ctx.connection.connect()
   bindByResume(ctx)
 
-  // Under the local cap, but this server refuses it anyway.
   const batch = ctx.connection.send(
     { type: 'drawing.batch', operations: bigAppends(4, 128) },
     { timeoutMs: null },
@@ -556,7 +549,6 @@ test('close 1009 after the room names the oversized command gives up only that o
     { timeoutMs: null },
   )
   const bigEnvelope = ctx.socket().lastEnvelope()
-  // Larger, but the room named the other one.
   const bigger = ctx.connection.send(
     { type: 'drawing.batch', operations: bigAppends(6, 128) },
     { timeoutMs: null },
@@ -574,8 +566,6 @@ test('close 1009 after the room names the oversized command gives up only that o
     code: 'TOO_LARGE',
     message: 'That was too large to send to the room.',
   })
-  // The room is closing this socket: the next bind resends canvases, so a
-  // resync now sends nothing on it.
   const sentBeforeResync = ctx.socket().sent.length
   ctx.connection.resync()
   expect(ctx.socket().sent).toHaveLength(sentBeforeResync)
@@ -615,13 +605,13 @@ test('an oversized message the room cannot name is not an error of its own', asy
 test('resync asks the room for canvases on the same socket', async () => {
   const ctx = setup({ seats: savedSeat() })
   ctx.connection.connect()
-  ctx.connection.resync() // not bound yet: the coming handshake covers it
+  ctx.connection.resync()
   expect(ctx.sockets).toHaveLength(1)
   bindByResume(ctx)
   const sentBefore = ctx.socket().sent.length
 
   ctx.connection.resync()
-  ctx.connection.resync() // one at a time
+  ctx.connection.resync()
   expect(ctx.socket().sent).toHaveLength(sentBefore + 1)
   const sync = ctx.socket().lastEnvelope()
   expect(sync.command).toEqual({ type: 'canvas.sync' })
@@ -630,7 +620,6 @@ test('resync asks the room for canvases on the same socket', async () => {
   expect(ctx.sockets).toHaveLength(1)
   expect(ctx.connection.status).toBe('open')
 
-  // Answered: the next resync asks again.
   ctx.connection.resync()
   expect(ctx.socket().lastEnvelope().commandId).not.toBe(sync.commandId)
   expect(ctx.socket().lastEnvelope().command.type).toBe('canvas.sync')
@@ -643,7 +632,6 @@ test('resync falls back to a fresh bind when the room refuses canvas.sync', asyn
 
   ctx.connection.resync()
   const sync = ctx.socket().lastEnvelope()
-  // An older room does not know the command.
   ctx.socket().receive({
     type: 'protocol.error',
     code: 'BAD_COMMAND',
@@ -682,7 +670,6 @@ test('resync does not reconnect once a new bind already resent canvases', async 
   ctx.socket().serverClose(1006)
   ctx.timers.advance(250)
   bindByResume(ctx)
-  // Resent after the resume; the new bind already sent fresh canvases.
   const resent = ctx.socket().lastEnvelope()
   expect(resent.command.type).toBe('canvas.sync')
   ctx.socket().receive({
@@ -697,7 +684,6 @@ test('resync does not reconnect once a new bind already resent canvases', async 
   expect(ctx.connection.status).toBe('open')
 })
 
-/** `count` appends of `points` full-precision points each. */
 function bigAppends(count: number, points: number) {
   return Array.from({ length: count }, (_, index) => ({
     type: 'stroke.append' as const,
@@ -721,7 +707,6 @@ test('after a resume, freshness-checked commands wait for the first view, then s
     timeoutMs: null,
     isCurrent: () => current,
   })
-  // First view after this bind has not arrived yet: held.
   expect(ctx.socket().sent).toHaveLength(1)
   ctx.socket().receive({
     type: 'room.snapshot',
@@ -730,7 +715,6 @@ test('after a resume, freshness-checked commands wait for the first view, then s
   const keptEnvelope = ctx.socket().lastEnvelope()
   expect(keptEnvelope.command.type).toBe('drawing.batch')
 
-  // Disconnect with the batch unacknowledged; meanwhile the canvas moves on.
   ctx.socket().serverClose(1006)
   const dropped = ctx.connection.send(batch, {
     timeoutMs: null,
@@ -739,7 +723,6 @@ test('after a resume, freshness-checked commands wait for the first view, then s
   const ready = ctx.connection.send({ type: 'lobby.ready', ready: true })
   ctx.timers.advance(250)
   bindByResume(ctx)
-  // Plain commands are resent right away; drawing waits for the view.
   expect(
     ctx
       .socket()

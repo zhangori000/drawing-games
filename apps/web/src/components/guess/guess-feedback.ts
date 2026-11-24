@@ -1,7 +1,6 @@
 import type { GuessVerdict } from '@drawing-games/game-core'
 
 export interface GuessDockFeedback {
-  /** Changes per server verdict so a repeated verdict still re-announces. */
   readonly id: number
   readonly text: string
   readonly verdict: GuessVerdict
@@ -9,7 +8,6 @@ export interface GuessDockFeedback {
 
 export type FeedbackTone = 'correct' | 'warm' | 'neutral' | 'error'
 
-/** The private one-liner the guesser sees after each guess. */
 export function describeFeedback(feedback: GuessDockFeedback): {
   readonly message: string
   readonly tone: FeedbackTone

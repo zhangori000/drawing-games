@@ -4,27 +4,14 @@ import { useEffect, useState } from 'react'
 
 import { getRoomInfo, type RoomInfo } from './rooms-api'
 
-/** How often the join screen refreshes who is on which team. */
 export const ROOM_INFO_POLL_MS = 3_000
 
-/**
- * After a failed lookup (a rate limit, a dropped connection) the next one
- * waits longer. Phones on one Wi-Fi share the server's lookup budget
- * (`roomLookup`: 2 per second), so a crowd of join screens must not keep
- * hammering it.
- */
 export const ROOM_INFO_BACKOFF_MS = 10_000
 
 export function roomInfoPollDelayMs(failed: boolean): number {
   return failed ? ROOM_INFO_BACKOFF_MS : ROOM_INFO_POLL_MS
 }
 
-/**
- * The room's public info (phase and who is on each team), refreshed every
- * few seconds while this tab is visible. Null until the first answer; a
- * failed refresh keeps the last answer. Hidden tabs stop asking and ask
- * again as soon as they are shown.
- */
 export function useRoomInfo(roomCode: string): RoomInfo | null {
   const [info, setInfo] = useState<RoomInfo | null>(null)
 

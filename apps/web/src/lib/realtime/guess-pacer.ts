@@ -2,18 +2,11 @@ import { isRoomCommandError, RoomCommandError } from './command-error'
 import type { TimerApi } from './connection-types'
 import { browserTimers } from './browser-adapters'
 
-/**
- * The room accepts one guess per member every 400 ms
- * (`GUESS_MIN_INTERVAL_MS` in game-core's `room/constants.ts`) and rejects a
- * faster one with this message. The client paces itself a little wider.
- */
 export const GUESS_RATE_LIMIT_MESSAGE = 'Slow down a little.'
 export const GUESS_SPACING_MS = 450
-/** How many times one guess is resent after a rate-limit rejection. */
 export const GUESS_RATE_LIMIT_RETRIES = 2
 
 export interface GuessPacerOptions {
-  /** Sends one guess; resolves on the room's ack. */
   readonly send: (text: string) => Promise<void>
   readonly timers?: TimerApi
   readonly now?: () => number
@@ -27,15 +20,6 @@ interface QueuedGuess {
   retries: number
 }
 
-/**
- * Sends guesses one at a time, in order, at least `spacingMs` after the
- * previous guess was answered, so quick typists never trip the room's rate
- * limit. Spacing from the answer (not the send) is always enough: the room
- * stamped the previous guess before answering, and the next one reaches it
- * later still. A guess the room rejects only for coming too fast is sent
- * again after the spacing instead of failing; every other outcome settles the
- * guess's promise, so no guess is ever dropped silently.
- */
 export class GuessPacer {
   private readonly queue: QueuedGuess[] = []
   private readonly sendGuess: (text: string) => Promise<void>
@@ -53,7 +37,6 @@ export class GuessPacer {
     this.spacingMs = options.spacingMs ?? GUESS_SPACING_MS
   }
 
-  /** Guesses waiting for their turn (not counting one in flight). */
   get waiting(): number {
     return this.queue.length
   }
@@ -65,7 +48,6 @@ export class GuessPacer {
     })
   }
 
-  /** Fails every guess that has not been sent yet (e.g. leaving the room). */
   cancel(
     error: unknown = new RoomCommandError('CLOSED', 'Left the room.'),
   ): void {
@@ -124,7 +106,6 @@ export class GuessPacer {
   }
 }
 
-/** True when the room refused a guess only because it came too fast. */
 export function isGuessRateLimited(error: unknown): boolean {
   return (
     isRoomCommandError(error) &&

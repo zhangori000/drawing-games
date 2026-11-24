@@ -4,14 +4,6 @@ import {
   type TeamId,
 } from '@drawing-games/game-core'
 
-/**
- * When the room hands this player their team's live turn mid-way (the
- * drawer left, or lost connection past the reconnect grace), the screen
- * switches from guessing to drawing on its own. This names what happened so
- * the switch is not a surprise: "Max left the room. You're drawing now…".
- * Returns null for every other view change, including the normal rotation
- * between rounds and showdown cards.
- */
 export function drawerHandoffNotice(
   previous: RoomView | null,
   next: RoomView,
@@ -62,7 +54,6 @@ function roundHandoff(previous: RoomView, next: RoomView): Handoff | null {
   }
 }
 
-/** What the new drawer does in the draft, with or without a shared word. */
 function draftTask(picker: TeamId | null, team: TeamId): string {
   if (picker === null) return 'You’re picking your team’s word now.'
   if (picker === team) return 'You’re picking the word for both teams now.'

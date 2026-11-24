@@ -65,7 +65,6 @@ export interface RoomInfo {
 	readonly exists: boolean;
 	readonly phase: RoomPhase | null;
 	readonly memberCount: number;
-	/** Who is on each team now (names, and which seats are bots). */
 	readonly teams: RoomInfoTeams;
 }
 
@@ -74,27 +73,13 @@ interface CommitInput {
 	readonly effects: readonly RoomEffect[];
 	readonly command?: CommandRecord;
 	readonly session?: { readonly tokenHash: string; readonly memberId: string };
-	/** The socket that sent the command; if its own member left, it is unbound but not closed. */
 	readonly sender?: WebSocket;
-	/** Runs once the change is durable and before any view goes out (bind, ack). */
 	readonly onCommitted?: (state: RoomState) => void;
 }
 
 const SEAT_EXPIRED = 'This seat is no longer in the room. Join again.';
-/** After a failed alarm, wait at least this long before trying again. */
 const ALARM_RETRY_MS = 5_000;
 
-/**
- * One Dual Draw room: the authoritative owner of its phases, deadlines,
- * roles, guesses, points, and canvases. Rules come from the deterministic
- * game-core reducer; this class authenticates sockets, persists every change
- * before anyone can observe it, and delivers per-viewer projections.
- *
- * Concurrency: handlers await only before their critical section (token
- * hashing, account verification). Reading state, applying the reducer,
- * persisting, and sending all happen synchronously, so interleaved events
- * always see the latest state.
- */
 export class GameRoom extends DurableObject<Env> {
 	private state: RoomState | null = null;
 	private readonly sockets: SocketRegistry;
@@ -103,9 +88,7 @@ export class GameRoom extends DurableObject<Env> {
 	private readonly outbox: RoomOutbox;
 	private readonly previews: PreviewThrottle;
 	private readonly limiter = new CommandLimiter();
-	/** Sockets closed for missing their handshake deadline (memory only). */
 	private readonly handshakeClosed = new WeakSet<WebSocket>();
-	/** Alarm time last requested (null: unknown, e.g. after waking up). */
 	private alarmAtMs: number | null = null;
 
 	constructor(ctx: DurableObjectState, env: Env) {
@@ -124,9 +107,6 @@ export class GameRoom extends DurableObject<Env> {
 		});
 	}
 
-	/* --------------------------------- RPC --------------------------------- */
-
-	/** Creates the room under its own name. False if it already exists. */
 	async create(roomCode: string): Promise<boolean> {
 		const code = roomCodeSchema.safeParse(roomCode);
 		const name = this.ctx.id.name;
@@ -147,8 +127,6 @@ export class GameRoom extends DurableObject<Env> {
 		return { exists: true, phase: state.phase, memberCount: activeMemberCount(state), teams: roomInfoTeams(state) };
 	}
 
-	/* ------------------------------ WebSockets ----------------------------- */
-
 	async fetch(request: Request): Promise<Response> {
 		if (request.method !== 'GET') return methodNotAllowed('GET');
 		if (!isWebSocketUpgrade(request)) return upgradeRequired();
@@ -160,18 +138,10 @@ export class GameRoom extends DurableObject<Env> {
 		const pair = new WebSocketPair();
 		const [client, server] = [pair[0], pair[1]];
 		if (this.state === null || this.state.roomCode !== roomCode.data) {
-			// One ROOM_NOT_FOUND error, then close 4404, which clients treat as
-			// final (a refused upgrade looks like a network failure and would be
-			// retried). Accepted through the hibernation API like every room
-			// socket, but without an attachment, so it never counts as a member:
-			// a request-bound socket (`server.accept()`) closed during this
-			// fetch raised an uncaught "Network connection lost" once the client
-			// went away.
 			this.ctx.acceptWebSocket(server);
 			sendRoomNotFound(server, roomCode.data);
 		} else {
 			this.sockets.accept(server, sessionId.data, Date.now());
-			// Wake in time to close it if it never joins.
 			await this.armAlarm();
 		}
 		return new Response(null, { status: 101, webSocket: client });
@@ -193,7 +163,6 @@ export class GameRoom extends DurableObject<Env> {
 		try {
 			raw = decodeClientMessage(message);
 		} catch (error) {
-			// Tied to its command when the id can be read from the message's start.
 			const commandId = sniffCommandId(message);
 			if (error instanceof MessageTooLargeError) {
 				this.outbox.send(ws, state, messageTooLargeEvent(commandId));
@@ -203,10 +172,6 @@ export class GameRoom extends DurableObject<Env> {
 			}
 			return;
 		}
-		// Before validation, so a flood costs no more than a JSON parse each.
-		// Refused commands are not applied or logged and can be resent as is.
-		// Resends of applied commands (a reconnect resends everything not yet
-		// acknowledged) only get their original ack back, so they are free.
 		const commandId = readCommandId(raw);
 		if (commandId === undefined || this.commandLog.find(commandId) === null) {
 			const retryAfterMs = this.limiter.take(ws, entry.memberId, commandLane(raw), Date.now());
@@ -229,7 +194,6 @@ export class GameRoom extends DurableObject<Env> {
 		try {
 			await this.dispatch(ws, entry.memberId, envelope);
 		} catch (error) {
-			// describeError carries names/messages only; commands may hold tokens.
 			console.error('room: command failed', { command: envelope.command.type, ...describeError(error) });
 			this.reloadFromStorage();
 			this.reject(ws, envelope, 'INTERNAL', 'The room could not process this command. Try again.', true);
@@ -237,7 +201,6 @@ export class GameRoom extends DurableObject<Env> {
 	}
 
 	async webSocketClose(ws: WebSocket, code: number): Promise<void> {
-		// Complete the closing handshake; the runtime does not reply on its own.
 		safeClose(ws, isSendableCloseCode(code) ? code : 1000, 'Closing');
 		await this.releaseClosedSocket(ws);
 	}
@@ -246,8 +209,6 @@ export class GameRoom extends DurableObject<Env> {
 		safeClose(ws, CLOSE_CODES.internal, 'WebSocket error');
 		await this.releaseClosedSocket(ws);
 	}
-
-	/* -------------------------------- Alarms ------------------------------- */
 
 	async alarm(): Promise<void> {
 		this.alarmAtMs = null;
@@ -266,8 +227,6 @@ export class GameRoom extends DurableObject<Env> {
 		await this.armAlarm(ok ? undefined : nowMs + ALARM_RETRY_MS);
 	}
 
-	/* ------------------------------- Commands ------------------------------ */
-
 	private async dispatch(ws: WebSocket, memberId: string | null, envelope: CommandEnvelopeV1): Promise<void> {
 		const { command } = envelope;
 		if (command.type === 'room.join' || command.type === 'room.resume') {
@@ -285,16 +244,12 @@ export class GameRoom extends DurableObject<Env> {
 	private async join(ws: WebSocket, envelope: CommandEnvelopeV1, command: JoinCommand): Promise<void> {
 		const account = command.accountToken === undefined ? null : await verifyAccountToken(this.env, command.accountToken);
 		const memberId = createMemberId();
-		// SECURITY: the resume token is sent to this socket only; storage keeps its hash.
 		const resumeToken = createResumeToken();
 		const [tokenHash, signature] = await Promise.all([sha256Hex(resumeToken), commandSignature(envelope)]);
 
-		// No awaits below: this section sees and replaces the latest state.
 		if (!this.sockets.canHandshake(ws)) return;
 		const existing = this.commandLog.find(envelope.commandId);
 		if (existing !== null) {
-			// A retried join: its first answer was lost, so seat the same member
-			// again with a fresh token instead of creating a second member.
 			if (existing.signature !== signature) this.rejectReusedCommandId(ws, envelope);
 			else this.seat(ws, envelope, existing.memberId, account, { resumeToken, tokenHash, ack: 'duplicate' });
 			return;
@@ -336,17 +291,14 @@ export class GameRoom extends DurableObject<Env> {
 		}
 		const tokenHash = await sha256Hex(resumeToken);
 		const accountToken = command.accountToken;
-		// Only verify (an RPC) when the seat could take a link: it has no account yet.
 		const account =
 			accountToken !== undefined && this.seatLacksAccount(findSessionMember(this.sql, tokenHash))
 				? await verifyAccountToken(this.env, accountToken)
 				: null;
 
-		// No awaits below.
 		this.seat(ws, envelope, findSessionMember(this.sql, tokenHash), account, { resumeToken, ack: 'applied' });
 	}
 
-	/** Binds a socket to an existing member: a resume, or a retried join. */
 	private seat(
 		ws: WebSocket,
 		envelope: CommandEnvelopeV1,
@@ -354,7 +306,6 @@ export class GameRoom extends DurableObject<Env> {
 		account: VerifiedAccount | null,
 		issue: { readonly resumeToken: string; readonly tokenHash?: string; readonly ack: 'applied' | 'duplicate' },
 	): void {
-		// The socket may have closed or bound while the handshake awaited.
 		if (!this.sockets.canHandshake(ws)) return;
 		const prev = this.requireState();
 		const member = memberId === null ? undefined : findActiveHuman(prev, memberId);
@@ -372,7 +323,6 @@ export class GameRoom extends DurableObject<Env> {
 			});
 		}
 		const { state: next, effects } = applyServerCommands(prev, commands, Date.now());
-		// One live socket per member: the newest wins.
 		for (const older of this.sockets.socketsOf(member.id)) {
 			if (older === ws) continue;
 			this.sockets.unbind(older);
@@ -425,7 +375,6 @@ export class GameRoom extends DurableObject<Env> {
 			};
 		}
 
-		// No awaits below.
 		const existing = this.commandLog.find(envelope.commandId);
 		if (existing !== null) {
 			if (existing.memberId !== memberId || existing.signature !== signature) this.rejectReusedCommandId(ws, envelope);
@@ -445,16 +394,12 @@ export class GameRoom extends DurableObject<Env> {
 			command: { commandId: envelope.commandId, memberId, signature, clientSeq: envelope.clientSeq, roomSeq: result.state.seq },
 			sender: ws,
 			onCommitted: (state) => {
-				// Canvases before the ack, so the client has them once it resolves.
-				// A duplicate (resent after a reconnect) only gets its ack back: the
-				// new bind already sent fresh canvases.
 				if (mapped.kind === 'canvas-sync') this.outbox.resyncCanvases(state, ws);
 				this.sendAck(ws, state.roomCode, state.seq, envelope, 'applied');
 			},
 		});
 	}
 
-	/** A rejected command may still have advanced deadlines; keep that progress. */
 	private commitRejection(ws: WebSocket, envelope: CommandEnvelopeV1, result: Extract<RoomCommandResult, { ok: false }>): void {
 		const code: ProtocolErrorCode = result.error.code;
 		this.commit({
@@ -464,13 +409,6 @@ export class GameRoom extends DurableObject<Env> {
 		});
 	}
 
-	/* -------------------------------- Commit ------------------------------- */
-
-	/**
-	 * Persists a change atomically (state parts, canvases, command log,
-	 * sessions), then executes effects, runs the caller's hook (ack), and
-	 * delivers views and canvases.
-	 */
 	private commit(input: CommitInput): void {
 		const prev = this.requireState();
 		const { next, effects } = input;
@@ -493,7 +431,6 @@ export class GameRoom extends DurableObject<Env> {
 			this.limiter.forgetMember(memberId);
 			for (const ws of this.sockets.socketsOf(memberId)) {
 				this.sockets.unbind(ws, nowMs);
-				// The leaver's own socket closes itself after its ack (or at its handshake deadline).
 				if (ws !== input.sender) safeClose(ws, CLOSE_CODES.removed, 'Removed from the room');
 			}
 		}
@@ -512,7 +449,6 @@ export class GameRoom extends DurableObject<Env> {
 						domainEvent({ name: ROOM_DOMAIN_EVENT_NAMES.guessFeedback, payload: { text: effect.text, verdict: effect.verdict } }),
 					);
 					break;
-				// Account writes never block or fail the game loop (client.ts swallows errors).
 				case 'account.words':
 					this.ctx.waitUntil(recordAccountWords(this.env, effect.accountId, effect.events));
 					break;
@@ -521,13 +457,10 @@ export class GameRoom extends DurableObject<Env> {
 					break;
 				case 'canvas.reset':
 				case 'canvas.ops':
-					// Applied by applyCanvasEffects before the commit transaction.
 					break;
 			}
 		}
 	}
-
-	/* ------------------------------- Presence ------------------------------ */
 
 	private async releaseClosedSocket(ws: WebSocket): Promise<void> {
 		const memberId = this.sockets.entry(ws)?.memberId ?? null;
@@ -543,7 +476,6 @@ export class GameRoom extends DurableObject<Env> {
 		await this.armAlarm();
 	}
 
-	/** After a restart, members whose sockets did not survive are marked disconnected. */
 	private reconcilePresence(): void {
 		const state = this.state;
 		if (state === null) return;
@@ -556,13 +488,10 @@ export class GameRoom extends DurableObject<Env> {
 		this.commit({ next, effects });
 	}
 
-	/* ------------------------------- Lifecycle ----------------------------- */
-
 	private load(): void {
 		this.state = roomSchemaExists(this.sql) ? loadRoomState(this.sql) : null;
 	}
 
-	/** Memory is only a cache: after a failure, start over from storage. */
 	private reloadFromStorage(): void {
 		this.previews.clear();
 		this.canvases.dropCache();
@@ -572,7 +501,6 @@ export class GameRoom extends DurableObject<Env> {
 		this.load();
 	}
 
-	/** Sockets that never joined (or whose member left) get `HANDSHAKE_TIMEOUT_MS`. */
 	private closeExpiredHandshakes(nowMs: number): void {
 		for (const { ws, unboundSinceMs } of this.sockets.unbound()) {
 			if (nowMs - unboundSinceMs < HANDSHAKE_TIMEOUT_MS || this.handshakeClosed.has(ws)) continue;
@@ -581,12 +509,6 @@ export class GameRoom extends DurableObject<Env> {
 		}
 	}
 
-	/**
-	 * The exact deadline, even when already due: moving a due alarm to another
-	 * time (e.g. from the constructor on a wake for that alarm) makes the
-	 * runtime cancel its handler. Sockets already told to close are skipped,
-	 * so a socket that fails to close cannot spin the alarm.
-	 */
 	private nextHandshakeDeadlineMs(): number | null {
 		let earliest: number | null = null;
 		for (const { ws, unboundSinceMs } of this.sockets.unbound()) {
@@ -597,7 +519,6 @@ export class GameRoom extends DurableObject<Env> {
 		return earliest;
 	}
 
-	/** No member connected for the idle window. Sockets that have not joined do not count. */
 	private isIdle(nowMs: number): boolean {
 		const state = this.state;
 		return state !== null && !this.sockets.hasBoundSockets() && nowMs - state.lastActivityAtMs >= IDLE_ROOM_TTL_MS;
@@ -605,7 +526,6 @@ export class GameRoom extends DurableObject<Env> {
 
 	private async destroy(): Promise<void> {
 		const roomCode = this.state?.roomCode ?? this.ctx.id.name ?? '';
-		// Anyone still on the join form learns the room is gone (4404, final).
 		for (const ws of this.sockets.open()) sendRoomNotFound(ws, roomCode);
 		this.state = null;
 		this.previews.clear();
@@ -616,16 +536,11 @@ export class GameRoom extends DurableObject<Env> {
 		await this.ctx.storage.deleteAll();
 	}
 
-	/**
-	 * Wakes at the next reducer deadline or bot action, the next handshake
-	 * deadline, or for idle cleanup.
-	 */
 	private armAlarm(notBeforeMs?: number): Promise<void> {
 		const state = this.state;
 		if (state === null) return Promise.resolve();
 		const nowMs = Date.now();
 		let cleanupAt = state.lastActivityAtMs + IDLE_ROOM_TTL_MS;
-		// Idle but still connected: look again a full window later.
 		if (cleanupAt <= nowMs) cleanupAt = nowMs + IDLE_ROOM_TTL_MS;
 		let atMs = cleanupAt;
 		for (const candidate of [getNextWakeAtMs(state), this.nextHandshakeDeadlineMs()]) {
@@ -636,8 +551,6 @@ export class GameRoom extends DurableObject<Env> {
 		this.alarmAtMs = atMs;
 		return this.ctx.storage.setAlarm(atMs);
 	}
-
-	/* -------------------------------- Helpers ------------------------------ */
 
 	private get sql(): SqlStorage {
 		return this.ctx.storage.sql;
@@ -653,7 +566,6 @@ export class GameRoom extends DurableObject<Env> {
 		return this.state;
 	}
 
-	/** Runs server-initiated work; on failure, logs and reloads from storage. */
 	private guarded(label: string, work: () => void): boolean {
 		try {
 			work();
@@ -681,7 +593,6 @@ export class GameRoom extends DurableObject<Env> {
 	}
 }
 
-/** Codes an endpoint may put in its own close frame (1005/1006/1015 are reserved). */
 function isSendableCloseCode(code: number): boolean {
 	return code === 1000 || (code >= 3000 && code <= 4999);
 }

@@ -4,12 +4,6 @@ import {
   accountDisplayNameSchema,
 } from '@drawing-games/protocol'
 
-/**
- * Client-side checks for the quick-account forms. They accept exactly what
- * the protocol schemas accept (see form-validation.test.ts), but each error
- * says what to do next instead of repeating the rule shown as the hint.
- */
-
 export const USERNAME_MIN_LENGTH = 3
 export const USERNAME_MAX_LENGTH = 20
 export const DISPLAY_NAME_MAX_LENGTH = 24
@@ -21,7 +15,6 @@ function moreCharacters(missing: number): string {
   return `${missing} more character${missing === 1 ? '' : 's'}`
 }
 
-/** Mirrors `usernameSchema` (trimmed, lower-cased, `[a-z0-9_]{3,20}`). */
 export function usernameIssue(value: string): string | undefined {
   const name = value.trim().toLowerCase()
   if (name.length === 0) return 'Enter a username.'
@@ -42,7 +35,6 @@ export function usernameIssue(value: string): string | undefined {
   return undefined
 }
 
-/** Mirrors `passwordSchema`, for choosing a password on sign-up. */
 export function newPasswordIssue(value: string): string | undefined {
   if (value.length === 0) return 'Choose a password.'
   if (value.length < MIN_PASSWORD_LENGTH) {
@@ -54,12 +46,10 @@ export function newPasswordIssue(value: string): string | undefined {
   return undefined
 }
 
-/** Logging in only needs some password; the server checks it. */
 export function currentPasswordIssue(value: string): string | undefined {
   return value.length === 0 ? 'Enter your password.' : undefined
 }
 
-/** The display name is optional; when given it must fit 24 characters. */
 export function displayNameIssue(value: string): string | undefined {
   if (value.trim().length === 0) return undefined
   return accountDisplayNameSchema.safeParse(value).success

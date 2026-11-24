@@ -31,7 +31,6 @@ export function nextPhaseAfterResults(
   return state.settings.showdown && bothHaveCards ? 'showdown' : 'stats'
 }
 
-/** Results deadline or host skip: next round, showdown, or final stats. */
 export function continueAfterResults(ctx: RoomContext): void {
   switch (nextPhaseAfterResults(ctx.state)) {
     case 'word-draft':
@@ -65,10 +64,6 @@ export function handleRoundContinue(
   continueAfterResults(ctx)
 }
 
-/* ------------------------------------------------------------------------ */
-/* Surrender                                                                */
-/* ------------------------------------------------------------------------ */
-
 export function handleSurrenderVote(
   ctx: RoomContext,
   command: Command<'surrender.vote'>,
@@ -87,9 +82,6 @@ export function handleSurrenderVote(
   const roundNumber = surrenderRoundNumber(ctx.state)
   const current = currentSurrenderVote(ctx.state, actor.team)
   const votes = { ...current?.votes, [actor.id]: command.approve }
-  // The first yes vote of the results leaves teammates a fair window to
-  // answer, once. Votes during the draft, drawing or Showdown never move
-  // their clocks.
   const windowEndsAtMs =
     current?.windowEndsAtMs ??
     (command.approve && results
@@ -102,7 +94,6 @@ export function handleSurrenderVote(
   updateMatch(ctx, (state) => ({
     ...state,
     surrenderVotes: {
-      // A vote stored before both teams could vote moves into the map.
       ...(state.surrender === null
         ? {}
         : { [state.surrender.team]: state.surrender }),
@@ -117,8 +108,6 @@ export function handleSurrenderVote(
       phaseDeadlineAtMs: resultsDeadlineAtMs(deadline, surrender),
     })
   }
-  // Votes that pass later, once the electorate shrinks (a teammate leaves
-  // or drops past grace), end the match as due work (see `votes.ts`).
   if (surrenderVotePasses(ctx.state, actor.team, votes, ctx.now)) {
     endMatch(ctx, 'surrender', actor.team)
   }

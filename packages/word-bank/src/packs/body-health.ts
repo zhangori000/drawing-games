@@ -1,15 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `body-health` pack. Ids derive from `body-health/<slug(term)>`;
- * never rename a term in place — deactivate it and add a new entry instead.
- * Body words that used to live in `space-science` keep resolving through
- * `LEGACY_WORD_IDS` (play/pool.ts).
- */
 export const BODY_HEALTH_PACK: WordPackData = {
   id: 'body-health',
   words: [
-    // Easy
     {
       term: 'brain',
       difficulty: 'easy',
@@ -262,7 +255,6 @@ export const BODY_HEALTH_PACK: WordPackData = {
         'A paper cover with ear loops worn over the nose and mouth to keep germs from spreading.',
       aliases: ['surgical mask'],
     },
-    // Medium
     {
       term: 'lungs',
       difficulty: 'medium',
@@ -576,7 +568,6 @@ export const BODY_HEALTH_PACK: WordPackData = {
       definition:
         "A doctor's listening tool with earpieces and a round chest piece.",
     },
-    // Hard
     {
       term: 'brain freeze',
       difficulty: 'hard',

@@ -22,11 +22,6 @@ export type DecodedDomainEvent =
   | { readonly type: 'canvas.preview'; readonly payload: CanvasPreviewPayload }
   | { readonly type: 'guess.feedback'; readonly payload: GuessFeedbackPayload }
 
-/**
- * Validates a `domain.event` payload against its protocol schema. Unknown
- * names and invalid payloads return null and are ignored, so a newer server
- * can add events without breaking older tabs.
- */
 export function decodeDomainEvent(
   name: string,
   payload: unknown,

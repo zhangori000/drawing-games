@@ -24,11 +24,6 @@ const STATUS_BY_CODE: Readonly<Record<AccountErrorCode, number>> = Object.freeze
 	INTERNAL: 500,
 });
 
-/**
- * Handles every `/accounts...` route. Auth is a bearer token, never a cookie.
- * SECURITY: bodies carry passwords and headers carry tokens; neither is ever
- * logged or echoed back.
- */
 export async function handleAccountsRequest(request: Request, env: Env, url: URL): Promise<Response> {
 	if (request.method === 'OPTIONS') return preflightResponse();
 	try {
@@ -62,7 +57,6 @@ async function signup(request: Request, env: Env): Promise<Response> {
 	if (!body.ok) return unreadableBody(body);
 	const parsed = signupRequestSchema.safeParse(body.value);
 	if (!parsed.success) return invalidInput(parsed.error.issues);
-	// Counted once valid, right before the costly part (a PBKDF2 hash, a new actor).
 	const limited = clientLimited(request, 'signup');
 	if (limited !== null) return limited;
 	const result = await accountActor(env, parsed.data.username).signup(parsed.data);
@@ -131,7 +125,6 @@ function failureResponse(failure: AccountFailure): Response {
 	return accountError(failure.code, failure.error, headers);
 }
 
-/** `429 RATE_LIMITED` when this client address is over its `name` limit, else null. */
 function clientLimited(request: Request, name: Extract<ClientLimitName, 'signup' | 'login'>): Response | null {
 	const retryAfterMs = takeClientToken(request, name);
 	if (retryAfterMs === 0) return null;
@@ -148,17 +141,12 @@ interface ValidationIssue {
 	readonly message: string;
 }
 
-/**
- * 413 for a body over the cap (refused before it is buffered), else 400. The
- * code stays INVALID_INPUT, which every client already knows.
- */
 function unreadableBody(body: Extract<JsonBodyResult, { ok: false }>): Response {
 	return body.reason === 'too-large'
 		? accountError('INVALID_INPUT', ACCOUNT_MESSAGES.bodyTooLarge, undefined, 413)
 		: accountError('INVALID_INPUT', ACCOUNT_MESSAGES.bodyNotObject);
 }
 
-/** Names the first problem field; zod messages never include submitted values. */
 function invalidInput(issues: readonly ValidationIssue[]): Response {
 	const [issue] = issues;
 	if (issue === undefined) return accountError('INVALID_INPUT', 'Check the form and try again.');

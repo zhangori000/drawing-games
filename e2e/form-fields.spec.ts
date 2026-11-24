@@ -1,18 +1,8 @@
 import { devices, expect, test, type Page } from '@playwright/test'
 
-/**
- * No zoom on focus: iOS Safari zooms the page into any text field smaller
- * than 16px. On a touch phone every field a player or host types into must
- * be at least 16px: the home page, accounts, the Word Library (linked from
- * the lobby), and the room's join gate and lobby. Runs in Chromium with an
- * iPhone profile (touch, coarse pointer), which is what the size rule keys
- * on.
- */
-
 const { defaultBrowserType: _browserType, ...iPhone } = devices['iPhone 13']
 test.use({ ...iPhone })
 
-/** Text-entry fields (checkboxes and the like do not zoom). */
 async function smallFields(page: Page) {
   return page.evaluate(() => {
     const exempt = new Set([
@@ -58,7 +48,6 @@ test('every text field is at least 16px on a phone', async ({ page }) => {
     expect(await smallFields(page), path).toEqual([])
   }
 
-  // The Word Library's every form (add a word, edit, bulk JSON import).
   await page.goto('/admin/words')
   await page.getByLabel('New custom collection').fill('Phones')
   await page.getByRole('button', { name: 'Create collection' }).click()
@@ -67,7 +56,6 @@ test('every text field is at least 16px on a phone', async ({ page }) => {
   ).toBeVisible()
   expect(await smallFields(page), '/admin/words collection').toEqual([])
 
-  // The room: join gate, then the host's lobby (custom words).
   await page.goto('/')
   await page.getByRole('button', { name: 'Create a room' }).click()
   await page.waitForURL(/\/play\/[A-Z0-9]{4,8}/, { timeout: 30_000 })
@@ -76,7 +64,6 @@ test('every text field is at least 16px on a phone', async ({ page }) => {
   await page.getByLabel('Your name').fill('Mina')
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByRole('button', { name: 'Join Team 1' }).click()
-  // The lobby's settings start as closed rows.
   const settings = page.locator('details[data-settings-section]')
   await expect(settings.first()).toBeVisible({ timeout: 30_000 })
   await settings.evaluateAll((sections) => {

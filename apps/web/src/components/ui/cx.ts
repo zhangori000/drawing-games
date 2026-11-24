@@ -1,4 +1,3 @@
-/** Joins truthy class names. */
 export function cx(
   ...classes: readonly (string | false | null | undefined)[]
 ): string {

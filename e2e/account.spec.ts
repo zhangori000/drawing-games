@@ -12,7 +12,6 @@ test('a quick account signs up, sees /me, signs out, and logs back in', async ({
   ).toBeVisible()
   await expect(page.getByText('No email. Just a username')).toBeVisible()
 
-  // Inline validation runs before anything is sent.
   await page.getByLabel('Username').fill('no')
   await page.getByLabel('Password').fill('123')
   await page.getByRole('button', { name: 'Create account' }).click()
@@ -24,8 +23,6 @@ test('a quick account signs up, sees /me, signs out, and logs back in', async ({
     'aria-invalid',
     'true',
   )
-  // Errors say what to do, focus moves to the first field to fix (so a
-  // screen reader announces it), and the error is part of its description.
   await expect(page.getByLabel('Username')).toBeFocused()
   await expect(page.getByLabel('Username')).toHaveAccessibleDescription(
     /Add 1 more character: usernames need at least 3\./,
@@ -33,11 +30,9 @@ test('a quick account signs up, sees /me, signs out, and logs back in', async ({
   await expect(
     page.getByText('Add 3 more characters: passwords need at least 6.'),
   ).toBeVisible()
-  // The no-reset warning stays visible under the password error.
   await expect(page.getByText('There is no reset by email')).toBeVisible()
 
   await page.getByLabel('Username').fill(username)
-  // A field with an error is re-checked as the player types.
   await expect(page.getByLabel('Username')).not.toHaveAttribute(
     'aria-invalid',
     'true',
@@ -55,7 +50,6 @@ test('a quick account signs up, sees /me, signs out, and logs back in', async ({
   await expect(
     page.getByRole('heading', { name: 'Lifetime stats' }),
   ).toBeVisible()
-  // Every tracked total has a card, in plain words.
   const stats = page.getByRole('region', { name: 'Lifetime stats' })
   for (const label of ['Points won', 'Words drawn', 'Win rate']) {
     await expect(stats.getByText(label, { exact: true })).toBeVisible()
@@ -68,7 +62,6 @@ test('a quick account signs up, sees /me, signs out, and logs back in', async ({
     page.getByText(/Words you will never be offered again: \d+/),
   ).toBeVisible()
 
-  // The session survives a reload (token in localStorage).
   await page.reload()
   await expect(page.getByRole('heading', { name: 'E2E Painter' })).toBeVisible()
 
@@ -137,8 +130,6 @@ test('?next= after signing up never leaves this site', async ({ page }) => {
     await route.fulfill({ status: 200, body: 'off-site' })
   })
 
-  // A tab after the first slash would turn into `//example.com` in the
-  // browser's URL parser; the page must fall back to /me instead.
   await page.goto('/account?next=/%09/example.com/pwn')
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password').fill('correct-horse-42')
@@ -146,7 +137,6 @@ test('?next= after signing up never leaves this site', async ({ page }) => {
   await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/me$/)
   expect(offSite).toEqual([])
 
-  // Signed in, a same-site `next` becomes the Continue link as is.
   await page.goto('/account?next=/play/ABCD')
   await expect(page.getByRole('link', { name: 'Continue' })).toHaveAttribute(
     'href',
@@ -168,7 +158,6 @@ test.describe('phone-sized /me', () => {
     await page.getByRole('button', { name: 'Create account' }).click()
     await expect(page).toHaveURL(/\/me$/)
 
-    // The whole name shows (wrapping), never cut off with an ellipsis.
     const heading = page.getByRole('heading', { name: 'Renamé Ünicode Long' })
     await expect(heading).toBeVisible()
     expect(
@@ -182,7 +171,6 @@ test.describe('phone-sized /me', () => {
     const input = await field.boundingBox()
     expect(card).not.toBeNull()
     expect(input).not.toBeNull()
-    // Spans the card (minus its padding), not squeezed beside the buttons.
     expect(input?.width ?? 0).toBeGreaterThanOrEqual((card?.width ?? 0) - 60)
 
     await field.fill('Phone Painter')
@@ -200,8 +188,6 @@ test.describe('320 px /me', () => {
   test('recent matches and words fit the screen, and a teammate’s solve is not the player’s', async ({
     page,
   }) => {
-    // Matches take a whole game to earn, so this layout check adds history
-    // to the real profile response instead.
     await page.route(/\/accounts\/me$/, async (route) => {
       if (route.request().method() !== 'GET') return route.continue()
       const response = await route.fetch()
@@ -227,7 +213,6 @@ test.describe('320 px /me', () => {
       })
       profile.recentMatches = [
         match(0),
-        // The longest real subtitle: a forfeit plus a date.
         match(1, {
           roundsPlayed: 12,
           endedReason: 'surrender',
@@ -274,7 +259,6 @@ test.describe('320 px /me', () => {
       expect(box.left).toBeGreaterThanOrEqual(0)
       expect(box.right).toBeLessThanOrEqual(320)
     }
-    // The team badge sits inside its card, not cut off at the screen edge.
     const badge = cards.nth(1).getByText('Team 2')
     await expect(badge).toBeVisible()
     const badgeBox = await badge.boundingBox()
@@ -300,7 +284,6 @@ test('signing out in another tab stops the open room seat saving stats', async (
   await page.goto('/')
   await page.getByRole('button', { name: 'Practice with bots' }).click()
   await page.waitForURL(/\/play\/[A-Z0-9]{4,8}/, { timeout: 30_000 })
-  // The creator sees the name page too, prefilled with the account's name.
   await expect(
     page.getByRole('heading', { name: 'Join the room' }),
   ).toBeVisible({ timeout: 30_000 })
@@ -310,7 +293,6 @@ test('signing out in another tab stops the open room seat saving stats', async (
     .filter({ hasText: '(you)' })
   await expect(me.getByText('Stats saved')).toBeVisible({ timeout: 30_000 })
 
-  // Sign out on /me in a second tab of the same browser.
   const other = await page.context().newPage()
   await other.goto('/me')
   await other.getByRole('button', { name: 'Sign out' }).last().click()
@@ -319,7 +301,6 @@ test('signing out in another tab stops the open room seat saving stats', async (
   ).toBeVisible()
   await other.close()
 
-  // The room tab unlinks its seat at once, so nothing more is recorded.
   await expect(
     page.getByText('Signed out: this seat no longer saves stats.'),
   ).toBeVisible()

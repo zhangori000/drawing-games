@@ -15,10 +15,8 @@ const STYLES: Readonly<Record<WordDifficulty, string>> = {
   hard: 'bg-[#ffd9e8] text-[#8f1046]',
 }
 
-/** A host word with no difficulty tag: no rating to show, only "Custom". */
 const UNRATED_STYLE = 'bg-white text-[#181713]'
 
-/** Filled pips (1–3) so difficulty reads without color too. */
 const PIPS: Readonly<Record<WordDifficulty, number>> = {
   easy: 1,
   medium: 2,
@@ -27,17 +25,8 @@ const PIPS: Readonly<Record<WordDifficulty, number>> = {
 
 export interface DifficultyChipProps {
   readonly difficulty: WordDifficulty
-  /** Append the solve bonus, e.g. "Hard · +400 pts". */
   readonly showMultiplier?: boolean
-  /**
-   * `xs` is the one-line banner chip used while a keyboard is up: pips plus
-   * the bonus ("+400"), or the label when there is no bonus.
-   */
   readonly size?: 'xs' | 'sm' | 'md'
-  /**
-   * A host custom word without a difficulty tag: shows "Custom" (with the
-   * medium bonus it scores) instead of a rating the host never gave.
-   */
   readonly unrated?: boolean
   readonly className?: string
 }

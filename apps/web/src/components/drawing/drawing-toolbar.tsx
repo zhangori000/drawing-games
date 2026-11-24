@@ -14,11 +14,6 @@ import {
   type DrawingTool,
 } from './palette'
 
-/**
- * - `strip`: one row (desktop; wraps when the host allows).
- * - `rows`: portrait phones, a tool row and two color rows under the canvas.
- * - `panel`: a narrow sidebar (landscape phones).
- */
 export type DrawingToolbarLayout = 'strip' | 'rows' | 'panel'
 
 export interface DrawingToolbarProps {
@@ -31,9 +26,7 @@ export interface DrawingToolbarProps {
   readonly canUndo: boolean
   readonly canRedo: boolean
   readonly canClear: boolean
-  /** Undo/redo/clear travel the same path as strokes. */
   readonly onOps: (ops: DrawingAction[]) => void
-  /** Keyboard shortcuts (B/E, 1–9, [ ], undo/redo). Default on. */
   readonly shortcuts?: boolean
   readonly disabled?: boolean
   readonly layout?: DrawingToolbarLayout
@@ -189,7 +182,6 @@ export function DrawingToolbar({
       <span
         className={cx(
           layout === 'panel' && 'sr-only',
-          // Tiny phones: icon only, so the row never needs a sideways scroll.
           layout === 'rows' && 'hidden @min-[22rem]:inline',
         )}
       >
@@ -210,8 +202,6 @@ export function DrawingToolbar({
   } as const
 
   if (layout === 'panel') {
-    // Landscape phones: a narrow sidebar panel. Every tool is on screen at
-    // once, with no hidden sideways scroll; sizes open from a popover.
     return (
       <div
         {...toolbarProps}
@@ -244,9 +234,6 @@ export function DrawingToolbar({
   }
 
   if (layout === 'rows') {
-    // Portrait phones: two short rows under the paper, every button at
-    // least 40 px. The tools fill the first; the 12 colors slide sideways
-    // in the second, so the panel never grows taller for more colors.
     return (
       <div
         {...toolbarProps}
@@ -409,10 +396,6 @@ function SizeButtons({
   )
 }
 
-/**
- * One button showing the current stroke size; it opens the four sizes in a
- * small popover (positioned against the toolbar by `popoverClassName`).
- */
 function SizePicker({
   popoverClassName,
   ...sizeProps
@@ -448,8 +431,6 @@ function SizePicker({
   }, [open])
 
   return (
-    // `contents`: the popover positions against the toolbar, not this box,
-    // while staying next to its button in the tab order.
     <div ref={rootRef} className="contents">
       <IconButton
         label={`Stroke size: ${current?.name ?? 'Medium'}`}
@@ -475,12 +456,6 @@ function SizePicker({
   )
 }
 
-/**
- * Colors in one row that slides sideways (phones): 40 x 40 px swatches side
- * by side, as many as fit on screen, the rest a swipe away. The right edge
- * fades while more colors wait there, and trailing space lets the last
- * swatch scroll clear of the fade.
- */
 function ColorSlider({
   color,
   tool,

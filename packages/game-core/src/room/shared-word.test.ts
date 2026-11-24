@@ -10,7 +10,6 @@ import { chooseWordPicker } from './shared-word'
 import { customWordList, RoomDriver, startHumanRoom } from './test-driver'
 import type { RoundState } from './types'
 
-/** A started 2v2 room (Ana/Ben on Team 1, Cy/Di on Team 2) with one shared word. */
 function sharedRoom(settings: Partial<RoomSettings> = {}): RoomDriver {
   return startHumanRoom({
     settings: {
@@ -25,7 +24,6 @@ function sharedRoom(settings: Partial<RoomSettings> = {}): RoomDriver {
   })
 }
 
-/** Ends the live round at its deadlines and opens the next word draft. */
 function nextRound(driver: RoomDriver): void {
   if (driver.state.phase === 'word-draft') driver.pickWords()
   driver.advanceTo(driver.state.phaseDeadlineAtMs!)
@@ -185,10 +183,8 @@ describe('one word for both teams', () => {
       term: card.term,
       autoPicked: false,
     })
-    // Guessers on both teams still have to guess it.
     expect(driver.view(driver.guesser('A')).round?.mine?.word).toBeNull()
     expect(driver.view(driver.guesser('B')).round?.mine?.word).toBeNull()
-    // One drawn word for the room's no-repeat memory.
     expect(
       driver.state.wordMemory.usedWordIds.filter((id) => id === card.wordId),
     ).toHaveLength(1)
@@ -209,7 +205,6 @@ describe('one word for both teams', () => {
       options: null,
       actions: [{ reason: 'unknown-definition' }],
     })
-    // Team 2's drawer watches the pick (they will draw it anyway).
     expect(
       driver.view(driver.drawer('B')).round?.opponent?.options,
     ).toHaveLength(3)
@@ -241,7 +236,6 @@ describe('one word for both teams', () => {
     expect(driver.view(driver.drawer('A')).round?.mine?.word?.autoPicked).toBe(
       true,
     )
-    // The other drawer did not run out of time: it was never their pick.
     expect(driver.view(driver.drawer('B')).round?.mine?.word?.autoPicked).toBe(
       false,
     )
@@ -270,19 +264,16 @@ describe('one word for both teams', () => {
     const driver = sharedRoom()
     expect(picker(driver)).toBe('A')
 
-    // Nobody solves: 0–0, so Team 2 picks (Team 1 picked last).
     nextRound(driver)
     expect(picker(driver)).toBe('B')
     expect(driver.teamRound('A').options).toEqual([])
     expect(driver.teamRound('B').options).toHaveLength(3)
 
-    // Team 2 solves: Team 1 is behind and picks.
     driver.pickWords()
     driver.solve('B')
     nextRound(driver)
     expect(picker(driver)).toBe('A')
 
-    // Team 1 is still behind, so Team 1 picks again.
     nextRound(driver)
     expect(picker(driver)).toBe('A')
   })
@@ -345,8 +336,6 @@ describe('one word for both teams', () => {
     highlight(null)
     expect(watched()).toEqual([false, false, false])
 
-    // Nobody else sees the cards or the highlight: the waiting team's
-    // guessers are guessing this word, and the picker's own guessers too.
     highlight(cards[0]!.wordId)
     const guesserB = driver.guesser('B')
     expect(driver.view(guesserB).round?.opponent?.options).toBeNull()
@@ -475,7 +464,6 @@ describe('practice bots with one shared word', () => {
 
   it('bots wait for a human picker, and a bot picker picks for both teams', () => {
     const driver = soloRoom()
-    // Round 1: Team 1's human drawer picks; Team 2's bots wait.
     expect(picker(driver)).toBe('A')
     expect(driver.drawer('A')).toBe('solo')
     driver.advanceBy(5_000)
@@ -484,7 +472,6 @@ describe('practice bots with one shared word', () => {
     driver.pickWords()
     expect(driver.teamRound('B').chosenBy).toBe('shared')
 
-    // Round 2 (alternate): Team 2's bot drawer picks for both teams.
     for (
       let step = 0;
       step < 500 && driver.state.phase !== 'word-draft';
@@ -515,8 +502,6 @@ describe('practice bots with one shared word', () => {
     expect(picker(driver)).toBe('B')
     expect(driver.teamRound('B').highlightedWordId ?? null).toBeNull()
 
-    // First the cards the other drawer gets to watch, still unlocked: the
-    // bot goes from one card to another before it settles...
     const looks: (string | null | undefined)[] = []
     for (let step = 0; step < 10; step++) {
       driver.wake()
@@ -532,7 +517,6 @@ describe('practice bots with one shared word', () => {
     }
     const considered = looks.at(-1)
 
-    // ...then the last card it marked, for both teams.
     expect(driver.state.phase).toBe('drawing')
     expect(driver.teamRound('B').chosenWordId).toBe(considered)
     expect(driver.teamRound('A').chosenWordId).toBe(considered)

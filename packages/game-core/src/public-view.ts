@@ -26,15 +26,12 @@ export interface AuthoritativeWordReplacementAction {
   readonly actorId: PlayerId
   readonly replacedOptionId: string
   readonly replacementOptionId: string
-  /** Authoritative receipt time; clients cannot supply or revise it. */
   readonly serverTimeMs: number
 }
 
 export interface AuthoritativeTeamDraft {
   readonly options: readonly AuthoritativeWordOption[]
-  /** @deprecated Use replacementActions for reasoned audit history. */
   readonly seenOptionIds: readonly string[]
-  /** Optional only so pre-audit snapshots remain projectable. */
   readonly replacementActions?: readonly AuthoritativeWordReplacementAction[]
   readonly chosenOptionId: string | null
 }
@@ -48,11 +45,6 @@ export interface AuthoritativeRoundViewSource {
   readonly drawingDeadlineAtMs: number | null
 }
 
-/**
- * The minimum authoritative state accepted by the public-view boundary.
- * Server-only state may extend this shape, but the projector deliberately
- * copies fields one by one instead of spreading that state onto the wire.
- */
 export interface AuthoritativeRoomViewSource {
   readonly roomCode: string
   readonly roomSeq: number
@@ -63,7 +55,6 @@ export interface AuthoritativeRoomViewSource {
   readonly round: AuthoritativeRoundViewSource | null
 }
 
-/** Caller identity only. Role is always derived from authoritative room state. */
 export type RoomAudience =
   | { readonly kind: 'player'; readonly playerId: PlayerId }
   | { readonly kind: 'spectator' }
@@ -103,19 +94,12 @@ export type PublicChosenWord =
 
 export interface PublicWordReplacementAction {
   readonly reason: WordReplacementReason
-  /** null identifies a legacy Seen record created before audit timestamps. */
   readonly serverTimeMs: number | null
 }
 
 export interface PublicTeamDraft {
-  /** null means this audience is not allowed to receive candidate text. */
   readonly options: readonly PublicWordOption[] | null
-  /** null hides even the existence/count of Seen actions from this audience. */
   readonly seenActionCount: number | null
-  /**
-   * Reason-only audit trail. Option ids and actor ids stay authoritative so
-   * this cannot become a side channel for hidden word candidates.
-   */
   readonly replacementActions: readonly PublicWordReplacementAction[] | null
   readonly chosenWord: PublicChosenWord
 }
@@ -139,10 +123,6 @@ export interface PublicRoomView {
   readonly round: PublicRoundView | null
 }
 
-/**
- * Projects a fresh audience-safe object. Unknown player identities fail closed
- * to spectator access, and callers cannot claim a drawer role themselves.
- */
 export function projectPublicRoomView(
   state: AuthoritativeRoomViewSource,
   audience: RoomAudience,
@@ -314,8 +294,6 @@ function projectChosenWord(
   )
 
   if (chosen === undefined) {
-    // Malformed server state must fail closed instead of exposing a guessed or
-    // stale value. The invariant checker reports this corruption separately.
     return { visibility: 'hidden' }
   }
 

@@ -1,15 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `chemistry` pack, a subcategory of Science. Ids derive from
- * `chemistry/<slug(term)>`; never rename a term in place — deactivate it and add a
- * new entry instead. Words that came from `space-science` keep their old ids
- * through `LEGACY_WORD_IDS`.
- */
 export const CHEMISTRY_PACK: WordPackData = {
   id: 'chemistry',
   words: [
-    // Easy
     {
       term: 'test tube',
       difficulty: 'easy',
@@ -114,7 +107,6 @@ export const CHEMISTRY_PACK: WordPackData = {
       definition:
         'Water turning hard and icy as the temperature drops below zero.',
     },
-    // Medium
     {
       term: 'atom',
       difficulty: 'medium',
@@ -279,7 +271,6 @@ export const CHEMISTRY_PACK: WordPackData = {
       definition:
         'A little stand with a row of holes holding glass vials of colorful liquids upright.',
     },
-    // Hard
     {
       term: 'periodic table',
       difficulty: 'hard',

@@ -8,7 +8,6 @@ export default defineConfig({
 		}),
 	],
 	test: {
-		// Cloudflare's WebSocket simulator requires shared storage and one worker.
 		isolate: false,
 		maxWorkers: 1,
 	},

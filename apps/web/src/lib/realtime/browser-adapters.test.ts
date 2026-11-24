@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createBrowserSocket } from './browser-adapters'
 
-/** The parts of a browser WebSocket the adapter touches. */
 class FakeWebSocket {
   static instances: FakeWebSocket[] = []
   readyState = 0
@@ -23,7 +22,6 @@ class FakeWebSocket {
   }
 
   close(code?: number, reason?: string): void {
-    // A real browser logs "closed before the connection is established".
     if (this.readyState === 0) throw new Error('closed while connecting')
     this.closeCalls.push({ code, reason })
     this.readyState = 2
@@ -84,7 +82,6 @@ describe('createBrowserSocket', () => {
     socket.onopen = opened
     socket.onmessage = (event) => messages.push(event.data)
 
-    // React StrictMode's dev remount: closed before it ever connected.
     expect(() => socket.close(1000)).not.toThrow()
     expect(latest().closeCalls).toEqual([])
     expect(socket.readyState).toBe(2)

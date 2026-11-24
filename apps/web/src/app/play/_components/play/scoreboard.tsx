@@ -8,7 +8,6 @@ import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
 import { plural } from '../../_lib/format'
 import { useMembers, useRoomSession } from '../room-session'
 
-/** Both teams' totals and who is drawing — the wide-screen sidebar footer. */
 export function Scoreboard({ className }: { readonly className?: string }) {
   const { view, me } = useRoomSession()
   const members = useMembers()

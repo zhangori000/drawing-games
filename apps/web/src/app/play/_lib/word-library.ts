@@ -1,20 +1,11 @@
 import { isRecord, readJson } from '@/lib/browser-storage'
 
-/**
- * Read-only bridge to the admin Word Library (`/admin/words`), which keeps
- * its catalog snapshot in this browser's localStorage. The lobby only reads
- * it to offer "Import from Word Library"; it never writes to it.
- *
- * Snapshot shape (see admin/words/word-library-client.tsx):
- * `{ version: 1, words: CatalogWord[], collections: CustomWordCollection[] }`.
- */
 export const WORD_LIBRARY_STORAGE_KEY = 'drawing-games.word-catalog.v1'
 
 export interface LibraryCollection {
   readonly id: string
   readonly name: string
   readonly kind: 'master' | 'custom'
-  /** Display terms of the collection's active, playable words. */
   readonly terms: readonly string[]
 }
 
@@ -34,11 +25,6 @@ function playableTerm(value: unknown): PlayableTerm | null {
   return trimmed ? { id, term: trimmed } : null
 }
 
-/**
- * Lists the Master collection (every active, playable word) followed by the
- * active custom collections, alphabetically. Returns null when the value is
- * not a catalog snapshot this version understands.
- */
 export function parseWordLibrary(value: unknown): LibraryCollection[] | null {
   if (!isRecord(value) || value.version !== 1) return null
   if (!Array.isArray(value.words) || !Array.isArray(value.collections)) {
@@ -82,7 +68,6 @@ export function parseWordLibrary(value: unknown): LibraryCollection[] | null {
   ]
 }
 
-/** The library saved in this browser, or null if there is none. */
 export function readWordLibrary(): LibraryCollection[] | null {
   return parseWordLibrary(readJson('local', WORD_LIBRARY_STORAGE_KEY))
 }

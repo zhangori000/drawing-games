@@ -30,7 +30,6 @@ function append(strokeId: string, startPointIndex: number, count: number): Drawi
 	};
 }
 
-/** Runs `work` against a fresh, schema-initialized SQLite database. */
 function withSql<T>(work: (sql: SqlStorage) => T): Promise<T> {
 	const scratch = env.GAME_ROOM.getByName(`unit-${crypto.randomUUID()}`);
 	return runInDurableObject(scratch, (_instance, state) => {
@@ -168,7 +167,6 @@ describe('startingWordMemory', () => {
 	it("puts a guest browser's drawn and seen-it words in avoid, the rest in soft", () => {
 		const memory = startingWordMemory(null, { avoid: ['d/2', 'd/1'], soft: ['g/1'] });
 		expect(memory).toEqual({ avoid: ['d/1', 'd/2'], soft: ['g/1'] });
-		// Signed in too: the browser's newest drawn words come first.
 		expect(startingWordMemory({ avoid: ['a/1', 'd/1'], soft: [] }, { avoid: ['d/1', 'd/2'] }).avoid).toEqual(['a/1', 'd/2', 'd/1']);
 		expect(startingWordMemory(null)).toEqual({ avoid: [], soft: [] });
 	});

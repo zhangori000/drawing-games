@@ -6,18 +6,13 @@ import { wordStems } from './stems'
 import { normalizeAnswer } from './text'
 import type { DraftSelectionInput, PlayableWord } from './types'
 
-// Pool terms repeat across every draft of a room; guesses never go through
-// these caches.
 const termAnswerKey = boundedMemo(normalizeAnswer)
 const termStems = boundedMemo((term): readonly string[] =>
   Object.freeze(wordStems(term)),
 )
 
-/** Odds multiplier per card already taken from the same pack in this draft. */
 export const SAME_PACK_IN_DRAFT_FACTOR = 0.35
-/** Odds multiplier per shared stem once stems can only be avoided softly. */
 export const SHARED_STEM_FACTOR = 0.05
-/** Caller multipliers are clamped up to this, so 0 never acts as exclusion. */
 export const MIN_PENALTY_MULTIPLIER = 0.01
 
 const FALLBACK_ORDER: Readonly<
@@ -32,7 +27,6 @@ interface Candidate {
   readonly word: PlayableWord
   readonly key: string
   readonly stems: readonly string[]
-  /** Caller penalties combined; draft-local factors are applied per pick. */
   readonly baseWeight: number
 }
 
@@ -53,12 +47,6 @@ function unitRoll(random: () => number): number {
   return value >= 1 ? 1 - Number.EPSILON : value
 }
 
-/**
- * The words behind the excluded ids, so an excluded `custom/cat` also
- * blocks `animals/cat` (and vice versa) when the pool changes between
- * matches, and an excluded `animals/dolphin` blocks a custom `dolphins`
- * (`isSameWord`).
- */
 function excludedWords(
   pool: readonly PlayableWord[],
   excludedIds: ReadonlySet<string>,
@@ -75,10 +63,6 @@ function excludedWords(
   return words
 }
 
-/**
- * Pool words that are not excluded, once each (by id, and by answer key or
- * inflection: one of `dolphin`/`dolphins`), in pool order.
- */
 function freshWords(
   pool: readonly PlayableWord[],
   excludedIds: ReadonlySet<string>,
@@ -100,11 +84,6 @@ function freshWords(
   return fresh
 }
 
-/**
- * How many distinct pool words remain offerable under `excludedIds`, using
- * the same id-or-same-word rule as `selectDraftOptions`. The room uses it to
- * decide when its used-word memory must relax.
- */
 export function countFreshWords(
   pool: readonly PlayableWord[],
   excludedIds: ReadonlySet<string>,
@@ -126,12 +105,6 @@ function weightedPick<T>(
   return entries.at(-1)?.item ?? null
 }
 
-/**
- * Passes from best to most relaxed: requested difficulty without shared
- * stems, other difficulties without shared stems, then the same two with
- * shared stems allowed at heavily reduced odds. `strict` skips the other
- * difficulties.
- */
 function pickForSlot(
   candidates: readonly Candidate[],
   slot: WordDifficulty,
@@ -167,23 +140,6 @@ function pickForSlot(
   return null
 }
 
-/**
- * Picks one word per slot with weighted randomness.
- *
- * - Hard exclusions are absolute and also cover other ids with the same
- *   answer key or inflection (`isSameWord`); no two cards ever share an id
- *   or name the same word.
- * - Caller penalties and pack penalties multiply a word's odds (clamped to
- *   [`MIN_PENALTY_MULTIPLIER`, 1]); a repeated pack within the draft costs
- *   `SAME_PACK_IN_DRAFT_FACTOR` per earlier card from that pack.
- * - A slot prefers its own difficulty, then the nearest others; stems in
- *   `avoidStems` or on earlier cards are avoided strictly first, softly last.
- * - Calls `random` exactly once per returned card, so the same random
- *   sequence always gives the same cards.
- *
- * Returns fewer cards than slots only when the pool has no other
- * non-excluded word left.
- */
 export function selectDraftOptions(input: DraftSelectionInput): PlayableWord[] {
   const chosen: PlayableWord[] = []
   for (const word of selectDraftSlots(input)) {
@@ -194,26 +150,10 @@ export function selectDraftOptions(input: DraftSelectionInput): PlayableWord[] {
 }
 
 export interface DraftSlotSelectionInput extends DraftSelectionInput {
-  /**
-   * Only fill a slot with a word of its own difficulty (no fallback to the
-   * nearest other difficulty); slots with none stay empty.
-   */
   readonly strictDifficulty?: boolean
-  /**
-   * Fill at most this many slots. The slots whose difficulty has the most
-   * candidates are filled first (ties in slot order), so scarce words of a
-   * difficulty are left for whoever needs them next (the other hand).
-   */
   readonly maxPicks?: number
 }
 
-/**
- * `selectDraftOptions` slot by slot: `result[i]` is the word for
- * `slots[i]`, or null when it stays empty (nothing eligible, or past
- * `maxPicks`). Same rules and the same one `random` call per filled slot;
- * without `strictDifficulty` and `maxPicks`, the filled slots are exactly
- * the cards `selectDraftOptions` returns.
- */
 export function selectDraftSlots(
   input: DraftSlotSelectionInput,
 ): (PlayableWord | null)[] {
@@ -257,7 +197,6 @@ export function selectDraftSlots(
       input.strictDifficulty === true,
     )
     if (pick === null) {
-      // With fallback, nothing is left for any later slot either.
       if (input.strictDifficulty === true) continue
       break
     }

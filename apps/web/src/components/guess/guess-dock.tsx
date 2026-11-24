@@ -30,29 +30,15 @@ import {
 
 export type { GuessDockFeedback }
 
-/** The room accepts 1–60 characters per guess. */
 export const MAX_GUESS_LENGTH = 60
 
 export interface GuessDockProps {
-  /**
-   * Resolve when the room accepted the guess; reject to keep the text. May be
-   * called again before an earlier guess settles (the room client queues
-   * guesses and paces them to the room's rate limit).
-   */
   readonly onGuess: (text: string) => Promise<void>
-  /** When set, guessing is off and this explains why (e.g. "You're drawing"). */
   readonly disabledReason?: string | null
   readonly feedback?: GuessDockFeedback | null
   readonly placeholder?: string
-  /** Desktop: typing anywhere on the page starts a guess. Default on. */
   readonly typeAnywhere?: boolean
-  /**
-   * Shown in the status line while there is no feedback to show (e.g. the
-   * latest teammate guess when the feed is hidden). Defaults to a privacy
-   * note about near-miss feedback.
-   */
   readonly idleStatus?: ReactNode
-  /** Small extra item at the end of the status line (e.g. opponent status). */
   readonly statusAside?: ReactNode
   readonly className?: string
 }
@@ -64,17 +50,6 @@ const TONE_CLASSES: Readonly<Record<FeedbackTone, string>> = {
   error: 'bg-[#ff6b4a] text-[#181713]',
 }
 
-/**
- * The guess composer. It never scrolls or navigates: submitting keeps focus
- * in the input (with `preventScroll`) and clears it at once, so the next
- * guess can be typed and sent while earlier ones are still queued; a guess
- * that fails to send comes back (or is named in the status line). With the
- * compact keyboard on, the input uses `inputMode="none"` so the phone
- * keyboard never opens; the keys can be tucked away and come back when the
- * input is tapped. While the keys show, the dock tells the surrounding
- * `GameViewport` (`useInAppKeyboard`) so the play layout tightens around the
- * drawing just as for a device keyboard.
- */
 export function GuessDock({
   onGuess,
   disabledReason = null,
@@ -87,7 +62,6 @@ export function GuessDock({
 }: GuessDockProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const caretRef = useRef<number | null>(null)
-  // Set when a failed guess is put back: the next keystroke replaces it.
   const selectRestoredRef = useRef(false)
   const [value, setValue] = useState('')
   const [lastGuess, setLastGuess] = useState<string | null>(null)
@@ -96,7 +70,6 @@ export function GuessDock({
     afterFeedbackId: number | null
   } | null>(null)
   const [compact, setCompact] = useCompactKeyboardPreference()
-  // Hiding the compact keys is for this screen only; the input brings them back.
   const [compactHidden, setCompactHidden] = useState(false)
   const coarsePointer = useCoarsePointer()
   const feedbackId = useId()
@@ -106,16 +79,11 @@ export function GuessDock({
 
   const focusInput = () => inputRef.current?.focus({ preventScroll: true })
 
-  // A send error shows until newer feedback arrives. Guesses are queued, so
-  // feedback for an earlier guess can land while a later one is in flight:
-  // compare against the newest feedback, not the one seen at submit time.
   const latestFeedbackIdRef = useRef<number | null>(feedback?.id ?? null)
   useLayoutEffect(() => {
     latestFeedbackIdRef.current = feedback?.id ?? null
   }, [feedback])
 
-  // Restore the caret after programmatic edits (compact keys, ↑ recall), or
-  // select a guess that was put back after failing to send.
   useLayoutEffect(() => {
     const caret = caretRef.current
     const selectAll = selectRestoredRef.current
@@ -133,8 +101,6 @@ export function GuessDock({
     const text = value.trim()
     if (!text || disabled) return
 
-    // Clear right away so the next guess can be typed (and sent: the room
-    // client queues it) while this one flies.
     setValue('')
     setLastGuess(text)
     setSendError(null)
@@ -145,10 +111,6 @@ export function GuessDock({
         error instanceof Error && error.message
           ? error.message
           : 'That guess did not send. Try again.'
-      // Never drop a guess silently. Put it back, selected, when the input
-      // is empty, so Enter resends it and typing replaces it; otherwise the
-      // player is already typing the next one, so name it in the status.
-      // The DOM input holds the latest typed text even mid-render.
       const restored = (inputRef.current?.value ?? '') === ''
       if (restored) {
         selectRestoredRef.current = true
@@ -214,7 +176,6 @@ export function GuessDock({
       isModalOpen()
     )
       return
-    // Space on a focused button should still press the button.
     if (event.key === ' ' && active && active !== document.body) return
     event.preventDefault()
     focusInput()
@@ -233,7 +194,6 @@ export function GuessDock({
     setCompact(useCompact)
     setCompactHidden(false)
     if (!input) return
-    // Change the attribute before refocusing so iOS honors it in this tap.
     input.inputMode = useCompact ? 'none' : 'text'
     input.blur()
     input.focus({ preventScroll: true })
@@ -275,7 +235,6 @@ export function GuessDock({
             setValue(event.target.value.slice(0, MAX_GUESS_LENGTH))
           }
           onKeyDown={handleKeyDown}
-          // A tap on the input brings tucked-away compact keys back.
           onClick={() => setCompactHidden(false)}
           disabled={disabled}
           placeholder={disabled ? (disabledReason ?? '') : placeholder}

@@ -1,9 +1,5 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `places` pack. Ids derive from `places/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const PLACES_PACK: WordPackData = {
   id: 'places',
   words: [

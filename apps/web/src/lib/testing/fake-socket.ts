@@ -7,7 +7,6 @@ import {
 
 import type { WebSocketLike } from '../realtime/connection-types'
 
-/** Scriptable stand-in for a browser WebSocket. */
 export class FakeSocket implements WebSocketLike {
   readyState = 0
   bufferedAmount = 0
@@ -29,8 +28,6 @@ export class FakeSocket implements WebSocketLike {
     this.readyState = 3
     this.closedWith = code ?? 1000
   }
-
-  /* Test controls */
 
   open(): void {
     this.readyState = 1
@@ -86,7 +83,6 @@ export function domainEvent(name: string, payload: JsonPayload): ServerEvent {
   return { type: 'domain.event', name, payload }
 }
 
-/** A structurally valid RoomView with test overrides. */
 export function makeView(overrides: Record<string, unknown> = {}): RoomView {
   const base = {
     roomCode: 'ABCDE',

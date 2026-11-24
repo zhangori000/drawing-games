@@ -35,12 +35,9 @@ import { CanvasThumb } from '../shared/room-canvas'
 import { AccountLinkModal, type LinkPurpose } from './account-link-modal'
 import { StatsTable } from './stats-table'
 
-/** Match recap: winner, the numbers behind it, every round, and what next. */
 export function FinalScreen({ final }: { readonly final: FinalView }) {
   const { me } = useRoomSession()
   const status = finalAccountStatus(me)
-  // What the dialog offers, fixed when it opens: the status changes as soon
-  // as the link lands, while the dialog is still closing.
   const [linking, setLinking] = useState<LinkPurpose | null>(null)
   const [justLinked, setJustLinked] = useState(false)
 
@@ -89,11 +86,6 @@ export function FinalScreen({ final }: { readonly final: FinalView }) {
   )
 }
 
-/**
- * Moves focus to `ref` once the sign-up dialog has closed (and stopped
- * making the page inert), so keyboard and screen-reader users land on the
- * result of linking.
- */
 function useFocusAfterLink(
   ref: RefObject<HTMLElement | null>,
   focusAfterLink: boolean,
@@ -111,19 +103,12 @@ function useFocusAfterLink(
 const PANEL =
   'border-y border-black/10 bg-[#ded9ff] px-4 py-3 outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/40 sm:rounded-xl sm:border sm:p-4'
 
-/**
- * Says what happened to this match for this seat's account, only as the
- * room recorded it: saved here, saved to an account the seat had earlier,
- * or nothing to save (the seat joined after it). A guest who played gets
- * the offer to keep it.
- */
 function AccountStatusPanel({
   status,
   focusAfterLink,
   onLink,
 }: {
   readonly status: FinalAccountStatus
-  /** Just linked from the sign-up dialog: move focus here once it closes. */
   readonly focusAfterLink: boolean
   readonly onLink: () => void
 }) {
@@ -228,17 +213,11 @@ function AccountOffer({
   )
 }
 
-/**
- * Confirms where this match went once the seat's account has it: right
- * after signing up here, or for a player who was signed in all along. /me
- * opens in a new tab so the player keeps their seat for a rematch.
- */
 function StatsSaved({
   username,
   focusLink,
 }: {
   readonly username: string
-  /** Just linked from the sign-up dialog: move focus here once it closes. */
   readonly focusLink: boolean
 }) {
   const linkRef = useRef<HTMLAnchorElement>(null)

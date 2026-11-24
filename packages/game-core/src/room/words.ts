@@ -20,7 +20,6 @@ import type { DraftOption, RoomMember, RoomWordMemory } from './types'
 
 const POOL_CACHE = new WeakMap<RoomSettings, readonly PlayableWord[]>()
 
-/** The room's playable pool. Memoized per (immutable) settings object. */
 export function roomPool(settings: RoomSettings): readonly PlayableWord[] {
   const cached = POOL_CACHE.get(settings)
   if (cached !== undefined) return cached
@@ -35,10 +34,6 @@ export function roomPool(settings: RoomSettings): readonly PlayableWord[] {
 
 const CUSTOM_COUNT_CACHE = new WeakMap<readonly string[], number>()
 
-/**
- * Custom words that survive the word engine's own normalization. Memoized
- * per (immutable) list, since every viewer's projection asks for it.
- */
 export function countCustomWords(customWords: readonly string[]): number {
   const cached = CUSTOM_COUNT_CACHE.get(customWords)
   if (cached !== undefined) return cached
@@ -71,7 +66,6 @@ export interface WordFacts {
   readonly difficulty: WordDifficulty
 }
 
-/** Looks a word up in the pool, the curated catalog, or a custom-word id. */
 export function lookupWord(
   pool: readonly PlayableWord[],
   wordId: string,
@@ -96,10 +90,6 @@ export function lookupWord(
   }
 }
 
-/* ------------------------------------------------------------------------ */
-/* Draft selection                                                          */
-/* ------------------------------------------------------------------------ */
-
 const RECENT_OFFER_WINDOW = 6
 const RECENT_OFFER_PENALTY = 0.05
 const EARLIER_OFFER_PENALTY = 0.35
@@ -108,11 +98,6 @@ const TEAMMATE_MEMORY_PENALTY = 0.3
 const RECENT_PACK_PENALTY = 0.6
 const MIN_PENALTY = 0.01
 
-/**
- * Most distinct cards one round can deal: both drafts plus every swap.
- * While a room has at least this many never-drawn words, no draft card is
- * ever a word already drawn in the room.
- */
 export function roundWordDemand(settings: RoomSettings): number {
   return 2 * (settings.wordChoiceCount + settings.replacementsPerDrawer)
 }
@@ -122,11 +107,6 @@ const POOL_BY_ID_CACHE = new WeakMap<
   ReadonlyMap<string, PlayableWord>
 >()
 
-/**
- * The pool word a (possibly older, or other-pack) word id names: itself, or
- * the pool word with the same answer key or inflection (`isSameWord`), so
- * room memory of `animals/dolphin` also covers a custom `dolphins`.
- */
 export function poolWordFor(
   pool: readonly PlayableWord[],
   wordId: string,
@@ -150,10 +130,6 @@ type MemoryCache<T> = WeakMap<
 const USED_KEYS_CACHE: MemoryCache<ReadonlySet<string>> = new WeakMap()
 const UNUSED_COUNT_CACHE: MemoryCache<number> = new WeakMap()
 
-/**
- * Per (immutable) used list and pool: every viewer's projection asks the
- * same question about the same state.
- */
 function memoByMemory<T>(
   cache: MemoryCache<T>,
   pool: readonly PlayableWord[],
@@ -171,11 +147,6 @@ function memoByMemory<T>(
   return value
 }
 
-/**
- * Room-used ids that still name a word in the pool (by id, answer key, or
- * inflection, so `custom/cat` counts for `animals/cat` and `animals/dolphin`
- * for a custom `dolphins`), once per pool word, least recently drawn first.
- */
 function usedInPoolOldestFirst(
   pool: readonly PlayableWord[],
   usedWordIds: readonly string[],
@@ -195,7 +166,6 @@ function usedInPoolOldestFirst(
   return newestFirst.reverse()
 }
 
-/** Ids of the pool words never drawn in this room (by `poolWordFor`). */
 function neverDrawnIds(
   pool: readonly PlayableWord[],
   usedWordIds: readonly string[],
@@ -208,7 +178,6 @@ function neverDrawnIds(
   return pool.flatMap((word) => (drawn.has(word.id) ? [] : [word.id]))
 }
 
-/** Answer keys of every pool word already drawn in this room. */
 export function roomUsedKeys(
   pool: readonly PlayableWord[],
   usedWordIds: readonly string[],
@@ -223,7 +192,6 @@ export function roomUsedKeys(
   })
 }
 
-/** Whether a card is a word already drawn in this room. */
 export function drawnInRoom(
   usedKeys: ReadonlySet<string>,
   card: { readonly term: string },
@@ -231,7 +199,6 @@ export function drawnInRoom(
   return usedKeys.has(normalizeAnswer(card.term))
 }
 
-/** Pool words never drawn in this room (the lobby's no-repeat budget). */
 export function unusedWordCount(
   pool: readonly PlayableWord[],
   usedWordIds: readonly string[],
@@ -241,12 +208,6 @@ export function unusedWordCount(
   )
 }
 
-/**
- * The first round of a `rounds`-round match whose cards could include a word
- * already drawn in this room, or null when every round stays fresh. Assumes
- * each round draws two never-drawn words and may deal `roundWordDemand`
- * distinct cards.
- */
 export function firstRepeatRound(
   settings: RoomSettings,
   unused: number,
@@ -267,7 +228,6 @@ const FRESH_BY_DIFFICULTY_CACHE: MemoryCache<
   Readonly<Record<WordDifficulty, number>>
 > = new WeakMap()
 
-/** Never-drawn pool words of each difficulty. */
 function freshByDifficulty(
   pool: readonly PlayableWord[],
   usedWordIds: readonly string[],
@@ -286,14 +246,6 @@ function freshByDifficulty(
   })
 }
 
-/**
- * Balanced hands need `⌊cards / 3⌋` cards of every difficulty per team. The
- * first round of a `rounds`-round match from which some hand may lack a
- * difficulty, because the room's never-drawn words of it run short (the slot
- * then gets another difficulty, or a drawn word), or null. Like
- * `firstRepeatRound` it assumes the worst: both words drawn each round are of
- * that difficulty. Only for the balanced mix, whose slots are fixed.
- */
 export function firstShortDifficulty(
   settings: RoomSettings,
   pool: readonly PlayableWord[],
@@ -321,34 +273,14 @@ export interface DraftRequest {
   readonly slots: readonly WordDifficulty[]
   readonly drawer: RoomMember
   readonly teammates: readonly RoomMember[]
-  /** This team's other live cards (when drawing a replacement). */
   readonly ownCards: readonly DraftOption[]
-  /** The other team's cards this round. */
   readonly opponentCards: readonly DraftOption[]
-  /** Words replaced earlier this round by either team. */
   readonly replacedWordIds: readonly string[]
   readonly wordMemory: RoomWordMemory
-  /**
-   * Whether a tiny pool may fall back to the other team's cards (stage 5).
-   * Only a fresh deal may: a swap that handed the drawer an opponent card
-   * (possibly the opponent's locked answer) would leak it, so swaps pass
-   * false and are refused when nothing else is left.
-   */
   readonly allowOpponentCards?: boolean
-  /**
-   * At most this many cards from words never drawn in the room (stages 1
-   * and 2), so the hand dealt first leaves the other its share of a short
-   * supply (`freshShareFor`). Unlimited when absent.
-   */
   readonly maxFreshCards?: number
 }
 
-/**
- * How many never-drawn words the hand dealt first (team A) may take, so a
- * short supply is shared between both hands instead of A taking it all:
- * unlimited while there are enough for both full hands, else half, the odd
- * one going to A in odd rounds and to B in even rounds.
- */
 export function freshShareFor(
   pool: readonly PlayableWord[],
   usedWordIds: readonly string[],
@@ -362,8 +294,6 @@ export function freshShareFor(
 
 function draftPenalties(request: DraftRequest): Map<string, number> {
   const penalties = new Map<string, number>()
-  // Memory may name a word by another id (`animals/dolphin` for a custom
-  // `dolphins`): the penalty lands on the pool word it names.
   const multiply = (wordId: string, factor: number) => {
     const id = poolWordFor(request.pool, wordId)?.id ?? wordId
     penalties.set(id, (penalties.get(id) ?? 1) * factor)
@@ -410,30 +340,6 @@ function lastDrawnStems(
     .flatMap((wordId) => wordStems(lookupWord(pool, wordId).term))
 }
 
-/**
- * Picks draft cards for one drawer, following the layered word memory.
- *
- * Slots are filled in stages, each stage only for the slots the stricter
- * ones before it could not fill:
- *
- * 1. words never drawn in this room and not in the drawer's avoid memory;
- * 2. words never drawn in this room that the drawer has seen elsewhere;
- * 3. words drawn in this room, least recently drawn first (avoid memory
- *    still excluded), only as many of the oldest as the slots need;
- * 4. any word but the other team's cards;
- * 5. (tiny pools, fresh deals only) the other team's cards too.
- *
- * Within stages 1–3 a word first goes to a slot of its own difficulty, and
- * only then may fill a slot of another difficulty, so a scarce easy word
- * never takes the medium slot while the easy slot gets a drawn word (in
- * stage 3 a drawn word of the slot's difficulty comes back before an older
- * one of another difficulty).
- * Stages 1 and 2 together give at most `maxFreshCards` cards. So a drawn
- * word only comes back once the pool has no never-drawn word left for that
- * slot (or this hand's share of them is used), and then the oldest one
- * does. The drawer's own live cards and words replaced this round are
- * never offered.
- */
 export function selectDraftWords(
   request: DraftRequest,
   random: () => number,
@@ -454,15 +360,9 @@ export function selectDraftWords(
   const avoid = drawer.memory.avoid
   const used = usedInPoolOldestFirst(pool, request.wordMemory.usedWordIds)
 
-  /** One entry per slot, in slot order; null while open. */
   const chosen: (PlayableWord | null)[] = slots.map(() => null)
   let freshLeft = request.maxFreshCards ?? Number.POSITIVE_INFINITY
   const picked = () => chosen.filter((word) => word !== null)
-  /**
-   * Fills still-open slots from words outside `excluded`: only with a word
-   * of the slot's difficulty when `strict`, and counting against the
-   * never-drawn share when `fresh`. True once every slot is filled.
-   */
   const fill = (
     excluded: readonly (readonly string[])[],
     options: { readonly strict?: boolean; readonly fresh?: boolean } = {},
@@ -499,7 +399,6 @@ export function selectDraftWords(
     })
     return chosen.every((word) => word !== null)
   }
-  /** Own difficulty first, then any (see above). */
   const fillBoth = (
     excluded: readonly (readonly string[])[],
     fresh = false,
@@ -509,14 +408,10 @@ export function selectDraftWords(
   const done = () => picked()
   if (fillBoth([base, opponent, avoid, used], true)) return done()
   if (fillBoth([base, opponent, used], true)) return done()
-  // This hand's share of never-drawn words is used: the rest stay for the
-  // other hand while drawn words can fill the slots.
   const reserved =
     request.maxFreshCards === undefined
       ? []
       : neverDrawnIds(pool, request.wordMemory.usedWordIds)
-  // Bring back the least recently drawn words, a few at a time: first only
-  // into slots of their own difficulty, then into any.
   const step = slots.length - picked().length
   for (const strict of [true, false]) {
     for (let allowed = step; allowed < used.length; allowed += step) {
@@ -532,7 +427,6 @@ export function selectDraftWords(
   return done()
 }
 
-/** Records offered cards: one draft counter step per draft or replacement. */
 export function recordOffers(
   ctx: RoomContext,
   wordIds: readonly string[],
@@ -547,7 +441,6 @@ export function recordOffers(
   }
 }
 
-/** Appends chosen words to the used list and their packs to recent packs. */
 export function recordChosenWords(
   ctx: RoomContext,
   chosen: readonly DraftOption[],

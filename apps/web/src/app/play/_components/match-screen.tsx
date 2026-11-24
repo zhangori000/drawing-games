@@ -15,7 +15,6 @@ import { ResultsScreen } from './results/results-screen'
 import { useRoomSession } from './room-session'
 import { TopBar } from './top-bar'
 
-/** A seated player's screen: the top bar plus whatever phase the room is in. */
 export function MatchScreen({
   reconnecting,
 }: {
@@ -33,8 +32,6 @@ export function MatchScreen({
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {announcement(view)}
         </p>
-        {/* Overlays the top of the screen so the layout (and canvas) never
-            shifts. */}
         <div className="pointer-events-none absolute inset-x-0 top-2 z-30 flex flex-col items-center gap-2 px-3">
           {reconnecting ? <ReconnectingBanner /> : null}
           <ForfeitVotePrompt />
@@ -70,7 +67,6 @@ function PhaseScreen({ view }: { readonly view: RoomView }) {
   }
 }
 
-/** Phase changes and solves, for screen readers. */
 function announcement(view: RoomView): string {
   const parts = [phaseAnnouncement(view)]
   const mine = view.round?.mine

@@ -30,12 +30,9 @@ export type AccountStatus = 'loading' | 'guest' | 'signed-in'
 
 export interface AccountContextValue {
   readonly status: AccountStatus
-  /** Bearer token for room joins and account calls. Never display it. */
   readonly token: string | null
-  /** Normalized username, known from the token even before the profile loads. */
   readonly username: string | null
   readonly profile: AccountProfileView | null
-  /** Why the latest profile refresh failed (e.g. offline), if it did. */
   readonly error: string | null
   signup(input: SignupRequest): Promise<AccountProfileView>
   login(input: LoginRequest): Promise<AccountProfileView>
@@ -78,7 +75,6 @@ async function fetchProfile(token: string): Promise<LoadResult> {
   }
 }
 
-/** `undefined` until hydrated, so SSR never claims "guest" for a signed-in user. */
 function getServerToken(): string | null | undefined {
   return undefined
 }

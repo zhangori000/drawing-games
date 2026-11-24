@@ -9,17 +9,12 @@ import { ScrollPane } from '../shared/layout'
 export interface StatusScreenProps {
   readonly title: string
   readonly children?: ReactNode
-  /** Buttons/links under the message. */
   readonly actions?: ReactNode
   readonly tone?: 'plain' | 'warn'
   readonly busy?: boolean
   readonly roomCode: string
 }
 
-/**
- * Full-screen card for every non-playing state (connecting, join, not
- * found, full, replaced). Scrolls inside the play viewport if it must.
- */
 export function StatusScreen({
   title,
   children,

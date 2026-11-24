@@ -11,7 +11,6 @@ describe('DEFAULT_GAME_SETTINGS', () => {
       drawingSeconds: 90,
       seenRerollsPerDrawer: 1,
       opponentDraftVisibility: 'actions-only',
-      // Forfeit any time, leading or trailing.
       surrender: {
         minimumCompletedRounds: 0,
         minimumPointDeficit: 0,

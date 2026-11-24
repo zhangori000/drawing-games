@@ -13,10 +13,6 @@ import { normalizeRoomCodeInput } from '@/lib/realtime/rooms-api'
 import type { PackInfo } from '../_components/room-session'
 import { RoomApp } from '../_components/room-app'
 
-/**
- * The live match screen. Pinned to the visual viewport (no document scroll),
- * content resizes for on-screen keyboards, and notches are respected.
- */
 export const viewport: Viewport = {
   ...gameViewport,
   width: 'device-width',
@@ -42,7 +38,6 @@ export async function generateMetadata({
   }
 }
 
-// Word counts are computed here so the browser never loads the word lists.
 const PACKS: readonly PackInfo[] = WORD_PACKS.map((pack) => ({
   id: pack.id,
   name: pack.name,
@@ -72,7 +67,6 @@ export default async function PlayPage({
   if (!roomCode) notFound()
 
   const practice = query.practice === '1'
-  // `&team=B` seats the player on Team 2, so Team 1's bot picks first.
   const practiceTeam = practice && query.team === 'B' ? 'B' : null
   if (roomCode !== rawCode) {
     const search = practice

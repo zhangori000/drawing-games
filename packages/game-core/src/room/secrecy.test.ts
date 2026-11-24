@@ -110,7 +110,6 @@ const stepArb: fc.Arbitrary<Step> = fc.oneof(
     weight: 1,
   },
   {
-    // Leaving mid-turn hands the drawing to a teammate.
     arbitrary: fc.record({ kind: fc.constant('leave' as const), who }),
     weight: 1,
   },
@@ -120,7 +119,6 @@ function teamOf(state: RoomState, memberId: string): TeamId | null {
   return state.members.find((member) => member.id === memberId)?.team ?? null
 }
 
-/** The live answer for the member's team, if they could be guessing it. */
 function liveTerm(state: RoomState, team: TeamId): string | null {
   const match = state.match
   if (state.phase === 'drawing' && match?.round) {
@@ -228,11 +226,6 @@ interface Found {
   readonly definitionPaths: string[]
 }
 
-/**
- * Every string in the view plus where definitions sit. Settings are walked
- * too: only the current host's own copy of the custom words (they typed
- * them) is skipped, and `checkSecrecy` asserts nobody else has any.
- */
 function collect(view: RoomView): Found {
   const strings = new Set<string>()
   const definitionPaths: string[] = []
@@ -258,10 +251,6 @@ function collect(view: RoomView): Found {
   return { strings, definitionPaths }
 }
 
-/**
- * Word ids a viewer may see now: the drawer's own cards during their live
- * round, and the chosen words of finished rounds (results and final).
- */
 function allowedWordIds(
   state: RoomState,
   viewerId: string | null,
@@ -295,7 +284,6 @@ function allowedWordIds(
   return allowed
 }
 
-/** Every word id the state could mention: the pool plus offered cards. */
 function knownWordIds(state: RoomState): Set<string> {
   const ids = new Set(roomPool(state.settings).map((word) => word.id))
   const match = state.match
@@ -314,7 +302,6 @@ interface Snapshot {
   readonly found: Found
 }
 
-/** Each viewer's projection, computed once per check. */
 function snapshots(driver: RoomDriver): Snapshot[] {
   return [...HUMANS, null].map((viewerId) => {
     const view = driver.view(viewerId)
@@ -386,7 +373,6 @@ function checkSecrecy(driver: RoomDriver): void {
     const leaked = (terms: readonly string[]) =>
       terms.filter((term) => strings.has(term))
 
-    // The host's words are answers: only the host ever gets the list.
     if (viewerId === null || state.hostId !== viewerId) {
       expect(view.settings.customWords).toEqual([])
     }
@@ -412,13 +398,11 @@ function checkSecrecy(driver: RoomDriver): void {
       (state.phase === 'showdown' &&
         match?.showdown?.teams[own].drawerId === member.id)
 
-    // Guess texts never cross teams; correct guesses are never echoed.
     expect(leaked(teamGuessTexts(opponent))).toEqual([])
     const myGuesses =
       view.round?.mine?.guesses ?? view.showdown?.mine?.guesses ?? []
     for (const guess of myGuesses) {
       if (guess.verdict === 'correct') expect(guess.text).toBeNull()
-      // Near misses are private to the guesser (and their drawer).
       if (!guess.mine && !isDrawer) {
         expect(['correct', 'wrong']).toContain(guess.verdict)
       }
@@ -490,9 +474,6 @@ function setupRoom(
   return driver
 }
 
-// 120 random matches, each projected for every viewer after every step: about
-// a second on an idle machine, several times that while `pnpm check` runs
-// builds and other suites on the same cores, so it gets its own budget.
 const PROPERTY_TIMEOUT_MS = 30_000
 
 describe('projection secrecy (property)', () => {
@@ -588,11 +569,6 @@ describe('custom words stay with the host', () => {
     return driver
   }
 
-  /**
-   * Custom terms in a view, apart from the viewer's own draft cards and word
-   * (as drawer), the opponent's cards the visibility setting shows, and
-   * `revealed`.
-   */
   function customTermsIn(
     view: RoomView,
     revealed: ReadonlySet<string> = new Set(),
@@ -640,7 +616,6 @@ describe('custom words stay with the host', () => {
       else driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     }
     check()
-    // The final screen reveals the drawn words, never the rest of the list.
     const drawn = new Set(
       driver.state.match!.history.flatMap((round) =>
         (['A', 'B'] as const).map(
@@ -688,7 +663,6 @@ describe('near-miss feedback stays private', () => {
     driver.ok({ type: 'match.start', actorId: 'ana' })
     const drawer = driver.drawer('A')
     const [first, second] = ['ana', 'ben', 'dev'].filter((id) => id !== drawer)
-    // Deal until Team 1's drawer holds a two-word card to pick.
     const pick = () =>
       driver
         .teamRound('A')
@@ -720,7 +694,6 @@ describe('near-miss feedback stays private', () => {
     expect(verdicts(first!)).toEqual(['partial', 'close', 'wrong'])
     expect(verdicts(drawer)).toEqual(['partial', 'close', 'wrong'])
     expect(verdicts(second!)).toEqual(['wrong', 'wrong', 'wrong'])
-    // The text itself is still the team's to see.
     expect(
       driver.view(second!).round!.mine!.guesses.map((guess) => guess.text),
     ).toEqual(['electric qqq', 'electric guitr', 'banana'])

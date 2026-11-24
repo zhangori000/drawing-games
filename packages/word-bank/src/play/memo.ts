@@ -1,8 +1,3 @@
-/**
- * Memoizes a pure string function. The cache is cleared wholesale once it
- * holds `limit` entries, which keeps memory bounded in a long-lived worker
- * that sees many rooms' custom words.
- */
 export function boundedMemo<T>(
   compute: (input: string) => T,
   limit = 4096,

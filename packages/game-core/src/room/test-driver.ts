@@ -21,25 +21,12 @@ import type {
   TeamRoundState,
 } from './types'
 
-/**
- * Test-only harness around the pure engine: keeps the latest state and
- * clock, asserts invariants after every step, and records effects. It has
- * no test-framework dependency so it type-checks with the package.
- */
 export class RoomDriver {
   state: RoomState
   now: number
-  /** Effects produced by the most recent step. */
   effects: readonly RoomEffect[] = []
-  /** Every effect produced so far, in order. */
   readonly history: RoomEffect[] = []
 
-  /**
-   * `sharedWord`: whether the room starts with one word for both teams.
-   * Off by default here (unlike a real room), so the long-standing
-   * scenarios keep covering each team picking its own word; shared-word
-   * tests opt in.
-   */
   constructor(
     options: {
       seed?: number
@@ -102,7 +89,6 @@ export class RoomDriver {
     return this.advanceTo(this.now + ms)
   }
 
-  /** Jumps to the next wake time; false when the room is idle. */
   wake(): boolean {
     const next = getNextWakeAtMs(this.state)
     if (next === null) return false
@@ -159,7 +145,6 @@ export class RoomDriver {
     return this.teamRound(team).drawerId
   }
 
-  /** The chosen term for a team in the live round. */
   term(team: TeamId): string {
     const teamRound = this.teamRound(team)
     const option = teamRound.options.find(
@@ -169,7 +154,6 @@ export class RoomDriver {
     return option.term
   }
 
-  /** Any team member who is not the current drawer. */
   guesser(team: TeamId): string {
     const drawer =
       this.state.phase === 'showdown'
@@ -186,11 +170,6 @@ export class RoomDriver {
     return member.id
   }
 
-  /**
-   * Both drafts: each drawer picks its first card (or a chosen difficulty).
-   * In a shared-word round only the picker has cards; its pick is both
-   * teams' word.
-   */
   pickWords(difficulty?: 'easy' | 'medium' | 'hard'): void {
     for (const team of ['A', 'B'] as const) {
       if (this.state.phase !== 'word-draft') return
@@ -209,7 +188,6 @@ export class RoomDriver {
     }
   }
 
-  /** A human teammate guesses the live answer, 500 ms after the last step. */
   solve(team: TeamId, guesserId: string = this.guesser(team)): void {
     const text =
       this.state.phase === 'showdown'
@@ -229,13 +207,6 @@ export class RoomDriver {
 
 const CUSTOM_WORD_LISTS = new Map<number, readonly string[]>()
 
-/**
- * Deterministic made-up words that are clearly different from each other
- * (the matcher calls every pair "wrong"), so tests never depend on the
- * curated packs, which other work keeps changing. The pairwise check is
- * quadratic, and property tests ask for the same list on every run, so each
- * list is built once and handed out as a fresh copy.
- */
 export function customWordList(count: number): string[] {
   let words = CUSTOM_WORD_LISTS.get(count)
   if (words === undefined) {
@@ -269,7 +240,6 @@ function buildCustomWordList(count: number): readonly string[] {
   return words
 }
 
-/** A started 2v2 human room with Ana/Ben on A and Cy/Di on B. */
 export function startHumanRoom(
   options: { seed?: number; settings?: Partial<RoomSettings> } = {},
 ): RoomDriver {

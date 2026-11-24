@@ -1,15 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `physics` pack, a subcategory of Science. Ids derive from
- * `physics/<slug(term)>`; never rename a term in place — deactivate it and add a
- * new entry instead. Words that came from `space-science` keep their old ids
- * through `LEGACY_WORD_IDS`.
- */
 export const PHYSICS_PACK: WordPackData = {
   id: 'physics',
   words: [
-    // Easy
     {
       term: 'magnet',
       difficulty: 'easy',
@@ -121,7 +114,6 @@ export const PHYSICS_PACK: WordPackData = {
         'Two cans joined by a tight string so friends can talk across the yard.',
       aliases: ['string telephone'],
     },
-    // Medium
     {
       term: 'pulley',
       difficulty: 'medium',
@@ -307,7 +299,6 @@ export const PHYSICS_PACK: WordPackData = {
       definition:
         "A coil of wire spinning between magnets to turn a toy car's wheels.",
     },
-    // Hard
     {
       term: 'gravity',
       difficulty: 'hard',

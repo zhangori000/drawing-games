@@ -66,9 +66,7 @@ test('stays quiet when the drawer picked, or for guessers', () => {
 })
 
 test('only fires on the switch from this draft to its drawing', () => {
-  // A reload mid-round has no previous view; the banner note covers it.
   expect(autoPickNotice(null, view('drawing'))).toBeNull()
-  // Later views of the same round.
   expect(autoPickNotice(view('drawing'), view('drawing'))).toBeNull()
   expect(
     autoPickNotice(
@@ -82,7 +80,6 @@ test('only fires on the switch from this draft to its drawing', () => {
       view('drawing', { matchNumber: 2 }),
     ),
   ).toBeNull()
-  // A different seat in this tab.
   expect(
     autoPickNotice(view('word-draft', { memberId: 'old' }), view('drawing')),
   ).toBeNull()

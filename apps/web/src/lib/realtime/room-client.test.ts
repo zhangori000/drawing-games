@@ -27,7 +27,6 @@ test('drawing batches only target the canvas the view says this member may draw 
   expect(
     drawableCanvasId(makeView({ phase: 'drawing', round: round(false) })),
   ).toBeNull()
-  // Picking a word is not drawing yet.
   expect(
     drawableCanvasId(makeView({ phase: 'word-draft', round: round(true) })),
   ).toBeNull()
@@ -48,8 +47,6 @@ test('drawing batches only target the canvas the view says this member may draw 
   ).toBeNull()
 })
 
-/* ------------------------- account link follows sign-in ------------------------- */
-
 const ROOM = 'ABCDE'
 const RESUME_TOKEN = 'resume-token-abcdefghijklmnop'
 const MINA = 'mina_42.abcdefghijklmnopqrstuvwxyzABCDEF012345'
@@ -66,7 +63,6 @@ class FakeAccountTokens implements AccountTokenSource {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
   }
-  /** Signing in or out in this tab or another one. */
   set(token: string | null) {
     this.token = token
     for (const listener of [...this.listeners]) listener()
@@ -93,11 +89,6 @@ function seatStore(): SeatStore {
   }
 }
 
-/**
- * A seated member's view as the room sends it (plain JSON). On the final
- * screen the match is saved to the seat's account unless `matchCredit` says
- * otherwise.
- */
 function seatedView(
   accountId: string | null,
   phase = 'lobby',
@@ -148,7 +139,6 @@ function accountClient(token: string | null) {
     if (!last) throw new Error('no socket')
     return last
   }
-  /** Opens the socket, acks the resume, and delivers the room's view. */
   const bind = (accountId: string | null, phase = 'lobby') => {
     client.start()
     socket().open()
@@ -170,7 +160,6 @@ function accountClient(token: string | null) {
 test('unreadable-message errors from the room are not shown as toasts', () => {
   const ctx = accountClient(null)
   ctx.bind(null)
-  // Garbled or over the size cap, and no command to tie it to.
   ctx.socket().receive({
     type: 'protocol.error',
     code: 'BAD_COMMAND',
@@ -185,7 +174,6 @@ test('unreadable-message errors from the room are not shown as toasts', () => {
     details: { reason: 'message-too-large', maxBytes: 65_536 },
   })
   expect(ctx.toasts()).toEqual([])
-  // The room's plain-language errors still show.
   ctx.socket().receive({
     type: 'protocol.error',
     code: 'NOT_ALLOWED',
@@ -209,7 +197,6 @@ test('signing out in another tab unlinks the open seat so later play is not reco
   ctx.socket().receive({ type: 'room.snapshot', state: seatedView(null) })
   await flushPromises()
   expect(ctx.toasts()).toContain('Signed out: this seat no longer saves stats.')
-  // Nothing left to reconcile: later views send nothing more.
   ctx.socket().receive({ type: 'room.snapshot', state: seatedView(null) })
   expect(ctx.links()).toHaveLength(1)
 })
@@ -220,7 +207,6 @@ test('a seat still linked after signing out while the room was closed is unlinke
   expect(ctx.links().map((envelope) => envelope.command)).toEqual([
     { type: 'account.link', accountToken: null },
   ])
-  // More views before the ack arrive: still one request.
   ctx.socket().receive({
     type: 'room.snapshot',
     state: seatedView('mina_42', 'drawing'),
@@ -242,8 +228,6 @@ test('signing in elsewhere links a guest seat, and the sign-up form shares that 
 
   ctx.socket().receive(ack(links[0]!.commandId, links[0]!.clientSeq))
   await expect(explicit).resolves.toBeUndefined()
-  // The toast waits for the room's view of the linked seat (sent right
-  // after the ack), which says where the match went.
   expect(ctx.toasts()).toEqual([])
   ctx.socket().receive({
     type: 'room.snapshot',
@@ -291,12 +275,10 @@ test('a refused link is not retried until the seat or the sign-in changes', asyn
     commandId: first!.commandId,
   })
   await flushPromises()
-  // The automatic link fails quietly; the account screen handles expiry.
   expect(ctx.toasts()).toEqual([])
   ctx.socket().receive({ type: 'room.snapshot', state: seatedView(null) })
   expect(ctx.links()).toHaveLength(1)
 
-  // Logging in again gives a new session token: try once more.
   ctx.tokens.set(MINA_AGAIN)
   expect(ctx.links().at(-1)?.command).toEqual({
     type: 'account.link',
@@ -320,7 +302,6 @@ test('sign-in changes before the seat is bound wait for the handshake, and stop(
   ctx.client.start()
   ctx.tokens.set(null)
   ctx.socket().open()
-  // The resume carries no account token now; nothing else was sent.
   expect(
     ctx
       .socket()
@@ -349,25 +330,21 @@ test('account link notices say what the room recorded for the seat', () => {
   expect(notice(null, 'mina_42')).toBe(
     'Signed in as @mina_42: your matches here will be saved.',
   )
-  // Mid-match, linking credits the rounds so far and the rest.
   expect(notice(null, 'mina_42', 'round-results')).toBe(
     'Saved to @mina_42: this match is in your stats.',
   )
   expect(
     notice(null, 'mina_42', 'stats', { played: true, savedTo: 'mina_42' }),
   ).toBe('Saved to @mina_42: this match is in your stats.')
-  // Joined after the match: nothing to save from it.
   expect(
     notice(null, 'mina_42', 'stats', { played: false, savedTo: null }),
   ).toBe('Signed in as @mina_42: your next matches here will be saved.')
-  // Already saved to the account this seat had before.
   expect(
     notice(null, 'otto', 'stats', { played: true, savedTo: 'mina_42' }),
   ).toBe(
     'Signed in as @otto: your next matches here will be saved. This one stays saved to @mina_42.',
   )
 
-  // Only a change to this seat's link is announced.
   const view = seatedView('mina_42', 'stats')
   expect(accountLinkNotice(view, view)).toBeNull()
   expect(accountLinkNotice(null, view)).toBeNull()
@@ -376,8 +353,6 @@ test('account link notices say what the room recorded for the seat', () => {
   otherSeat.me.memberId = 'm0'
   expect(accountLinkNotice(otherSeat, seatedView('mina_42'))).toBeNull()
 })
-
-/* ------------------------ drawing batches name a canvas ------------------------ */
 
 test('drawing batches name their canvas, and a stale refusal is dropped quietly', async () => {
   const ctx = accountClient(null)
@@ -405,7 +380,6 @@ test('drawing batches name their canvas, and a stale refusal is dropped quietly'
     canvasId: 'm1-r1-A',
   })
 
-  // The round ended while the batch was in flight: the room refuses it.
   ctx.socket().receive({
     type: 'protocol.error',
     code: 'STALE_CLIENT',
@@ -416,7 +390,6 @@ test('drawing batches name their canvas, and a stale refusal is dropped quietly'
   await flushPromises()
   expect(ctx.client.canvasStore.hasUnsentOps()).toBe(false)
   expect(ctx.toasts()).toEqual([])
-  // Never resent.
   expect(
     ctx
       .socket()
@@ -424,8 +397,6 @@ test('drawing batches name their canvas, and a stale refusal is dropped quietly'
       .filter((envelope) => envelope.command.type === 'drawing.batch'),
   ).toHaveLength(1)
 })
-
-/* ---------------------- guest word memory follows play ---------------------- */
 
 test('a "seen it" swap the room accepts makes the word strict guest memory', async () => {
   installMemoryStorage()
@@ -457,6 +428,5 @@ test('a "seen it" swap the room accepts makes the word strict guest memory', asy
   ctx.socket().receive(ack(third.commandId, third.clientSeq))
   await seen
   await flushPromises()
-  // "Don't know it" stays soft (it is a draft card the tracker records).
   expect(getWordHistory()).toEqual({ avoid: ['animals/cat'], soft: [] })
 })

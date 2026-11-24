@@ -1,13 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `animals` pack. Ids derive from `animals/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const ANIMALS_PACK: WordPackData = {
   id: 'animals',
   words: [
-    // Easy
     {
       term: 'cat',
       difficulty: 'easy',
@@ -379,7 +374,6 @@ export const ANIMALS_PACK: WordPackData = {
         'A small, curled-up pink sea creature with lots of tiny legs and long feelers.',
     },
 
-    // Medium
     {
       term: 'kangaroo',
       difficulty: 'medium',
@@ -778,7 +772,6 @@ export const ANIMALS_PACK: WordPackData = {
         'A fuzzy yellow baby bird that waddles in a line behind its mother on the pond.',
     },
 
-    // Hard
     {
       term: 'hermit crab',
       difficulty: 'hard',

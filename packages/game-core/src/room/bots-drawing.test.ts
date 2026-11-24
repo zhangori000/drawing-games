@@ -13,7 +13,6 @@ import type { RoomEffect } from './types'
 
 type CanvasOps = Extract<RoomEffect, { type: 'canvas.ops' }>
 
-/** Solo (joined first, so draws round 1) and a bot on A; two bots on B. */
 function soloRoom(
   seed: number,
   term?: string,
@@ -55,7 +54,6 @@ const FILLER = [
   'pretzel',
 ]
 
-/** Plays round 1 out by time and opens round 2, where A's bot draws. */
 function toBotDrawnRound(driver: RoomDriver): void {
   driver.advanceTo(driver.state.phaseDeadlineAtMs!)
   driver.advanceTo(driver.state.phaseDeadlineAtMs!)
@@ -64,7 +62,6 @@ function toBotDrawnRound(driver: RoomDriver): void {
   expect(driver.drawer('A')).toMatch(/^bot_/)
 }
 
-/** Every batch the bot drew on `canvasId` until the round ended. */
 function botBatches(driver: RoomDriver, canvasId: string) {
   const batches: { atMs: number; effect: CanvasOps }[] = []
   while (
@@ -100,7 +97,6 @@ describe('bot drawers', () => {
     for (const { effect } of batches) {
       expect(effect).toMatchObject({ origin: 'bot', actorId: bot })
     }
-    // First the blanks: one short flat stroke each, quickly.
     const blanks = batches.slice(0, outline)
     blanks.forEach(({ effect }) => {
       expect(effect.ops.map((op) => op.type)).toEqual([
@@ -110,7 +106,6 @@ describe('bot drawers', () => {
       ])
     })
     expect(blanks.at(-1)!.atMs - start).toBeLessThanOrEqual(outline * 450)
-    // Then a few letters over the round: at most 60 %, never all of them.
     const reveals = batches.slice(outline)
     expect(reveals.length).toBe(
       Math.min(letters - 1, Math.floor(letters * 0.6)),
@@ -122,14 +117,12 @@ describe('bot drawers', () => {
     expect(reveals.at(-1)!.atMs - start).toBeLessThanOrEqual(
       budget * 0.75 + 1_500,
     )
-    // Stroke ids stay unique on the canvas.
     const ids = batches.flatMap(({ effect }) =>
       effect.ops.flatMap((op) =>
         op.type === 'stroke.begin' ? [op.strokeId] : [],
       ),
     )
     expect(new Set(ids).size).toBe(ids.length)
-    // Fewer strokes than writing the word out, let alone the blanks too.
     expect(ids.length).toBeLessThan(
       outline + puzzle.slots.flatMap((slot) => slot.glyph).length,
     )
@@ -162,7 +155,6 @@ describe('bot drawers', () => {
     for (const settings of [
       {},
       { wordLengthMode: 'hidden' as const },
-      // Opponents see the draft: clues are off, whatever the length mode.
       {
         opponentDraftVisibility: 'options-and-actions' as const,
         wordLengthMode: 'shown' as const,
@@ -172,7 +164,6 @@ describe('bot drawers', () => {
       toBotDrawnRound(driver)
       while (driver.state.phase === 'word-draft') driver.wake()
       expect(driver.view('solo').round?.mine?.pattern).toBeNull()
-      // Nothing that would draw a blank is even scheduled.
       expect(
         driver.state.bots.schedule.filter(
           (item) => item.action.type === 'draw.outline',
@@ -185,7 +176,6 @@ describe('bot drawers', () => {
       expect(batches.length).toBe(
         Math.min(letters - 1, Math.floor(letters * 0.6)),
       )
-      // Every letter is a loose tile in the tray, in its own cell.
       const points = batches.flatMap(({ effect }) =>
         effect.ops.flatMap((op) =>
           op.type === 'stroke.begin'
@@ -238,7 +228,6 @@ describe('bot drawers', () => {
         'stroke.end',
       ])
     })
-    // Blanks and later letters sit under the tray, clear of loose letters.
     for (const { effect } of after) {
       for (const op of effect.ops) {
         if (op.type === 'stroke.begin') {

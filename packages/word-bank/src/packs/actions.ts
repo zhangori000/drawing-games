@@ -1,13 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `actions` pack. Ids derive from `actions/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const ACTIONS_PACK: WordPackData = {
   id: 'actions',
   words: [
-    // Easy
     {
       term: 'sleeping',
       difficulty: 'easy',
@@ -313,7 +308,6 @@ export const ACTIONS_PACK: WordPackData = {
         'Dripping beads of moisture down your face on a scorching day.',
     },
 
-    // Medium
     {
       term: 'sneezing',
       difficulty: 'medium',
@@ -717,7 +711,6 @@ export const ACTIONS_PACK: WordPackData = {
       definition: 'Sticking out your tongue to grab falling winter flakes.',
     },
 
-    // Hard
     {
       term: 'sleepwalking',
       difficulty: 'hard',

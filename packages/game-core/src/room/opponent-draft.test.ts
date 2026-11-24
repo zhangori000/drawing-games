@@ -13,10 +13,6 @@ import {
 import { RoomDriver } from './test-driver'
 import type { RoomView } from './types'
 
-/**
- * Team 1: Ana, Ben, Gil. Team 2: Cy, Di. Curated default packs, so cards differ
- * in difficulty, pack, and length: the clues that could tell them apart.
- */
 function startRoom(seed: number, patch: Partial<RoomSettings> = {}) {
   const driver = new RoomDriver({ seed })
   driver.join('ana', 'Ana', { team: 'A' })
@@ -60,7 +56,6 @@ describe('opponent draft visibility', () => {
       wordLengthMode: 'shown',
       categoryHint: true,
     })
-    // Team 2 sees Team 1's cards during the draft...
     expect(driver.view('cy').round?.opponent?.options).toHaveLength(3)
     const [guesser] = sunGuessers(driver)
     driver.ok({
@@ -68,7 +63,6 @@ describe('opponent draft visibility', () => {
       actorId: driver.drawer('A'),
       wordId: driver.teamRound('A').options[2]!.wordId,
     })
-    // ...so Team 1's guessers learn nothing about which card was picked.
     expect(driver.view(guesser!).round?.mine).toMatchObject({
       chosen: true,
       difficulty: null,
@@ -85,13 +79,11 @@ describe('opponent draft visibility', () => {
     })
     expect(mine.hint.mode).toBe('hidden')
     expect(mine.hint.cost).toBe(0)
-    // The drawer still sees their word and its stake.
     const drawerView = driver.view(driver.drawer('A')).round!.mine!
     expect(drawerView.word?.difficulty).toBe(
       driver.teamRound('A').options[2]!.difficulty,
     )
     expect(drawerView.difficulty).toBe(drawerView.word?.difficulty)
-    // Results still show the word, its difficulty, and its category.
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     const result = driver.view(guesser!).results!.teams.A
     expect(result.difficulty).toBe(driver.teamRound('A').options[2]!.difficulty)
@@ -124,7 +116,6 @@ describe('opponent draft visibility', () => {
     expect(driver.view('spy').round?.opponent?.options).toBeNull()
     expect(driver.view('spy').round?.opponent?.actions).toEqual([])
     expect(driver.view('cy').round?.opponent?.options).toHaveLength(3)
-    // From the next draft on, the newcomer is an ordinary Team 2 member.
     driver.pickWords()
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
@@ -133,9 +124,7 @@ describe('opponent draft visibility', () => {
   })
 })
 
-/** What a pair of seats on opposite teams has learned about one team's word. */
 interface Knowledge {
-  /** Cards the other team's seats saw, by term. */
   readonly candidates: Map<string, { difficulty: string; packName: string }>
   difficulty: string | null
   category: string | null
@@ -178,7 +167,6 @@ describe('opponent draft visibility (property)', () => {
               driver.state.members
                 .filter((member) => member.kind === 'human' && !member.left)
                 .map((member) => member.id)
-            // A spy joins Team 2 during the first draft.
             const spyAt = next() % 3
 
             for (let round = 1; round <= 2; round += 1) {
@@ -228,7 +216,6 @@ describe('opponent draft visibility (property)', () => {
               }
               expect(driver.state.phase).toBe('drawing')
               observe()
-              // Every guesser votes for the letters, if the room has a vote.
               driver.now += 1000
               for (const id of viewers()) {
                 const mine = driver.view(id).round?.mine
@@ -279,11 +266,6 @@ function fresh(): Knowledge {
   }
 }
 
-/**
- * Pools what one seat sees: cards of the other team (with their pack,
- * which anyone can look up in the public catalog) and clues about the
- * seat's own team's word when it is guessing.
- */
 function learn(
   view: RoomView,
   viewerId: string,

@@ -1,14 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `history` pack, a subcategory of Society. Ids derive from
- * `history/<slug(term)>`; never rename a term in place — deactivate it and add a
- * new entry instead.
- */
 export const HISTORY_PACK: WordPackData = {
   id: 'history',
   words: [
-    // Easy
     {
       term: 'toga',
       difficulty: 'easy',
@@ -113,7 +107,6 @@ export const HISTORY_PACK: WordPackData = {
         'Ancient picture writing of birds, eyes and snakes carved on tomb walls.',
       aliases: ['hieroglyphs'],
     },
-    // Medium
     {
       term: 'powdered wig',
       difficulty: 'medium',
@@ -299,7 +292,6 @@ export const HISTORY_PACK: WordPackData = {
         'A stiff, unsmiling family in a faded brownish picture from long ago.',
       aliases: ['old photograph'],
     },
-    // Hard
     {
       term: 'telegraph',
       difficulty: 'hard',

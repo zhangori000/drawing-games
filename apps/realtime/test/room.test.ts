@@ -78,8 +78,6 @@ describe('room routes', () => {
 		expect(await client.error()).toMatchObject({ code: 'ROOM_NOT_FOUND', retryable: false });
 		expect((await client.closed).code).toBe(4404);
 
-		// The refused socket is the runtime's (hibernatable, no attachment), so
-		// it never counts as a member and the code stays free to create.
 		const stub = env.GAME_ROOM.getByName('NOPE7');
 		const tables = await runInDurableObject(stub, (_instance, state) =>
 			state.storage.sql
@@ -106,7 +104,6 @@ describe('room handshake', () => {
 			expect(view.me).toMatchObject({ memberId: session.memberId, isHost: true, team: 'A', role: 'idle' });
 			expect(view.members).toEqual([expect.objectContaining({ id: session.memberId, displayName: 'Ana Banana' })]);
 
-			// Only the hash of the resume token is stored.
 			const stored = await runInDurableObject(env.GAME_ROOM.getByName(roomCode), (_instance, state) =>
 				state.storage.sql.exec<{ token_hash: string; member_id: string }>('SELECT token_hash, member_id FROM sessions').toArray(),
 			);
@@ -147,7 +144,6 @@ describe('room handshake', () => {
 				const row = state.storage.sql.exec<{ value: string }>(`SELECT value FROM kv WHERE key = 'state.members'`).one();
 				return JSON.parse(row.value) as { memory: { avoid: string[]; soft: string[] } }[];
 			});
-			// Stored oldest first; the newest id (first sent) is last.
 			expect(members[0]?.memory).toEqual({
 				avoid: ['animals/cat', 'nature/volcano'],
 				soft: ['food/pizza', 'animals/cat'],
@@ -177,7 +173,6 @@ describe('room handshake', () => {
 		const first = await joinRoom(roomCode, 'Ana');
 		const watcher = await joinRoom(roomCode, 'Ben');
 		first.close();
-		// The room completes the closing handshake.
 		expect((await first.closed).code).toBe(1000);
 		const offline = await watcher.view((view) => view.members.some((m) => m.id === first.memberId && !m.connected), 'Ana offline');
 		expect(offline.members).toHaveLength(2);
@@ -252,7 +247,6 @@ describe('room handshake', () => {
 			const view = await second.view();
 			expect(view.members).toHaveLength(1);
 			expect(view.members[0]?.connected).toBe(true);
-			// The replaced socket's close does not mark the member offline.
 			await run(second, { type: 'lobby.bot.add', team: 'B' });
 			expect((await second.latestView()).members[0]?.connected).toBe(true);
 		} finally {
@@ -293,7 +287,6 @@ describe('room commands', () => {
 			const info = (await (await fetchWorker(`/rooms/${roomCode}`)).json()) as { memberCount: number };
 			expect(info.memberCount).toBe(2);
 
-			// Reusing the id for a different command is refused.
 			host.send({ type: 'lobby.bot.add', team: 'A' }, { commandId, clientSeq: 51 });
 			expect(await host.error(commandId)).toMatchObject({ code: 'BAD_COMMAND' });
 		} finally {
@@ -317,7 +310,6 @@ describe('room commands', () => {
 	});
 
 	it('refuses the dev skip unless the server turns dev tools on', async () => {
-		// wrangler.jsonc (what deploys) never sets DEV_TOOLS; only `pnpm dev` does.
 		expect(devToolsEnabled(env)).toBe(false);
 		expect(devToolsEnabled({ DEV_TOOLS: 'true' })).toBe(true);
 		const roomCode = await createRoom();

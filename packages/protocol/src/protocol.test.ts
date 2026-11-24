@@ -172,7 +172,6 @@ describe('commandEnvelopeV1Schema', () => {
     expect(parseCommandEnvelopeV1(envelopeFor(withCanvas)).command).toEqual(
       withCanvas,
     )
-    // Older clients send no canvas id; the room then uses the current one.
     const legacy: ClientCommand = { type: 'drawing.batch', operations }
     expect(parseCommandEnvelopeV1(envelopeFor(legacy)).command).toEqual(legacy)
     for (const canvasId of ['', 'm1 r1 A', 'x'.repeat(65), 7, null]) {
@@ -207,7 +206,6 @@ describe('commandEnvelopeV1Schema', () => {
   it('limits custom words by characters (code points), like the room', () => {
     const accepts = (customWords: string[]) =>
       roomSettingsPatchSchema.safeParse({ customWords }).success
-    // An emoji is one character for the room but two UTF-16 units.
     expect(accepts(['🎉'.repeat(MAX_CUSTOM_WORD_LENGTH)])).toBe(true)
     expect(accepts(['é'.repeat(MAX_CUSTOM_WORD_LENGTH), '  kite  '])).toBe(true)
     expect(accepts(['🎉'.repeat(MAX_CUSTOM_WORD_LENGTH + 1)])).toBe(false)
@@ -221,7 +219,6 @@ describe('commandEnvelopeV1Schema', () => {
     const longest = 'y'.repeat(MAX_CUSTOM_WORD_LENGTH)
     expect(accepts([`${longest}|medium`, `${longest} | HARD`])).toBe(true)
     expect(accepts([`${longest}y|easy`])).toBe(false)
-    // Not a tag: it counts, like any other characters.
     expect(accepts([`${longest}|huge`])).toBe(false)
   })
 })
@@ -298,7 +295,6 @@ describe('serverEventEnvelopeV1Schema', () => {
     expect(rateLimitDetailsSchema.parse(envelope.event.details)).toEqual({
       retryAfterMs: 200,
     })
-    // Lenient: later fields do not break older clients.
     expect(
       rateLimitDetailsSchema.safeParse({ retryAfterMs: 50, lane: 'drawing' })
         .success,

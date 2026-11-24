@@ -2,16 +2,6 @@ import { nounPluralKeys, nounSingularKeys } from './inflection'
 import { boundedMemo } from './memo'
 import { answerTokens } from './text'
 
-/**
- * Answer keys that name the same word as `term` for no-repeat purposes: its
- * own key first, then its simple plurals and singulars (irregular ones too,
- * and on X of an "X of Y" phrase), exactly the noun forms `matchGuess`
- * accepts as correct for it. So `dolphin`/`dolphins`, `cat`/`cats` and
- * `mouse`/`mice` are one word to the pool, the room's no-repeat memory,
- * personal memory, and the lobby's fresh count. Verb forms are not
- * included: `wave` and `waving` are different cards. Empty for a term with
- * no letters or digits.
- */
 export const sameWordKeys: (term: string) => readonly string[] = boundedMemo(
   (term) => {
     const tokens = answerTokens(term)
@@ -23,7 +13,6 @@ export const sameWordKeys: (term: string) => readonly string[] = boundedMemo(
   },
 )
 
-/** Whether two terms name the same word (see `sameWordKeys`). */
 export function isSameWord(left: string, right: string): boolean {
   const leftKeys = sameWordKeys(left)
   const rightKeys = sameWordKeys(right)
@@ -33,16 +22,13 @@ export function isSameWord(left: string, right: string): boolean {
   return leftKeys.includes(rightKey) || rightKeys.includes(leftKey)
 }
 
-/** A growing set of words, compared by `isSameWord`. */
 export interface SameWordSet {
   add(term: string): void
   has(term: string): boolean
 }
 
 export function createSameWordSet(): SameWordSet {
-  /** Own answer keys of the added words. */
   const keys = new Set<string>()
-  /** Every form of the added words, own keys included. */
   const forms = new Set<string>()
   return {
     add(term) {
@@ -61,18 +47,12 @@ export function createSameWordSet(): SameWordSet {
   }
 }
 
-/** Finds which of a fixed list of words a term names. */
 export interface SameWordIndex<T> {
-  /**
-   * The first word with `term`'s own answer key, else the first one `term`
-   * names by an inflection (see `isSameWord`), else undefined.
-   */
   find(term: string): T | undefined
 }
 
 const INDEXES = new WeakMap<readonly object[], SameWordIndex<object>>()
 
-/** Memoized per (immutable) array, like a room's pool. */
 export function sameWordIndex<T extends { readonly term: string }>(
   words: readonly T[],
 ): SameWordIndex<T> {

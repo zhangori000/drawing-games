@@ -1,15 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `earth-science` pack, a subcategory of Science. Ids derive from
- * `earth-science/<slug(term)>`; never rename a term in place — deactivate it and add a
- * new entry instead. Words that came from `space-science` keep their old ids
- * through `LEGACY_WORD_IDS`.
- */
 export const EARTH_SCIENCE_PACK: WordPackData = {
   id: 'earth-science',
   words: [
-    // Easy
     {
       term: 'dinosaur egg',
       difficulty: 'easy',
@@ -129,7 +122,6 @@ export const EARTH_SCIENCE_PACK: WordPackData = {
       definition:
         'A storm that sucks up a pond and drops a shower of little green hoppers from the clouds.',
     },
-    // Medium
     {
       term: 'fossil',
       difficulty: 'medium',
@@ -315,7 +307,6 @@ export const EARTH_SCIENCE_PACK: WordPackData = {
       definition:
         'A strong hidden stream pulling swimmers away from the beach and out to sea.',
     },
-    // Hard
     {
       term: 'precipitation',
       difficulty: 'hard',

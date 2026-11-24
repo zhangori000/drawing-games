@@ -13,7 +13,6 @@ const ROOM_PHASES: readonly RoomPhase[] = [
   'stats',
 ]
 
-/** A seat as the room info lists it before joining. */
 export interface RoomInfoSeat {
   readonly name: string
   readonly bot: boolean
@@ -23,11 +22,9 @@ export interface RoomInfo {
   readonly exists: boolean
   readonly phase: RoomPhase | null
   readonly memberCount: number
-  /** Who is on each team now, in join order. */
   readonly teams: Readonly<Record<TeamId, readonly RoomInfoSeat[]>>
 }
 
-/** No room, or nobody in it. */
 export const MISSING_ROOM_INFO: RoomInfo = Object.freeze({
   exists: false,
   phase: null,
@@ -35,7 +32,6 @@ export const MISSING_ROOM_INFO: RoomInfo = Object.freeze({
   teams: Object.freeze({ A: Object.freeze([]), B: Object.freeze([]) }),
 })
 
-/** A room holds at most 16 seats, so a longer list is not trusted. */
 const MAX_LISTED_SEATS = 16
 const MAX_SEAT_NAME_LENGTH = 32
 
@@ -51,7 +47,6 @@ function parseSeats(raw: unknown): RoomInfoSeat[] {
     }))
 }
 
-/** Reads the server's room info defensively; unknown fields are ignored. */
 export function parseRoomInfo(body: unknown): RoomInfo {
   if (!isRecord(body)) {
     throw new RoomsApiError('The server sent an unexpected response.', null)
@@ -79,7 +74,6 @@ export class RoomsApiError extends Error {
   }
 }
 
-/** Cleans what a person typed: no spaces or dashes, uppercase, max 8. */
 export function formatRoomCodeInput(raw: string): string {
   return raw
     .trim()
@@ -88,7 +82,6 @@ export function formatRoomCodeInput(raw: string): string {
     .slice(0, 8)
 }
 
-/** Canonical room code, or null when the input cannot be a room code. */
 export function normalizeRoomCodeInput(raw: string): string | null {
   const code = raw
     .trim()

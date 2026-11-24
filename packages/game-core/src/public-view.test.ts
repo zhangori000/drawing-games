@@ -76,8 +76,6 @@ describe('projectPublicRoomView chosen-word privacy', () => {
       visibility: 'hidden',
     })
 
-    // As an opponent, the same viewer may see Team B's candidate pool during
-    // the draft, but still not which candidate Team B locked.
     expect(teamAGuesser.round?.drafts.B.options).toHaveLength(2)
     expect(teamAGuesser.round?.drafts.B.chosenWord).toEqual({
       visibility: 'hidden',

@@ -19,15 +19,12 @@ import { TEAM_COLORS, TeamBadge } from '@/components/ui/team-badge'
 import { useMembers, useRoomSession } from '../room-session'
 import { SECTION_CLASS } from '../shared/layout'
 
-/** One team's roster with join/host controls. */
 export function TeamPanel({ team }: { readonly team: TeamId }) {
   const { me, actions, pending } = useRoomSession()
   const members = useMembers().team(team)
   const full = members.length >= MAX_MEMBERS_PER_TEAM
   const mine = me.team === team
   const headingId = `team-${team}-heading`
-  // A person removed by mistake has to join again and ready up, so the host
-  // confirms first; a bot goes at once (adding one back is a single tap).
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
   const confirmRemove =
     members.find((member) => member.id === confirmRemoveId) ?? null
@@ -145,7 +142,6 @@ function MemberRow({
   onRemove,
 }: {
   readonly member: MemberView
-  /** Removes a bot at once; asks first for a person. */
   readonly onRemove: () => void
 }) {
   const { me, actions, pending } = useRoomSession()

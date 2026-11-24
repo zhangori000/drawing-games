@@ -15,16 +15,10 @@ import { Modal } from '@/components/ui/modal'
 
 import { useRoomSession } from './room-session'
 
-/** Whether the viewer may vote to forfeit now (any time in a match). */
 export function useCanForfeit(): boolean {
   return useRoomSession().view.surrender?.canVote ?? false
 }
 
-/**
- * The top bar's Forfeit button: any time in a match (draft, drawing,
- * results, Showdown). It opens `ForfeitDialog`. Below 360 px the top bar
- * has no room for it; the Leave dialog offers forfeiting there.
- */
 export function ForfeitButton({
   slim,
   onClick,
@@ -45,11 +39,6 @@ export function ForfeitButton({
   )
 }
 
-/**
- * Asks first; confirming is a yes vote, which ends the match at once for a
- * player alone on their team (bots never vote) and otherwise opens the
- * team's vote (`ForfeitVotePrompt`).
- */
 export function ForfeitDialog({
   open,
   onClose,
@@ -111,12 +100,6 @@ function ForfeitDialogContent({
   )
 }
 
-/**
- * The team's open forfeit vote, over the top of every match screen (so the
- * canvas never moves): teammates who have not answered get Forfeit / Keep
- * playing; whoever voted yes sees the count and can take it back. Hidden
- * once the viewer said no, and once the vote can no longer pass.
- */
 export function ForfeitVotePrompt() {
   const { view, actions, pending } = useRoomSession()
   const surrender = view.surrender
@@ -179,7 +162,6 @@ export function ForfeitVotePrompt() {
   )
 }
 
-/** "Ana wants", "Ana and Ben want", "3 teammates want". */
 function proposers(
   members: readonly MemberView[],
   ids: readonly string[],

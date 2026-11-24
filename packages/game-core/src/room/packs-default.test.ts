@@ -24,8 +24,6 @@ describe('default room packs', () => {
   })
 
   it('hold fresh cards for at least 40 default matches', () => {
-    // Running out of words was the top complaint. A default match deals
-    // each drawer a hand plus their swaps every round, for both teams.
     const settings = DEFAULT_ROOM_SETTINGS
     const cardsPerMatch =
       settings.rounds *

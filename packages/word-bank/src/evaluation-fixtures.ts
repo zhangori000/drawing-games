@@ -15,7 +15,6 @@ export interface WordBankEvaluationFixture {
     readonly requiredTags?: readonly string[]
     readonly forbiddenTerms?: readonly string[]
   }
-  /** Dimensions that still require calibrated human or model-assisted review. */
   readonly reviewCriteria: readonly string[]
 }
 
@@ -40,11 +39,6 @@ const COMMON_REVIEW_CRITERIA = Object.freeze([
   'variety without near-duplicates',
 ])
 
-/**
- * Version-controlled examples for every future adapter. Exact checks are
- * automated; the review criteria prevent a schema-valid bank from being
- * mistaken for a fun or safe bank.
- */
 export const WORD_BANK_EVALUATION_FIXTURES: readonly WordBankEvaluationFixture[] =
   Object.freeze([
     {

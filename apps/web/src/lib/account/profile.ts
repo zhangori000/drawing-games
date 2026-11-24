@@ -8,11 +8,6 @@ import {
 
 import { isRecord } from '../browser-storage'
 
-/**
- * Accepts an account profile from the server when its identity fields are
- * present, and sanitizes the rest so the profile page never renders NaN or
- * crashes on a partially implemented backend.
- */
 export function parseProfile(value: unknown): AccountProfileView | null {
   if (!isRecord(value)) return null
   const { accountId, username, displayName } = value

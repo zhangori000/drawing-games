@@ -21,7 +21,6 @@ test('the final screen says "saved" only when the room saved the match to this a
   expect(
     finalAccountStatus(me('mina', { played: true, savedTo: 'mina' })),
   ).toEqual({ kind: 'saved', username: 'mina' })
-  // A guest who played, nothing saved yet: signing up saves it.
   expect(finalAccountStatus(me(null, { played: true, savedTo: null }))).toEqual(
     {
       kind: 'can-save',
@@ -49,7 +48,6 @@ test('switching accounts after the match was saved names the account that has it
   expect(
     finalAccountStatus(me('otto', { played: true, savedTo: 'mina' })),
   ).toEqual({ kind: 'saved-elsewhere', savedTo: 'mina', username: 'otto' })
-  // Signed out since: still saved to the first account.
   expect(
     finalAccountStatus(me(null, { played: true, savedTo: 'mina' })),
   ).toEqual({ kind: 'saved-elsewhere', savedTo: 'mina', username: null })

@@ -21,16 +21,9 @@ export interface ClueBannerProps {
   readonly hint: HintView
   readonly solved: boolean
   readonly guessing: boolean
-  /** Replaces "Cleo is drawing", e.g. "Cleo lost connection". */
   readonly drawerNotice?: string | null
 }
 
-/**
- * What a guesser knows about their word: category, stake, and the letter
- * pattern once shown or revealed — plus the team's reveal vote. While a
- * keyboard is up on a phone it collapses to one 44 px line so the drawing
- * keeps the room.
- */
 export function ClueBanner({
   drawerName,
   difficulty,
@@ -57,12 +50,7 @@ export function ClueBanner({
       <div
         data-testid="clue-banner"
         data-compact=""
-        // This line only shows while a keyboard is up: a tap on it (the
-        // reveal vote, even while it is still locked, or a chip) must not
-        // take focus from the guess input and close the phone keyboard.
         onPointerDown={(event) => event.preventDefault()}
-        // One 44 px line when everything fits; a long pattern or category
-        // wraps onto a second line rather than being cut short.
         className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 border-b border-black/10 bg-[#fffdf7] px-2 py-0.5"
       >
         <p
@@ -114,8 +102,6 @@ export function ClueBanner({
       <div className="flex min-w-0 items-center gap-2">
         <p className="min-w-0 flex-1" data-testid="word-pattern">
           {pattern ? (
-            // Each word of the pattern stays whole; a long answer wraps
-            // between words instead of running off the banner.
             <span
               className="flex flex-wrap items-baseline gap-x-5 font-mono text-lg font-bold tracking-[0.08em]"
               aria-label={`The word: ${describePattern(pattern)}`}
@@ -176,7 +162,6 @@ function RevealButton({
 }: {
   readonly reveal: ReturnType<typeof revealState>
   readonly hint: HintView
-  /** Shorter label for the one-line banner. */
   readonly compact?: boolean
 }) {
   const { actions, pending } = useRoomSession()
@@ -190,8 +175,6 @@ function RevealButton({
   const locked = reveal.kind === 'locked'
   const disabled = reveal.kind !== 'open' || pending.has('hint')
   const cost = hint.cost > 0 ? ` −${hint.cost}` : ''
-  // The one-line banner drops words sighted users can infer; screen
-  // readers still hear the full label.
   const extra = (text: string) =>
     compact ? <span className="sr-only">{text}</span> : text
   const label = locked ? (

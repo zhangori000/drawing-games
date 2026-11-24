@@ -9,11 +9,6 @@ interface DraftLog {
   checkedDrafts: number
 }
 
-/**
- * Plays every round with the given drawer behavior and checks, at each
- * draft, that the teams never share cards and no drawer is offered a word
- * from their avoid memory.
- */
 function playMatch(driver: RoomDriver, log: DraftLog): void {
   let lastRound = 0
   while (driver.state.phase !== 'stats') {
@@ -61,7 +56,6 @@ function room(
   return driver
 }
 
-/** Each drawer picks their first card the room has never drawn, if any. */
 function pickNeverDrawn(driver: RoomDriver): void {
   for (const team of ['A', 'B'] as const) {
     if (driver.state.phase !== 'word-draft') return
@@ -96,7 +90,6 @@ describe('anti-repeat word memory', () => {
         customWords: words,
         packIds: [],
       },
-      // Each player has already drawn a different slice of the pool.
       (index) => pool.slice(index * 10, index * 10 + 10),
     )
     const log: DraftLog = { checkedDrafts: 0 }
@@ -189,8 +182,6 @@ describe('anti-repeat word memory', () => {
   })
 
   it('never swaps in the other team cards, even on the smallest custom list', () => {
-    // 6 words, 3 cards each: every word is on a hand, so a swap has nothing
-    // to offer but the other team's cards (one of them its locked answer).
     for (let seed = 1; seed <= 40; seed += 1) {
       const driver = new RoomDriver({ seed })
       for (const [id, team] of [
@@ -228,7 +219,6 @@ describe('anti-repeat word memory', () => {
       expect(driver.teamRound('A').replacements).toEqual([])
     }
 
-    // One spare word: the swap gets exactly that one.
     const words = customWordList(7)
     const driver = room({
       customWordsMode: 'only',
@@ -251,7 +241,6 @@ describe('anti-repeat word memory', () => {
     })
     const swapped = driver.teamRound('A').options[0]!
     expect(dealt.has(swapped.wordId)).toBe(false)
-    // The replaced word never comes back this round, so nothing is left.
     expect(
       driver.fail({
         type: 'draft.replace',
@@ -290,9 +279,6 @@ describe('anti-repeat word memory', () => {
     expect(dealt).toHaveLength(6)
     const all = chosenWordsOf(driver)
     expect(all).toHaveLength(12)
-    // Rounds 1–3 draw 6 different words, leaving 2 never drawn for round 4:
-    // one for each hand, each completed by one of the least recently drawn
-    // words (round 1's), so all 8 get drawn by the end of round 4.
     expect(new Set(all.slice(0, 6)).size).toBe(6)
     const round4 = dealt[3]!
     for (const team of ['A', 'B'] as const) {
@@ -321,7 +307,6 @@ describe('anti-repeat word memory', () => {
             if (teamRound.chosenWordId !== null) continue
             const options = driver.view(teamRound.drawerId).round!.mine!
               .options!
-            // Every card dealt this match is one the room never drew.
             expect(options.filter((option) => option.drawnBefore)).toEqual([])
             driver.ok({
               type: 'draft.select',
@@ -340,9 +325,6 @@ describe('anti-repeat word memory', () => {
   })
 
   it('shares the last never-drawn words between both hands, and marks drawn cards', () => {
-    // Six words, three cards: round 2 has four never-drawn words for six
-    // cards, so each hand gets two fresh cards and one drawn one, instead of
-    // Team 1 taking three and Team 2 getting two drawn cards.
     const driver = room({
       rounds: 2,
       showdown: false,
@@ -366,7 +348,6 @@ describe('anti-repeat word memory', () => {
   })
 
   it('never starves the hand dealt second of never-drawn words (host list)', () => {
-    // The playtest list: three words never drawn by the rematch's round 2.
     const words = [
       'birthday cake|easy',
       "grandma's car|hard",
@@ -391,7 +372,6 @@ describe('anti-repeat word memory', () => {
         customWords: words,
         packIds: [],
       })
-      // The room already drew the other six words.
       driver.state = {
         ...driver.state,
         wordMemory: {
@@ -407,10 +387,8 @@ describe('anti-repeat word memory', () => {
         driver
           .teamRound(team)
           .options.filter((option) => fresh.includes(option.wordId))
-      // Round 1 (odd): Team 1 gets two of the three, Team 2 the third.
       expect(freshIn('A')).toHaveLength(2)
       expect(freshIn('B')).toHaveLength(1)
-      // Balanced hands stay one easy, one medium, one hard.
       for (const team of ['A', 'B'] as const) {
         expect(
           driver
@@ -451,7 +429,6 @@ describe('anti-repeat word memory', () => {
             )!
             const drawn = new Set(driver.state.wordMemory.usedWordIds)
             const fresh = moon.options.filter((o) => !drawn.has(o.wordId))
-            // Team 1 picks by hand; Team 2 is left to its bot or the deadline.
             if (driver.teamRound('A').chosenWordId === null) {
               driver.ok({
                 type: 'draft.select',
@@ -482,7 +459,6 @@ describe('anti-repeat word memory', () => {
     driver.join('cy', 'Cy', { team: 'B' })
     driver.join('di', 'Di', { team: 'B' })
     const lobby = () => driver.view('ben').lobby!
-    // Default packs: plenty of fresh words.
     expect(lobby().repeatsFromRound).toBeNull()
     driver.settings('ana', {
       rounds: 6,
@@ -491,14 +467,11 @@ describe('anti-repeat word memory', () => {
       customWords: customWordList(16),
       packIds: [],
     })
-    // 16 words; a round may deal 2 × (3 cards + 1 swap) = 8, and each round
-    // draws 2: rounds 1–5 always have 8 fresh words, round 6 has 6.
     expect(lobby()).toMatchObject({ unusedWordCount: 16, repeatsFromRound: 6 })
     driver.settings('ana', { rounds: 4 })
     expect(lobby().repeatsFromRound).toBeNull()
     driver.settings('ana', { customWords: customWordList(7), rounds: 2 })
     expect(lobby().repeatsFromRound).toBe(1)
-    // After a match, the room's drawn words count against the next one.
     driver.settings('ana', { customWords: customWordList(18), rounds: 2 })
     expect(lobby().repeatsFromRound).toBeNull()
     driver.readyAll()
@@ -514,13 +487,11 @@ describe('anti-repeat word memory', () => {
     })
     expect(lobby()).toMatchObject({ unusedWordCount: 14 })
     driver.settings('ana', { rounds: 6 })
-    // 14 fresh: round 4 has 8, round 5 only 6.
     expect(lobby().repeatsFromRound).toBe(5)
   })
 
   it('counts plural and singular forms as one word for memory and the fresh count', () => {
     const driver = new RoomDriver({ seed: 4 })
-    // Di drew the curated "dolphin" in another room (guest memory).
     const names = ['Ana', 'Ben', 'Cy', 'Di']
     names.forEach((name, index) => {
       driver.join(name.toLowerCase(), name, {
@@ -548,17 +519,14 @@ describe('anti-repeat word memory', () => {
     })
     expect(driver.view('ana').lobby).toMatchObject({
       poolSize: 9,
-      // "dolphins" is the word Di already drew.
       freshWordCount: 8,
       unusedWordCount: 9,
     })
-    // With animals on too, the custom "dolphins" is the curated "dolphin".
     driver.settings('ana', { customWordsMode: 'mix', packIds: ['animals'] })
     const pool = roomPool(driver.state.settings)
     expect(pool.some((word) => word.id === 'custom/dolphins')).toBe(false)
     expect(pool.some((word) => word.id === 'animals/dolphin')).toBe(true)
 
-    // A room that drew "custom/cats" treats a later custom "cat" as drawn.
     const later = new RoomDriver({ seed: 4 })
     names.forEach((name, index) => {
       later.join(name.toLowerCase(), name, { team: index < 2 ? 'A' : 'B' })
@@ -572,7 +540,6 @@ describe('anti-repeat word memory', () => {
     })
     later.readyAll()
     later.ok({ type: 'match.start', actorId: 'ana' })
-    // Round 1 deals all six words; whoever holds "cats" draws it.
     for (const team of ['A', 'B'] as const) {
       const teamRound = later.teamRound(team)
       const cats = teamRound.options.find((option) => option.term === 'cats')
@@ -593,7 +560,6 @@ describe('anti-repeat word memory', () => {
     expect(drawn).toHaveLength(4)
     later.ok({ type: 'match.rematch', actorId: 'ana', mode: 'change-settings' })
     later.settings('ana', { customWords: ['cat', ...customWordList(5)] })
-    // Only two are fresh for the room: "cat" was drawn as "cats".
     expect(later.view('ana').lobby).toMatchObject({
       poolSize: 6,
       unusedWordCount: 2,
@@ -606,11 +572,8 @@ describe('anti-repeat word memory', () => {
     driver.join('ben', 'Ben', { team: 'B' })
     const lobby = () => driver.view('ben').lobby!
     expect(lobby().difficultyShortfall).toBeNull()
-    // Phrases & Idioms alone keeps Balanced hands for a long match.
     driver.settings('ana', { packIds: ['phrases'], rounds: 8 })
     expect(lobby().difficultyShortfall).toBeNull()
-    // A host list with two easy words: round 1 can deal one to each hand,
-    // after that a hand may get no easy card.
     driver.settings('ana', {
       rounds: 4,
       customWordsMode: 'only',
@@ -626,7 +589,6 @@ describe('anti-repeat word memory', () => {
       difficulty: 'easy',
       fromRound: 2,
     })
-    // Other mixes have no fixed slots to forecast.
     driver.settings('ana', { difficultyMix: 'mixed' })
     expect(lobby().difficultyShortfall).toBeNull()
   })

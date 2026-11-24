@@ -12,7 +12,6 @@ function deepFreeze<T>(value: T): T {
   return value
 }
 
-/** A mixed human + bot match driven by a fixed script. */
 function scriptedRun(seed: number): {
   state: RoomState
   effects: RoomEffect[]
@@ -110,7 +109,6 @@ describe('determinism', () => {
     expect(late.state).toEqual(punctual.state)
     expect(lateEffects).toEqual(effects)
 
-    // A halfway catch-up also converges.
     const halfway = build()
     halfway.advanceTo(Math.floor((halfway.now + finishedAt) / 2))
     halfway.advanceTo(finishedAt)

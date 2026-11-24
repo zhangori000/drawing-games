@@ -20,7 +20,6 @@ export interface BadgeProps {
   readonly className?: string
 }
 
-/** Small static label, e.g. a difficulty or a status. */
 export function Badge({ tone = 'neutral', children, className }: BadgeProps) {
   return (
     <span
@@ -39,7 +38,6 @@ export interface ChipProps extends ComponentPropsWithRef<'button'> {
   readonly selected?: boolean
 }
 
-/** Toggleable filter pill (44 px tall for touch). */
 export function Chip({
   selected = false,
   className,

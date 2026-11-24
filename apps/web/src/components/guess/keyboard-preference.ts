@@ -36,15 +36,10 @@ function readPreference(): boolean {
 
 const serverFalse = () => false
 
-/** True on touch-first devices (phones, tablets). */
 export function useCoarsePointer(): boolean {
   return useSyncExternalStore(subscribe, isCoarsePointer, serverFalse)
 }
 
-/**
- * Whether to use the in-app keyboard instead of the phone's. Defaults to on
- * for coarse pointers; the choice persists per browser.
- */
 export function useCompactKeyboardPreference(): readonly [
   boolean,
   (enabled: boolean) => void,

@@ -1,15 +1,8 @@
-/** Lifetime "seen it" reports; with `drawn_words` it backs the avoid list. */
 const SEEN_REPORTS_TABLE = `CREATE TABLE IF NOT EXISTS seen_reports (
 	word_id TEXT PRIMARY KEY,
 	last_reported_at_ms INTEGER NOT NULL
 )`;
 
-/**
- * SQLite schema for one account actor. Tables are created only by a
- * successful signup, so a login or verify against a username that was never
- * registered leaves the actor's storage empty. Tables added after accounts
- * already existed are also created by `migrateAccountSchema`.
- */
 const SCHEMA_STATEMENTS: readonly string[] = [
 	`CREATE TABLE IF NOT EXISTS account (
 		id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -21,7 +14,6 @@ const SCHEMA_STATEMENTS: readonly string[] = [
 		created_at_ms INTEGER NOT NULL,
 		stats_json TEXT NOT NULL
 	)`,
-	// Only SHA-256 hashes of session tokens are stored.
 	`CREATE TABLE IF NOT EXISTS sessions (
 		token_hash TEXT PRIMARY KEY,
 		created_at_ms INTEGER NOT NULL,
@@ -67,12 +59,6 @@ export function createAccountSchema(sql: SqlStorage): void {
 	for (const statement of SCHEMA_STATEMENTS) sql.exec(statement);
 }
 
-/**
- * Brings an existing account up to the current schema; a no-op once it is.
- * `seen_reports` is seeded from the reports still in the event log (older
- * ones were already trimmed away). Synchronous, so Durable Object storage
- * commits it atomically.
- */
 export function migrateAccountSchema(sql: SqlStorage): void {
 	if (tableExists(sql, 'seen_reports')) return;
 	sql.exec(SEEN_REPORTS_TABLE);

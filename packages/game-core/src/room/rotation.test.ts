@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import type { TeamId } from '../types'
 import { customWordList, RoomDriver } from './test-driver'
 
-/** P1, P2, P3 on A (in join order unless `three` is false); Q1, Q2 on B. */
 function room(
   options: { readonly three?: boolean; readonly showdown?: boolean } = {},
 ): RoomDriver {
@@ -26,7 +25,6 @@ function room(
   return driver
 }
 
-/** Nobody solves: the drawing deadline, then the results deadline. */
 function playRound(driver: RoomDriver): void {
   driver.pickWords()
   driver.advanceTo(driver.state.phaseDeadlineAtMs!)
@@ -34,7 +32,6 @@ function playRound(driver: RoomDriver): void {
   driver.advanceTo(driver.state.phaseDeadlineAtMs!)
 }
 
-/** Team A's drawer for every remaining round; `before(r)` runs at each draft. */
 function drawersOfA(
   driver: RoomDriver,
   before: (round: number) => void = () => {},
@@ -80,7 +77,6 @@ describe('drawer rotation', () => {
         driver.ok({ type: 'member.presence', memberId: 'p2', connected: true })
       }
     })
-    // Back during round 3 (P1's turn): P2 is next, then P3, then P1.
     expect(drawers).toEqual(['p1', 'p3', 'p1', 'p2', 'p3', 'p1'])
   })
 
@@ -107,7 +103,6 @@ describe('drawer rotation', () => {
 
   it('continues after a mid-turn takeover instead of repeating the taker', () => {
     const driver = room()
-    // P1 leaves during round 1's draft: P2 takes over round 1.
     driver.ok({ type: 'member.leave', memberId: 'p1' })
     const drawers = drawersOfA(driver)
     expect(drawers).toEqual(['p2', 'p3', 'p2', 'p3', 'p2', 'p3'])
@@ -131,7 +126,6 @@ describe('drawer rotation', () => {
       relay.push(drawer)
       driver.solve('A', drawer === 'p1' ? 'p3' : 'p1')
     }
-    // The rounds ended on P3, so the relay starts with P1 and alternates.
     expect(relay).toEqual(['p1', 'p3', 'p1', 'p3', 'p1', 'p3'])
     const drawn = (id: string) =>
       driver.state.match!.stats[id]!.showdownCardsDrawn

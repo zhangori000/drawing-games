@@ -1,9 +1,3 @@
-/**
- * Where the realtime Worker lives. Client-only: without
- * `NEXT_PUBLIC_REALTIME_URL` the base is derived from the page's own host so
- * a phone on the same Wi-Fi (`http://<laptop-ip>:3000`) reaches
- * `http://<laptop-ip>:8787` without any configuration.
- */
 const DEFAULT_REALTIME_PORT = 8787
 
 export function realtimeBaseUrl(): string {

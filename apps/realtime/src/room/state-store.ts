@@ -1,17 +1,10 @@
 import { ROOM_STATE_VERSION, type MatchState, type RoomState } from '@drawing-games/game-core';
 
-/**
- * Persists `RoomState` as JSON in the `kv` table, split into parts so a hot
- * command (a drawing batch) rewrites only what changed. The reducer never
- * mutates and shares untouched sub-objects, so a reference comparison is an
- * exact and cheap change test.
- */
 type CoreState = Omit<RoomState, 'members' | 'match' | 'wordMemory' | 'bots'>;
 type MatchWithoutHistory = Omit<MatchState, 'history'>;
 
 interface StatePart {
 	readonly key: string;
-	/** Identity that changes whenever the stored value would change. */
 	readonly select: (state: RoomState) => unknown;
 	readonly encode: (state: RoomState) => unknown;
 }
@@ -39,7 +32,6 @@ const PARTS: readonly StatePart[] = [
 	{ key: 'bots', select: (state) => state.bots, encode: (state) => state.bots },
 ];
 
-/** Writes every part of `next` that differs from `prev` (all parts when prev is null). */
 export function saveRoomState(sql: SqlStorage, prev: RoomState | null, next: RoomState): void {
 	for (const part of PARTS) {
 		if (prev !== null && part.select(prev) === part.select(next)) continue;
@@ -58,7 +50,6 @@ export function loadRoomState(sql: SqlStorage): RoomState | null {
 	}
 	if (!values.has('core')) return null;
 
-	// The parts were written by saveRoomState from a valid RoomState.
 	const core = values.get('core') as CoreState;
 	if (core.version !== ROOM_STATE_VERSION) throw new Error(`Unsupported stored room state version ${String(core.version)}`);
 	const match = (values.get('match') ?? null) as MatchWithoutHistory | null;

@@ -1,4 +1,3 @@
-/** Minimal in-memory Web Storage for unit tests running in Node. */
 export class MemoryStorage implements Storage {
   private readonly values = new Map<string, string>()
 
@@ -27,7 +26,6 @@ export class MemoryStorage implements Storage {
   }
 }
 
-/** Installs fresh local and session storage on `globalThis`. */
 export function installMemoryStorage(): {
   local: MemoryStorage
   session: MemoryStorage

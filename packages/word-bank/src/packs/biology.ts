@@ -1,15 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `biology` pack, a subcategory of Science. Ids derive from
- * `biology/<slug(term)>`; never rename a term in place — deactivate it and add a
- * new entry instead. Words that came from `space-science` keep their old ids
- * through `LEGACY_WORD_IDS`.
- */
 export const BIOLOGY_PACK: WordPackData = {
   id: 'biology',
   words: [
-    // Easy
     {
       term: 'beak',
       difficulty: 'easy',
@@ -159,7 +152,6 @@ export const BIOLOGY_PACK: WordPackData = {
       difficulty: 'easy',
       definition: 'The cozy belly pocket where a kangaroo carries its baby.',
     },
-    // Medium
     {
       term: 'microscope',
       difficulty: 'medium',
@@ -348,7 +340,6 @@ export const BIOLOGY_PACK: WordPackData = {
       definition:
         'Living things slowly changing over millions of years, like the famous ape-to-human lineup.',
     },
-    // Hard
     {
       term: 'food chain',
       difficulty: 'hard',

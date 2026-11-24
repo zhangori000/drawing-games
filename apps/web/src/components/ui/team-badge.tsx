@@ -15,12 +15,10 @@ export const TEAM_SYMBOLS: Readonly<Record<TeamId, string>> = {
 export interface TeamBadgeProps {
   readonly team: TeamId
   readonly size?: 'sm' | 'md'
-  /** Text after the team name, e.g. a score. */
   readonly suffix?: string
   readonly className?: string
 }
 
-/** Team 1 (coral) or Team 2 (violet). */
 export function TeamBadge({
   team,
   size = 'md',

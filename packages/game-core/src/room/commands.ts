@@ -26,7 +26,6 @@ import { handleRematch } from './match'
 import { handleRoundContinue, handleSurrenderVote } from './results'
 import type { RoomCommand } from './types'
 
-/** Routes one command to its rule module. Rejections throw RoomRejection. */
 export function dispatchCommand(ctx: RoomContext, command: RoomCommand): void {
   switch (command.type) {
     case 'member.join':
@@ -78,7 +77,6 @@ export function dispatchCommand(ctx: RoomContext, command: RoomCommand): void {
   }
 }
 
-/** Runtime guard for commands that bypassed the wire schema. */
 function rejectUnknown(_command: never): never {
   return reject('BAD_COMMAND', 'Unknown command.')
 }

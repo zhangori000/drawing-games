@@ -1,14 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `mishaps` pack: funny everyday mishaps, awkward moments, and small
- * disasters. Ids derive from `mishaps/<slug(term)>`; never rename a term in
- * place — deactivate it and add a new entry instead.
- */
 export const MISHAPS_PACK: WordPackData = {
   id: 'mishaps',
   words: [
-    // Easy
     {
       term: 'stubbed toe',
       difficulty: 'easy',
@@ -318,7 +312,6 @@ export const MISHAPS_PACK: WordPackData = {
         'A carton with stinky wavy lines and a person making a yucky face.',
       aliases: ['spoiled milk'],
     },
-    // Medium
     {
       term: 'spinach in teeth',
       difficulty: 'medium',
@@ -647,7 +640,6 @@ export const MISHAPS_PACK: WordPackData = {
         'A masked bandit animal digging through a tipped-over garbage can at night.',
       aliases: ['raccoon in the trash'],
     },
-    // Hard
     {
       term: 'butter side down',
       difficulty: 'hard',

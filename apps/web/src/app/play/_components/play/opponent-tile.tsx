@@ -14,23 +14,13 @@ export interface OpponentTileProps {
   readonly canvasId: string
   readonly access: 'full' | 'preview'
   readonly drawerName: string | null
-  /** Short status, e.g. "Solved!" or "4 guesses". */
   readonly status: ReactNode
   readonly done: boolean
-  /** Showing the opponent's canvas in the main pane. */
   readonly watching: boolean
   readonly onToggleWatch: () => void
-  /**
-   * Why the real canvas is open, e.g. "You solved it" for the guesser who
-   * got it and "Your team solved it" for everyone else (the default).
-   */
   readonly unlockedLabel?: string
 }
 
-/**
- * The other team: a blurry preview while you are still playing, their real
- * canvas once your team has solved ("watch them scramble").
- */
 export function OpponentTile({
   team,
   canvasId,
@@ -52,7 +42,6 @@ export function OpponentTile({
   )
 
   if (layout === 'wide-short') {
-    // A compact row for the landscape sidebar: small picture plus status.
     return (
       <div
         className="relative flex items-center gap-2"
@@ -188,16 +177,10 @@ export function OpponentTile({
 
 export interface OpponentChipProps {
   readonly team: TeamId
-  /** Short status, e.g. "Solved!" or "4 guesses". */
   readonly status: ReactNode
   readonly done: boolean
 }
 
-/**
- * The other team's progress as a one-line chip for the guess dock's status
- * line. It only shows while a keyboard has pushed the opponent tile off a
- * phone screen (`opponentInDock`), so the race stays visible while typing.
- */
 export function OpponentChip({ team, status, done }: OpponentChipProps) {
   const { opponentInDock } = usePlayChrome()
   if (!opponentInDock) return null

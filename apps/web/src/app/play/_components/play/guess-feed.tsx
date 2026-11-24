@@ -8,12 +8,7 @@ export interface GuessFeedProps {
   readonly guesses: readonly GuessView[]
   readonly label: string
   readonly emptyText: string
-  /**
-   * Pinned above the guesses, e.g. that nobody on the team is online to
-   * guess (see `turnPresenceNotice`).
-   */
   readonly notice?: string | null
-  /** Smaller rows without a heading; defaults to the phone layout. */
   readonly compact?: boolean
 }
 
@@ -22,11 +17,6 @@ const VERDICT_BADGES = {
   partial: { text: 'Part right', className: 'bg-[#ffe3a3] text-[#5c3d00]' },
 } as const
 
-/**
- * The team's guesses, newest at the bottom and kept in view without
- * scripting: a column-reverse scroller starts at its end. Correct guesses
- * never show their text, only who got it.
- */
 export function GuessFeed({
   guesses,
   label,
@@ -93,8 +83,6 @@ function GuessRow({
       </li>
     )
   }
-  // The room sends near-miss verdicts only to the guesser and the drawer;
-  // everyone else already gets these guesses as plain "wrong".
   const badge = guess.verdict === 'wrong' ? null : VERDICT_BADGES[guess.verdict]
   return (
     <li
@@ -121,16 +109,11 @@ function GuessRow({
   )
 }
 
-/**
- * A teammate the turn depends on is offline (`turnPresenceNotice`): a
- * drawer who lost connection, or no guesser online.
- */
 export function PresenceNote({
   text,
   wrap = false,
 }: {
   readonly text: string
-  /** A block of its own (in the feed) instead of sitting in the dock line. */
   readonly wrap?: boolean
 }) {
   return (
@@ -147,12 +130,6 @@ export function PresenceNote({
   )
 }
 
-/**
- * The guess dock's idle status line. While a keyboard has pushed the feed
- * off a phone screen (portrait, or landscape with the device keyboard), it
- * shows the newest teammate guess so the team chatter stays visible;
- * otherwise the usual privacy note.
- */
 export function LatestTeamGuess({
   guesses,
 }: {

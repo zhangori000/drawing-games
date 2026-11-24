@@ -20,23 +20,13 @@ const BANNER =
 export interface WordBannerProps {
   readonly term: string
   readonly difficulty: WordDifficulty
-  /** A host custom word with no difficulty tag (chip says "Custom"). */
   readonly unrated?: boolean
   readonly definition?: string | null
   readonly packName?: string | null
-  /** Extra line, e.g. showdown card progress. */
   readonly note?: ReactNode
-  /**
-   * Show the difficulty solve bonus ("+200 pts"). Off for Showdown cards,
-   * which score a flat amount whatever their difficulty.
-   */
   readonly showMultiplier?: boolean
 }
 
-/**
- * The drawer's secret word. The definition opens as an overlay so the
- * canvas below never moves.
- */
 export function WordBanner({
   term,
   difficulty,
@@ -50,17 +40,10 @@ export function WordBanner({
   return (
     <div className={cx(BANNER, 'bg-[#fbf3cf]')}>
       <div className="min-w-0 flex-1">
-        {/* "Draw this" and the difficulty share the first line, short
-            enough to fit in full on a 320 px phone or a landscape phone
-            beside the tool panel (the pack name is in the meaning). The
-            word gets a line of its own, so the drawer always reads all of
-            it (a long one wraps). */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">
           <p className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-black/55">
             Draw this
           </p>
-          {/* No vertical padding: the two lines fit the banner's usual
-              height, so the paper below keeps its size. */}
           <DifficultyChip
             difficulty={difficulty}
             unrated={unrated}
@@ -113,11 +96,9 @@ export interface SolvedBannerProps {
   readonly points: number
   readonly breakdown: GuessScoreBreakdown | null
   readonly difficulty: WordDifficulty | null
-  /** e.g. a "Watch Team 2" toggle. */
   readonly action?: ReactNode
 }
 
-/** Replaces the clue/word banner once the team solves, with the points. */
 export function SolvedBanner({
   title,
   points,
@@ -156,10 +137,6 @@ export function SolvedBanner({
   )
 }
 
-/**
- * The phase clock inside a one-line banner, only while the top bar has
- * stepped aside for a landscape phone's keyboard (`timerInBanner`).
- */
 export function BannerTimer() {
   const { timerInBanner } = usePlayChrome()
   const { view, serverNow } = useRoomSession()
@@ -174,7 +151,6 @@ export function BannerTimer() {
   )
 }
 
-/** A plain banner line (showdown intro, waiting states). */
 export function NoteBanner({
   children,
   tone = 'plain',
@@ -199,10 +175,6 @@ export function NoteBanner({
   )
 }
 
-/**
- * A secondary banner line (rules, notes) that steps aside while a keyboard
- * squeezes the screen, so the drawing keeps the room.
- */
 export function BannerDetail({
   children,
   className,

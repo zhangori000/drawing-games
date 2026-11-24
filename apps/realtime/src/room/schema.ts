@@ -1,13 +1,8 @@
-/**
- * SQLite schema for one room. Tables are created only by `create()`, so
- * probing a code that was never created leaves the actor's storage empty.
- */
 const SCHEMA_STATEMENTS: readonly string[] = [
 	`CREATE TABLE IF NOT EXISTS kv (
 		key TEXT PRIMARY KEY,
 		value TEXT NOT NULL
 	)`,
-	// SECURITY: SHA-256 hashes of resume tokens only, never the tokens.
 	`CREATE TABLE IF NOT EXISTS sessions (
 		token_hash TEXT PRIMARY KEY,
 		member_id TEXT NOT NULL,
@@ -20,7 +15,6 @@ const SCHEMA_STATEMENTS: readonly string[] = [
 		document TEXT NOT NULL,
 		updated_at INTEGER NOT NULL
 	)`,
-	// Insertion order (rowid) decides which ids are the newest to keep.
 	`CREATE TABLE IF NOT EXISTS commands (
 		command_id TEXT PRIMARY KEY,
 		member_id TEXT NOT NULL,

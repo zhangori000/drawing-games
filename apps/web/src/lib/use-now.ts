@@ -4,11 +4,6 @@ import { useCallback, useSyncExternalStore } from 'react'
 
 const serverNow = () => 0
 
-/**
- * The current time, rounded down to `stepMs` so components re-render only
- * when relative labels ("5 min ago") can change. Returns 0 during server
- * rendering.
- */
 export function useNow(stepMs = 30_000): number {
   const subscribe = useCallback(
     (onChange: () => void) => {

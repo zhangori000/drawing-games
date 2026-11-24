@@ -50,7 +50,6 @@ test('a jittery mouse tap makes one round stroke-sized dot and a drag stays one 
     })
     .toBe(true)
 
-  // A drag is not a dot plus a line: one undo removes the entire gesture.
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect.poll(async () => (await getInkBounds(canvas)).count).toBe(0)
 })

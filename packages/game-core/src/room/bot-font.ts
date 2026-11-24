@@ -1,9 +1,7 @@
 import type { NormalizedPoint } from '@drawing-games/drawing-model'
 
-/** One pen-down polyline in normalized canvas coordinates (0..1). */
 export type BotStroke = readonly NormalizedPoint[]
 
-/** Region the bot writes in, as canvas fractions (x and y both 0..1). */
 export const BOT_TEXT_BOUNDS = Object.freeze({
   left: 0.06,
   right: 0.94,
@@ -11,24 +9,18 @@ export const BOT_TEXT_BOUNDS = Object.freeze({
   bottom: 0.88,
 })
 
-/** Logical canvas width / height; x and y fractions are not isotropic. */
 const CANVAS_ASPECT = 4 / 3
-/** Cap height of a glyph as a fraction of canvas height. */
 const MAX_GLYPH_HEIGHT = 0.3
-/** Spacing in em (1 em = glyph height). */
 const LETTER_GAP_EM = 0.22
 const WORD_GAP_EM = 0.6
 const LINE_GAP_EM = 0.45
 const LAYOUT_SEARCH_STEPS = 40
 
 interface Glyph {
-  /** Advance width in em; strokes stay within x ∈ [0, width]. */
   readonly width: number
-  /** Polylines in em, y down, cap height from y = 0 to y = 1. */
   readonly strokes: readonly (readonly (readonly [number, number])[])[]
 }
 
-/** Builds a glyph from flat `x, y, x, y, …` polylines. */
 function glyph(width: number, ...polylines: readonly number[][]): Glyph {
   return {
     width,
@@ -50,11 +42,6 @@ const P_BOWL = [
   0, 1, 0, 0, 0.38, 0, 0.5, 0.06, 0.55, 0.25, 0.5, 0.44, 0.38, 0.5, 0, 0.5,
 ]
 
-/**
- * Hand-designed single-stroke capitals and digits, in the spirit of the
- * Hershey simplex font: each glyph is one to three polylines, so a bot can
- * "draw" a word one pen stroke at a time.
- */
 const GLYPHS: Readonly<Record<string, Glyph>> = {
   A: glyph(0.6, [0, 1, 0.3, 0, 0.6, 1], [0.12, 0.62, 0.48, 0.62]),
   B: glyph(
@@ -122,7 +109,6 @@ const GLYPHS: Readonly<Record<string, Glyph>> = {
       0.275, 0, 0.1, 0.07, 0.02, 0.28, 0, 0.5, 0.02, 0.72, 0.1, 0.93, 0.275, 1,
       0.45, 0.93, 0.53, 0.72, 0.55, 0.5, 0.53, 0.28, 0.45, 0.07, 0.275, 0,
     ],
-    // A slash keeps zero distinct from O.
     [0.46, 0.18, 0.09, 0.82],
   ),
   '1': glyph(0.35, [0.04, 0.2, 0.22, 0, 0.22, 1], [0.02, 1, 0.35, 1]),
@@ -178,12 +164,10 @@ const GLYPHS: Readonly<Record<string, Glyph>> = {
   "'": glyph(0.15, [0.075, 0, 0.075, 0.26]),
 }
 
-/** Characters the bot font can draw (space is handled by layout). */
 export const BOT_FONT_CHARACTERS: readonly string[] = Object.freeze(
   Object.keys(GLYPHS),
 )
 
-/** Uppercased, accent-folded words made only of drawable characters. */
 function drawableWords(text: string): string[] {
   const folded = text
     .normalize('NFKD')
@@ -214,7 +198,6 @@ function lineWidthEm(words: readonly string[]): number {
   return total + WORD_GAP_EM * Math.max(0, words.length - 1)
 }
 
-/** Greedy wrap at spaces; a single over-long word gets a line of its own. */
 function wrapWords(words: readonly string[], maxWidthEm: number): string[][] {
   const lines: string[][] = []
   let current: string[] = []
@@ -234,7 +217,6 @@ function wrapWords(words: readonly string[], maxWidthEm: number): string[][] {
 const BOX_WIDTH = BOT_TEXT_BOUNDS.right - BOT_TEXT_BOUNDS.left
 const BOX_HEIGHT = BOT_TEXT_BOUNDS.bottom - BOT_TEXT_BOUNDS.top
 
-/** Canvas-x span of `em` at glyph height `height` (canvas-y fraction). */
 function emToX(em: number, height: number): number {
   return (em * height) / CANVAS_ASPECT
 }
@@ -254,17 +236,10 @@ function layoutAt(words: readonly string[], height: number): string[][] | null {
 }
 
 export interface BotTextLayout {
-  /** Drawable text per line, words joined by single spaces. */
   readonly lines: readonly string[]
-  /** Cap height as a fraction of canvas height. */
   readonly glyphHeight: number
 }
 
-/**
- * The largest glyph height (up to `MAX_GLYPH_HEIGHT`) at which the words,
- * wrapped at spaces, fit inside `BOT_TEXT_BOUNDS`. Smaller heights always fit
- * at least as well, so a bisection finds it deterministically.
- */
 export function layoutBotText(text: string): BotTextLayout {
   const words = drawableWords(text)
   if (words.length === 0) return { lines: [], glyphHeight: 0 }
@@ -295,14 +270,6 @@ function roundCoordinate(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value * 10_000) / 10_000))
 }
 
-/**
- * Lays out `text` (uppercased; A–Z, 0–9, space, hyphen, apostrophe; accents
- * folded; anything else skipped) as single-stroke glyph polylines, centered
- * inside `BOT_TEXT_BOUNDS` of the 4:3 canvas and wrapped at spaces. Glyph
- * proportions are corrected for the canvas aspect, so letters look the same
- * shape on every screen. Points are rounded to 4 decimals. Used by practice
- * bots so a human can test guessing alone.
- */
 export function renderTextStrokes(text: string): BotStroke[] {
   const { lines, glyphHeight } = layoutBotText(text)
   if (lines.length === 0 || glyphHeight <= 0) return []
@@ -347,26 +314,16 @@ export function renderTextStrokes(text: string): BotStroke[] {
   return strokes
 }
 
-/* ------------------------------------------------------------------------ */
-/* Letter puzzle                                                            */
-/* ------------------------------------------------------------------------ */
-
-/** Letters and digits get a blank; hyphens and apostrophes are shown. */
 function isPuzzleMark(char: string): boolean {
   return char === '-' || char === "'"
 }
 
-/**
- * Every letter slot is as wide as the widest glyph, so the blanks never
- * hint at which letters are narrow (`I`) or wide (`M`).
- */
 const PUZZLE_SLOT_EM = Math.max(
   ...Object.entries(GLYPHS)
     .filter(([char]) => !isPuzzleMark(char))
     .map(([, shape]) => shape.width),
 )
 const PUZZLE_SLOT_GAP_EM = 0.28
-/** The blank sits this far below the letter's baseline. */
 const PUZZLE_BLANK_DROP_EM = 0.25
 const PUZZLE_BLANK_INSET_EM = 0.04
 
@@ -396,7 +353,6 @@ function puzzleBlockHeight(lineCount: number, height: number): number {
   )
 }
 
-/** A rectangle of the canvas, as fractions (x and y both 0..1). */
 export interface TextBounds {
   readonly left: number
   readonly right: number
@@ -404,34 +360,21 @@ export interface TextBounds {
   readonly bottom: number
 }
 
-/**
- * Where a puzzle's blanks go: `full` uses `BOT_TEXT_BOUNDS`; `below-tray`
- * leaves the top band free for loose letters drawn before the team could
- * see the word's length (see `renderLooseLetter`).
- */
 export type PuzzleLayout = 'full' | 'below-tray'
 
-/** Top band for loose letters (no blanks, no order, no letter count). */
 export const LETTER_TRAY_BOUNDS: TextBounds = Object.freeze({
   left: 0.06,
   right: 0.94,
   top: 0.05,
   bottom: 0.21,
 })
-/** The blanks' area under the letter tray. */
 const BELOW_TRAY_BOUNDS: TextBounds = Object.freeze({
   left: 0.06,
   right: 0.94,
   top: 0.28,
   bottom: 0.92,
 })
-/**
- * The tray has this many fixed cells whatever the word, filled in reveal
- * order (itself shuffled), so where a letter sits says nothing about where
- * it goes or how long the word is.
- */
 export const LETTER_TRAY_CELLS = 10
-/** Cap height of a tray letter, as a fraction of canvas height. */
 const TRAY_GLYPH_HEIGHT = 0.11
 
 function layoutBounds(layout: PuzzleLayout): TextBounds {
@@ -464,7 +407,6 @@ function puzzleLayoutAt(
   return fits ? lines : null
 }
 
-/** One letter (or digit) of the puzzle: its blank, and its hidden glyph. */
 export interface BotPuzzleSlot {
   readonly char: string
   readonly blank: BotStroke
@@ -472,20 +414,10 @@ export interface BotPuzzleSlot {
 }
 
 export interface BotPuzzle {
-  /** Letters and digits in reading order. */
   readonly slots: readonly BotPuzzleSlot[]
-  /** Hyphens and apostrophes, drawn with the blanks (word shape only). */
   readonly marks: readonly BotStroke[]
 }
 
-/**
- * Lays out `text` as a fill-in-the-blanks puzzle for practice bot drawers:
- * one equal-width blank per letter or digit (spaces are gaps, hyphens and
- * apostrophes are drawn), plus each letter's glyph above its blank, so a
- * bot can reveal letters one at a time without ever writing the answer.
- * Same character rules and rounding as `renderTextStrokes`, inside the
- * bounds of `layout`.
- */
 export function renderLetterPuzzle(
   text: string,
   layout: PuzzleLayout = 'full',
@@ -565,14 +497,6 @@ export function renderLetterPuzzle(
   return { slots, marks }
 }
 
-/**
- * One revealed letter as a loose tile in cell `cell` of the letter tray
- * (`LETTER_TRAY_BOUNDS`): no blank under it, and a position that depends
- * only on the cell, never on the word, so loose letters give away neither
- * their order nor the word's length. Cells alternate slightly up and down
- * so the row reads as scattered tiles, not as a word. Empty for a
- * character the font cannot draw or a cell outside the tray.
- */
 export function renderLooseLetter(char: string, cell: number): BotStroke[] {
   const shape = GLYPHS[char.toUpperCase()]
   if (

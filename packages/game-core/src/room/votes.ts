@@ -22,23 +22,8 @@ import type {
   TeamRoundState,
 } from './types'
 
-/*
- * Team votes (the length hint and surrender) pass the moment the yes votes
- * already cast reach the threshold of the *current* electorate. Casting a
- * vote checks it right away; the electorate can also shrink with nobody
- * voting (a teammate leaves, a drawer turn is handed over, or a disconnected
- * teammate's reconnect grace runs out). `nextVoteResolution` finds the
- * earliest such moment from state alone, so `advanceRoom` applies it as due
- * work at exactly that time and `getNextWakeAtMs` wakes the room for it.
- */
-
 type Votes = Readonly<Record<string, boolean>>
 
-/* ------------------------------------------------------------------------ */
-/* Length hint                                                              */
-/* ------------------------------------------------------------------------ */
-
-/** When a team's hint vote opens (null before drawing starts). */
 export function hintUnlocksAtMs(state: RoomState): number | null {
   const startedAt = state.match?.round?.drawingStartedAtMs ?? null
   return startedAt === null
@@ -46,10 +31,6 @@ export function hintUnlocksAtMs(state: RoomState): number | null {
     : startedAt + effectiveHintUnlockSeconds(state.settings) * 1000
 }
 
-/**
- * Human guessers within grace, minus the drawer and everyone sitting the
- * turn out (earlier drawers and late joiners).
- */
 export function hintElectorate(
   state: RoomState,
   teamRound: TeamRoundState,
@@ -64,7 +45,6 @@ export function hintElectorate(
   )
 }
 
-/** More than half of the hint electorate approves `votes`. */
 export function hintVotePasses(
   state: RoomState,
   teamRound: TeamRoundState,
@@ -75,7 +55,6 @@ export function hintVotePasses(
   return countVotes(votes, electorate) >= majorityNeeded(electorate.length)
 }
 
-/** The team's round while a hint vote could still pass, else null. */
 function openHintRound(state: RoomState, team: TeamId): TeamRoundState | null {
   if (state.phase !== 'drawing') return null
   if (effectiveWordLengthMode(state.settings) !== 'hidden-vote') return null
@@ -85,14 +64,6 @@ function openHintRound(state: RoomState, team: TeamId): TeamRoundState | null {
   return teamRound
 }
 
-/* ------------------------------------------------------------------------ */
-/* Surrender                                                                */
-/* ------------------------------------------------------------------------ */
-
-/**
- * Whether `team` may vote to forfeit now: any team, at any point of a
- * running match (`SURRENDER_PHASES`: draft, drawing, results, Showdown).
- */
 export function surrenderEligible(state: RoomState, team: TeamId): boolean {
   const match = state.match
   if (match === null || match.endedAtMs !== null) return false
@@ -105,7 +76,6 @@ export function surrenderEligible(state: RoomState, team: TeamId): boolean {
   }).eligible
 }
 
-/** Every human on the team, within reconnect grace, may vote. */
 export function surrenderElectorate(
   state: RoomState,
   team: TeamId,
@@ -116,20 +86,11 @@ export function surrenderElectorate(
   )
 }
 
-/**
- * The round a surrender vote cast now belongs to: a vote lasts for its
- * round's draft, drawing and results, and the Showdown (which keeps the
- * last round as `match.round`) continues the last round's vote.
- */
 export function surrenderRoundNumber(state: RoomState): number {
   const match = state.match
   return match?.round?.number ?? match?.completedRounds ?? 0
 }
 
-/**
- * `team`'s stored vote: from `surrenderVotes`, or a room stored before both
- * teams could vote at once (`surrender`).
- */
 function storedSurrenderVote(
   state: RoomState,
   team: TeamId,
@@ -141,7 +102,6 @@ function storedSurrenderVote(
   return match.surrender?.team === team ? match.surrender : null
 }
 
-/** `team`'s surrender vote for the current round, if any. */
 export function currentSurrenderVote(
   state: RoomState,
   team: TeamId,
@@ -152,16 +112,10 @@ export function currentSurrenderVote(
     : null
 }
 
-/** `team`'s surrender votes for the current round ({} if none). */
 export function currentSurrenderVotes(state: RoomState, team: TeamId): Votes {
   return currentSurrenderVote(state, team)?.votes ?? {}
 }
 
-/**
- * `team`'s forfeit vote is under way: someone voted to forfeit, some voter
- * in its electorate has not answered, and enough of them could still say
- * yes for it to pass. Teammates see the prompt while this holds.
- */
 export function surrenderVoteInProgress(
   state: RoomState,
   team: TeamId,
@@ -182,10 +136,6 @@ export function surrenderVoteInProgress(
   )
 }
 
-/**
- * `team`'s forfeit vote holds the results: skipping ahead waits for a vote
- * under way during round-results (see `surrenderVoteInProgress`).
- */
 export function surrenderVoteOpen(
   state: RoomState,
   team: TeamId,
@@ -196,16 +146,10 @@ export function surrenderVoteOpen(
   )
 }
 
-/** The team whose open surrender vote holds `round.continue`, if any. */
 export function continueHeldBy(state: RoomState, now: number): TeamId | null {
   return TEAM_IDS.find((team) => surrenderVoteOpen(state, team, now)) ?? null
 }
 
-/**
- * The results deadline with a surrender window applied: the first yes vote
- * of a results phase leaves at least `SURRENDER_VOTE_WINDOW_MS` on the
- * clock.
- */
 export function resultsDeadlineAtMs(
   baseDeadlineAtMs: number,
   vote: SurrenderVoteState | null,
@@ -216,7 +160,6 @@ export function resultsDeadlineAtMs(
     : Math.max(baseDeadlineAtMs, windowEndsAt)
 }
 
-/** The results deadline with both teams' current surrender windows applied. */
 export function resultsDeadlineWithVotes(
   state: RoomState,
   baseDeadlineAtMs: number,
@@ -228,7 +171,6 @@ export function resultsDeadlineWithVotes(
   )
 }
 
-/** Two thirds (rounded up) of the surrender electorate approves `votes`. */
 export function surrenderVotePasses(
   state: RoomState,
   team: TeamId,
@@ -239,18 +181,12 @@ export function surrenderVotePasses(
   return countVotes(votes, electorate) >= twoThirdsNeeded(electorate.length)
 }
 
-/* ------------------------------------------------------------------------ */
-/* Resolution as due work                                                   */
-/* ------------------------------------------------------------------------ */
-
 export interface VoteResolution {
   readonly vote: 'hint' | 'surrender'
   readonly team: TeamId
-  /** When the votes already cast first meet the threshold. */
   readonly atMs: number
 }
 
-/** Nothing passes before the room's latest change (see `RoomState`). */
 function settledAtMs(state: RoomState): number {
   return state.changedAtMs ?? state.lastActivityAtMs
 }
@@ -259,12 +195,6 @@ function hasYesVote(votes: Votes): boolean {
   return Object.values(votes).some((approve) => approve)
 }
 
-/**
- * The earliest time at or after `fromMs` at which `passesAt` holds, checking
- * `fromMs` and every moment after it when a disconnected teammate's grace
- * runs out (grace is inclusive, so they drop out 1 ms after it ends).
- * Without a state change the electorate only shrinks at those moments.
- */
 function earliestPass(
   state: RoomState,
   team: TeamId,
@@ -299,7 +229,6 @@ function surrenderResolution(
   state: RoomState,
   team: TeamId,
 ): VoteResolution | null {
-  // Any phase a team may forfeit in, not only the results.
   if (!surrenderEligible(state, team)) return null
   const votes = currentSurrenderVotes(state, team)
   if (!hasYesVote(votes)) return null
@@ -310,12 +239,6 @@ function surrenderResolution(
   return atMs === null ? null : { vote: 'surrender', team, atMs }
 }
 
-/**
- * The earliest pending vote that already has enough yes votes for the
- * electorate at some moment (now, or once a disconnected teammate's grace
- * runs out). Pure, so `nextWakeAtMs` and `runDueWork` agree on it. Ties go
- * team A first.
- */
 export function nextVoteResolution(state: RoomState): VoteResolution | null {
   let best: VoteResolution | null = null
   for (const team of TEAM_IDS) {
@@ -331,17 +254,14 @@ export function nextVoteResolution(state: RoomState): VoteResolution | null {
   return best
 }
 
-/** Reveals the team's length pattern (the vote passed at `ctx.now`). */
 export function revealHint(ctx: RoomContext, team: TeamId): void {
   updateTeamRound(ctx, team, (current) => ({
     ...current,
     hint: { ...current.hint, revealed: true, revealedAtMs: ctx.now },
   }))
-  // A practice bot drawing for the team now draws the blanks it paid for.
   planBotOutlineOnReveal(ctx, team)
 }
 
-/** Applies a due resolution: reveal the hint, or end the match. */
 export function runVoteResolution(
   ctx: RoomContext,
   resolution: VoteResolution,

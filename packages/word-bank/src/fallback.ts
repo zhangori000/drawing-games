@@ -80,11 +80,6 @@ export const DEFAULT_CURATED_WORDS: readonly CuratedWord[] = Object.freeze([
   { text: 'cooking contest', difficulty: 'hard', tags: ['food'] },
 ])
 
-/**
- * A zero-network generator that always orders the same curated catalog for the
- * same request. It is both the initial implementation and the failure fallback
- * for future model-backed adapters.
- */
 export function createDeterministicFallbackGenerator(
   catalog: readonly CuratedWord[] = DEFAULT_CURATED_WORDS,
 ): WordBankGenerator {

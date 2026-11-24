@@ -10,7 +10,6 @@ describe('dev.skip-phase', () => {
     const skip = () => driver.ok({ type: 'dev.skip-phase', actorId: 'ana' })
     const startedAt = driver.now
 
-    // Draft: both teams get a random card and drawing starts.
     expect(driver.state.phase).toBe('word-draft')
     skip()
     expect(driver.state.phase).toBe('drawing')
@@ -18,24 +17,21 @@ describe('dev.skip-phase', () => {
     expect(round?.teams.A.chosenBy).toBe('auto')
     expect(round?.teams.B.chosenBy).toBe('auto')
 
-    // Drawing: the round ends unsolved and scores nothing.
     skip()
     expect(driver.state.phase).toBe('round-results')
     expect(driver.state.match?.scores).toEqual({ A: 0, B: 0 })
 
-    // Results: straight into round 2's draft.
     skip()
     expect(driver.state.phase).toBe('word-draft')
     expect(driver.state.match?.round?.number).toBe(2)
 
-    skip() // round 2 drawing
-    skip() // round 2 results
-    skip() // last results lead to the showdown
+    skip()
+    skip()
+    skip()
     expect(driver.state.phase).toBe('showdown')
     skip()
     expect(driver.state.phase).toBe('stats')
 
-    // No time passed: every step ran at the command's own time.
     expect(driver.now).toBe(startedAt)
   })
 
@@ -52,13 +48,11 @@ describe('dev.skip-phase', () => {
     )!.team
     const theirs = mine === 'A' ? 'B' : 'A'
 
-    // From the draft: the words are picked, then only the host's team solves.
     skip('win')
     expect(driver.state.phase).toBe('round-results')
     const won = driver.state.match!.round!
     expect(won.winner).toBe(mine)
     expect(won.teams[theirs].solution).toBeNull()
-    // Solved by a guesser, never the drawer, and scored like any solve.
     expect(won.teams[mine].solution?.guesserId).not.toBe(
       won.teams[mine].drawerId,
     )
@@ -67,14 +61,13 @@ describe('dev.skip-phase', () => {
     )
     expect(driver.state.match!.scores[theirs]).toBe(0)
 
-    // A round can only be decided while it is being played.
     expect(
       driver.fail({ type: 'dev.skip-phase', actorId: 'ana', outcome: 'win' })
         .code,
     ).toBe('NOT_ALLOWED')
 
-    skip() // round 2 draft
-    skip() // round 2 drawing
+    skip()
+    skip()
     skip('lose')
     const lost = driver.state.match!.round!
     expect(lost.winner).toBe(theirs)

@@ -19,7 +19,6 @@ import { PlayLayout } from './play-layout'
 import { Scoreboard } from './scoreboard'
 import { useFreshFeedback } from './use-fresh-feedback'
 
-/** The relay finale: each team redraws its own words, card after card. */
 export function ShowdownScreen({
   showdown,
 }: {
@@ -39,7 +38,6 @@ export function ShowdownScreen({
   const drawing = mine.canDraw && !watchingOpponent
   const firstClear = showdown.firstClearTeam === mine.team
   const opponentStatus = `${opponent.cleared}/${opponent.cardCount} cards`
-  // The clock keeps running while the drawer or every guesser is offline.
   const presence = turnPresenceNotice({
     members: view.members,
     team: mine.team,
@@ -55,8 +53,6 @@ export function ShowdownScreen({
         term={mine.word.term}
         difficulty={mine.word.difficulty}
         unrated={mine.word.unrated}
-        // Showdown cards score a flat +pointsPerCard (stated in the note),
-        // never the round's difficulty bonus.
         showMultiplier={false}
         note={`Card ${mine.cardIndex + 1} of ${mine.cardCount} · ${rules}`}
       />

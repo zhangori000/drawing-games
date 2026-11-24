@@ -36,7 +36,6 @@ function stroke(id: string): DrawingAction[] {
   ]
 }
 
-/** Two-word made-up phrases so close/partial verdicts are predictable. */
 function phraseRoom(
   settings: Parameters<typeof startHumanRoom>[0] = {},
 ): RoomDriver {
@@ -183,7 +182,6 @@ describe('word draft', () => {
     expect(driver.state.phase).toBe('drawing')
     expect(round.teams.A.chosenBy).toBe('drawer')
     expect(round.teams.B.chosenBy).toBe('auto')
-    // Only the drawer is told the room picked for them.
     expect(driver.view('ana').round?.mine?.word?.autoPicked).toBe(false)
     const drawerB = round.teams.B.drawerId
     expect(driver.view(drawerB).round?.mine?.word).toMatchObject({
@@ -488,7 +486,6 @@ describe('scoring across rounds', () => {
     expect(driver.state.match?.scores).toEqual({ A: scoreA, B: 0 })
     expect(driver.view('ana').results?.teams.A.hintUsed).toBe(true)
 
-    // Results: host may skip; others may not.
     expect(driver.fail({ type: 'round.continue', actorId: 'ben' }).code).toBe(
       'NOT_ALLOWED',
     )
@@ -496,14 +493,12 @@ describe('scoring across rounds', () => {
     expect(driver.state.phase).toBe('word-draft')
     expect([driver.drawer('A'), driver.drawer('B')]).toEqual(['ben', 'di'])
 
-    // Round 2: A wins again (streak 2).
     driver.pickWords('easy')
     driver.solve('A', 'ana')
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.state.match?.winStreak).toEqual({ team: 'A', wins: 2 })
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
 
-    // Round 3: trailing B breaks the streak and collects 100.
     expect([driver.drawer('A'), driver.drawer('B')]).toEqual(['ana', 'cy'])
     const before = driver.state.match!.scores
     driver.pickWords('easy')
@@ -520,7 +515,6 @@ describe('scoring across rounds', () => {
     expect(driver.state.match?.winStreak).toEqual({ team: 'B', wins: 1 })
     expect(driver.view('cy').results?.shutdownBonus).toBe(100)
 
-    // Round 4 then final stats (showdown off).
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     driver.pickWords()
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
@@ -570,7 +564,6 @@ describe('surrender (forfeit)', () => {
     const driver = startHumanRoom({ settings: { showdown: false } })
     expect(driver.state.phase).toBe('word-draft')
     const draftDeadline = driver.state.phaseDeadlineAtMs
-    // No round minimum and no deficit: a tied team may forfeit at once.
     expect(driver.view('cy').surrender).toMatchObject({
       team: 'B',
       eligible: true,
@@ -587,13 +580,11 @@ describe('surrender (forfeit)', () => {
       yesVoterIds: ['cy'],
       open: true,
     })
-    // The other team sees only its own (empty) vote.
     expect(driver.view('ana').surrender).toMatchObject({
       team: 'A',
       votesFor: 0,
       open: false,
     })
-    // Voting never moves the draft clock.
     expect(driver.state.phaseDeadlineAtMs).toBe(draftDeadline)
     expect(driver.state.phase).toBe('word-draft')
 
@@ -648,8 +639,6 @@ describe('surrender (forfeit)', () => {
       votesFor: 1,
       open: true,
     })
-    // A vote cast while drawing holds the skip but never extends the
-    // results clock (only the first yes vote of the results does).
     const endedAt = driver.state.match!.round!.endedAtMs!
     expect(driver.state.phaseDeadlineAtMs).toBe(
       endedAt + driver.state.settings.roundResultsSeconds * 1000,
@@ -674,7 +663,6 @@ describe('surrender (forfeit)', () => {
     driver.ok({ type: 'lobby.add-bot', actorId: 'solo', team: 'B' })
     driver.settings('solo', { rounds: 2, showdown: true })
     driver.ok({ type: 'match.start', actorId: 'solo' })
-    // Bots never vote: one yes is two thirds of a team of one human.
     expect(driver.view('solo').surrender).toMatchObject({
       votesNeeded: 1,
       canVote: true,
@@ -808,7 +796,6 @@ describe('showdown relay', () => {
     driver.solve('A')
     driver.advanceTo(driver.state.match!.showdown!.deadlineAtMs)
     expect(driver.state.phase).toBe('stats')
-    // Two cards (+100 each) and the first-clear bonus (+200).
     expect(driver.view('ana').final).toMatchObject({
       scores: { A: 400, B: 0 },
       largestLead: { A: 400, B: 0 },
@@ -874,7 +861,6 @@ describe('rematch and membership mid-match', () => {
 
     driver.join('eve', 'Eve', { team: 'B' })
     expect(driver.state.match?.stats.eve).toBeDefined()
-    // Joined mid-turn (could be Di back as a new seat): sits this one out.
     expect(driver.view('eve').round?.mine).toMatchObject({
       canGuess: false,
       sittingOut: 'joined-mid-turn',
@@ -887,13 +873,10 @@ describe('rematch and membership mid-match', () => {
       }).message,
     ).toBe('You joined during this turn, so guess from the next one.')
 
-    // Ana leaves after drawing round 1 (a drawer leaving mid-turn hands the
-    // turn over instead; see drawer-handoff.test.ts).
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.state.phase).toBe('round-results')
     driver.ok({ type: 'member.leave', memberId: 'ana' })
     expect(driver.state.hostId).toBe('ben')
-    // From round 2 Eve plays like everyone else: she draws for Team 2.
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.state.phase).toBe('word-draft')
     expect(driver.drawer('B')).toBe('eve')
@@ -902,7 +885,6 @@ describe('rematch and membership mid-match', () => {
     expect(driver.teamRound('B').solution?.guesserId).toBe('cy')
     finishQuickMatch(driver)
     const final = driver.view('ben').final!
-    // Di left before doing anything, so has no row; Ana drew round 1.
     expect(
       final.members.map((member) => [member.displayName, member.left]),
     ).toEqual([
@@ -931,8 +913,6 @@ describe('rematch and membership mid-match', () => {
     driver.pickWords()
     driver.solve('A', 'ben')
     driver.solve('B', 'di')
-    // Cy drew round 1 for Team 1, leaves, and comes back as "Cy" (a new seat),
-    // then leaves and rejoins once more before doing anything.
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     driver.ok({ type: 'member.leave', memberId: 'cy' })
     driver.join('cy2', 'Cy', { team: 'B' })

@@ -75,7 +75,6 @@ function expectedDeadline(state: RoomState): number | null {
     case 'round-results': {
       const endedAt = match?.round?.endedAtMs
       if (endedAt === null || endedAt === undefined) return Number.NaN
-      // Either team's first yes vote of the results may extend the clock.
       return resultsDeadlineWithVotes(
         state,
         endedAt + state.settings.roundResultsSeconds * 1000,
@@ -99,8 +98,6 @@ function checkRound(
   const tinyPool = poolSize < 2 * state.settings.wordChoiceCount
   const picker = round.wordPicker
   if (picker !== undefined) {
-    // Shared word: the waiting team has no cards until the pick, then just
-    // the picker's card, chosen by `shared`.
     const pickerRound = round.teams[picker]
     const waiting = round.teams[otherTeam(picker)]
     if (pickerRound.chosenWordId === null) {
@@ -139,8 +136,6 @@ function checkRound(
       optionIds[TEAM_IDS.indexOf(team)]?.size === teamRound.options.length,
       `team ${team} has duplicate cards`,
     )
-    // In the lobby the previous match is kept only for numbering, and its
-    // former members may already have been pruned.
     if (state.phase !== 'lobby') {
       const drawer = findMember(state, teamRound.drawerId)
       check(drawer?.team === team, `team ${team} drawer must be on the team`)
@@ -257,8 +252,6 @@ function checkMatch(state: RoomState, match: MatchState): void {
       : null
   for (const round of match.history) checkRound(state, round, false)
   if (liveRound !== null) {
-    // A round whose drawing never started is still in its draft: open, or
-    // stopped there by a forfeit that ended the match.
     checkRound(
       state,
       liveRound,
@@ -275,14 +268,11 @@ function checkMatch(state: RoomState, match: MatchState): void {
     check(liveRound !== null, `${state.phase} needs a live round`)
   }
 
-  // A shared word is one word drawn in its round, not a repeat.
   const chosen = [...match.history, ...(liveRound === null ? [] : [liveRound])]
     .flatMap((round) => [
       ...new Set(TEAM_IDS.map((team) => round.teams[team].chosenWordId)),
     ])
     .filter((id): id is string => id !== null)
-  // With enough never-drawn words for every card a round can deal, the
-  // selector never deals a drawn word, so nothing can repeat.
   const poolHadRoom =
     roomPool(state.settings).length >=
     state.wordMemory.usedWordIds.length + roundWordDemand(state.settings)
@@ -294,11 +284,6 @@ function checkMatch(state: RoomState, match: MatchState): void {
   }
 }
 
-/**
- * Dev/test helper: throws RoomInvariantError when the state has drifted
- * from the rules (phase/deadline consistency, one drawer per team, scores
- * equal awarded points, no repeated words while the pool has room, ...).
- */
 export function assertRoomInvariants(state: RoomState): void {
   check(state.version === ROOM_STATE_VERSION, 'unknown state version')
   check(

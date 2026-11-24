@@ -13,18 +13,11 @@ import type { TimerApi } from './connection-types'
 import { planDrawingBatches } from './drawing-batches'
 
 export interface CanvasStoreOptions {
-  /** Sends one `drawing.batch`; resolves on ack, rejects if refused. */
   readonly sendBatch: (
     canvasId: string,
     ops: readonly DrawingAction[],
   ) => Promise<unknown>
-  /** False while disconnected or backed up: ops are held and coalesced. */
   readonly canSend?: () => boolean
-  /**
-   * Local ink was dropped without reaching the room (a batch refused as
-   * `TOO_LARGE`): ask for authoritative snapshots so the drawer's canvas
-   * matches what everyone else sees.
-   */
   readonly requestResync?: () => void
   readonly flushIntervalMs?: number
   readonly retryIntervalMs?: number
@@ -33,9 +26,7 @@ export interface CanvasStoreOptions {
 
 interface CanvasEntry {
   state: DrawingState
-  /** Local ops applied optimistically but not yet sent. */
   queued: DrawingAction[]
-  /** Sent batches awaiting their ack, in send order. */
   readonly inFlight: Map<number, readonly DrawingAction[]>
   preview: CanvasPreviewPayload | null
   readonly listeners: Set<() => void>
@@ -43,13 +34,6 @@ interface CanvasEntry {
 
 const EMPTY_STATE = createDrawingState()
 
-/**
- * Client-side canvases keyed by canvasId, as an external store for
- * `useSyncExternalStore`. Remote canvases follow server snapshots and ops;
- * the drawer's own canvas applies local ops immediately and streams them to
- * the room in small batches. Local ops that the room has not acknowledged are
- * re-applied on top of any snapshot, so a reconnect never erases fresh ink.
- */
 export class CanvasStore {
   private readonly entries = new Map<string, CanvasEntry>()
   private readonly options: CanvasStoreOptions
@@ -61,8 +45,6 @@ export class CanvasStore {
     this.options = options
     this.timers = options.timers ?? browserTimers
   }
-
-  /* ------------------------------- reading -------------------------------- */
 
   getSnapshot = (canvasId: string): DrawingState =>
     this.entries.get(canvasId)?.state ?? EMPTY_STATE
@@ -76,7 +58,6 @@ export class CanvasStore {
     return () => entry.listeners.delete(listener)
   }
 
-  /** Whether any local ops for this canvas (or any canvas) are unacknowledged. */
   hasUnsentOps(canvasId?: string): boolean {
     const entries =
       canvasId === undefined
@@ -89,17 +70,12 @@ export class CanvasStore {
     )
   }
 
-  /* ---------------------------- server updates ---------------------------- */
-
-  /** Authoritative full canvas. Unacknowledged local ops are re-applied. */
   applySnapshot(canvasId: string, document: DrawingDocument): void {
     const entry = this.entry(canvasId)
     let next = createDrawingState({ document })
     for (const ops of entry.inFlight.values()) next = applyOps(next, ops)
     next = applyOps(next, entry.queued)
 
-    // Same strokes as we already show: keep local state so undo history and
-    // any half-drawn stroke survive a resume.
     if (sameDocument(next.document, entry.state.document)) return
 
     this.setState(entry, carryInProgress(next, entry.state))
@@ -116,9 +92,6 @@ export class CanvasStore {
     this.notify(entry)
   }
 
-  /* ----------------------------- local drawing ---------------------------- */
-
-  /** Applies the drawer's ops now and schedules them for the next batch. */
   queueLocalOps(canvasId: string, ops: readonly DrawingAction[]): void {
     if (ops.length === 0) return
     const entry = this.entry(canvasId)
@@ -127,7 +100,6 @@ export class CanvasStore {
     this.scheduleFlush(this.options.flushIntervalMs ?? 50)
   }
 
-  /** Sends queued ops now, unless the connection asks us to hold them. */
   flush(): void {
     this.clearFlushTimer()
     const canSend = this.options.canSend?.() ?? true
@@ -148,8 +120,6 @@ export class CanvasStore {
     this.clearFlushTimer()
   }
 
-  /* ------------------------------- internals ------------------------------ */
-
   private sendBatch(
     canvasId: string,
     entry: CanvasEntry,
@@ -163,12 +133,6 @@ export class CanvasStore {
     }
     this.options.sendBatch(canvasId, batch).then(settle, (error: unknown) => {
       settle()
-      // A refused batch is dropped, never resent: it would fail the same
-      // way. That includes `STALE` (its canvas ended before it was written)
-      // and the room's `STALE_CLIENT` (it ended while the batch was in
-      // flight); that canvas is finished, so there is nothing to repair.
-      // Too large: later batches may refer to strokes it began, so the
-      // room's copy is the only safe truth.
       if (isRoomCommandError(error) && error.code === 'TOO_LARGE') {
         this.options.requestResync?.()
       }
@@ -248,10 +212,6 @@ function sameDocument(a: DrawingDocument, b: DrawingDocument): boolean {
   })
 }
 
-/**
- * Snapshots carry completed strokes only. Keep a stroke the drawer is still
- * dragging so its remaining appends and end still land locally.
- */
 function carryInProgress(
   next: DrawingState,
   local: DrawingState,

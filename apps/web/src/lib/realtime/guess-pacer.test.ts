@@ -51,7 +51,6 @@ test('quick guesses go out one at a time, spaced after each answer, in order', a
   void submit('cherry')
   expect(sent.map((s) => s.text)).toEqual(['apple'])
 
-  // Nothing else goes out while apple is unanswered.
   timers.advance(2_000)
   expect(sent).toHaveLength(1)
 

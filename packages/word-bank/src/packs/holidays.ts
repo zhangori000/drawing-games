@@ -1,13 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `holidays` pack. Ids derive from `holidays/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const HOLIDAYS_PACK: WordPackData = {
   id: 'holidays',
   words: [
-    // Easy
     {
       term: 'birthday cake',
       difficulty: 'easy',
@@ -234,7 +229,6 @@ export const HOLIDAYS_PACK: WordPackData = {
         'A celebration where everyone in paper hats grabs slices from big boxes.',
     },
 
-    // Medium
     {
       term: 'stocking',
       difficulty: 'medium',
@@ -608,7 +602,6 @@ export const HOLIDAYS_PACK: WordPackData = {
         'A wide spring hat trimmed with flowers and ribbons for a holiday parade.',
     },
 
-    // Hard
     {
       term: 'trick or treat',
       difficulty: 'hard',

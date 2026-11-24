@@ -99,7 +99,6 @@ test('a handoff at the draft deadline still reads as drawing', () => {
 })
 
 test('the normal rotation between rounds and matches is not a handoff', () => {
-  // Next round: Ben's regular turn.
   expect(
     drawerHandoffNotice(
       roundView('round-results', max),
@@ -112,14 +111,12 @@ test('the normal rotation between rounds and matches is not a handoff', () => {
       roundView('word-draft', benDraws, { round: 2 }),
     ),
   ).toBeNull()
-  // A rematch starts over at round 1.
   expect(
     drawerHandoffNotice(
       roundView('drawing', max, { matchNumber: 1 }),
       roundView('word-draft', benDraws, { matchNumber: 2 }),
     ),
   ).toBeNull()
-  // Nothing changed, or no earlier view (first load / reconnect).
   expect(
     drawerHandoffNotice(roundView('drawing', max), roundView('drawing', max)),
   ).toBeNull()
@@ -157,7 +154,6 @@ test('a showdown card changes hands only on a handoff, not on the next card', ()
       showdownView(1, benDraws, [member('ben')]),
     ),
   ).toBe('Max left the room. You’re drawing this card now.')
-  // The relay passing the next card to Ben is the normal rotation.
   expect(
     drawerHandoffNotice(showdownView(1, max), showdownView(2, benDraws)),
   ).toBeNull()

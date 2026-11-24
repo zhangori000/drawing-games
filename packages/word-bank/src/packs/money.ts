@@ -1,14 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `money` pack, a subcategory of Society. Ids derive from
- * `money/<slug(term)>`; never rename a term in place — deactivate it and add a
- * new entry instead.
- */
 export const MONEY_PACK: WordPackData = {
   id: 'money',
   words: [
-    // Easy
     {
       term: 'coin',
       difficulty: 'easy',
@@ -119,7 +113,6 @@ export const MONEY_PACK: WordPackData = {
       definition:
         'A plastic card with a bow on it, loaded with money to spend at one store.',
     },
-    // Medium
     {
       term: 'allowance',
       difficulty: 'medium',
@@ -290,7 +283,6 @@ export const MONEY_PACK: WordPackData = {
       definition:
         'A grumpy official knocking on doors with a ledger, collecting coins for the king.',
     },
-    // Hard
     {
       term: 'inflation',
       difficulty: 'hard',

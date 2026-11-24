@@ -1,15 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `space-science` pack, shown as Space: a subcategory of Science. It
- * kept its id when science split into subcategories, so its ids still derive
- * from `space-science/<slug(term)>`; never rename a term in place —
- * deactivate it and add a new entry instead.
- */
 export const SPACE_SCIENCE_PACK: WordPackData = {
   id: 'space-science',
   words: [
-    // Easy
     {
       term: 'sun',
       difficulty: 'easy',
@@ -131,7 +124,6 @@ export const SPACE_SCIENCE_PACK: WordPackData = {
       definition:
         'The giant gas planet wearing a wide, flat ring around its middle like a hula skirt.',
     },
-    // Medium
     {
       term: 'telescope',
       difficulty: 'medium',
@@ -308,7 +300,6 @@ export const SPACE_SCIENCE_PACK: WordPackData = {
       definition:
         'A six-wheeled robot car rolling over the dusty red planet, snapping photos and scooping rocks.',
     },
-    // Hard
     {
       term: 'black hole',
       difficulty: 'hard',

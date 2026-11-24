@@ -11,7 +11,6 @@ const NON_TEXT_INPUT_TYPES = new Set([
   'submit',
 ])
 
-/** True for elements that take typed text (where shortcuts must not fire). */
 export function isEditableElement(
   element: Element | EventTarget | null,
 ): boolean {
@@ -25,7 +24,6 @@ export function isEditableElement(
   return false
 }
 
-/** True while a modal dialog is open (global shortcuts should pause). */
 export function isModalOpen(): boolean {
   return document.querySelector('dialog[open]') !== null
 }

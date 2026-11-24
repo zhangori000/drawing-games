@@ -1,15 +1,7 @@
 import { ACCOUNT_LIMITS } from './limits';
 
-/**
- * Password and session-token primitives, WebCrypto only.
- * SECURITY: passwords, tokens, and anything derived from them must never be
- * logged or returned to a client. Only the PBKDF2 hash and SHA-256 token
- * hashes are persisted.
- */
 export interface StoredPassword {
-	/** base64url PBKDF2-SHA-256 output. */
 	readonly hash: string;
-	/** base64url random salt. */
 	readonly salt: string;
 	readonly iterations: number;
 }
@@ -31,12 +23,10 @@ export async function verifyPassword(password: string, stored: StoredPassword): 
 	return constantTimeEqual(actual, expected);
 }
 
-/** `<username>.<base64url random bytes>`; the prefix routes to the actor. */
 export function createSessionToken(username: string): string {
 	return `${username}.${encodeBase64Url(randomBytes(ACCOUNT_LIMITS.tokenRandomBytes))}`;
 }
 
-/** SHA-256 of the whole token (prefix included), hex encoded. */
 export async function hashSessionToken(token: string): Promise<string> {
 	const digest = await crypto.subtle.digest('SHA-256', encoder.encode(token));
 	return encodeHex(new Uint8Array(digest));
@@ -48,7 +38,6 @@ export function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 async function derivePasswordKey(password: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
-	// NFC so the same password typed on different keyboards hashes the same.
 	const material = await crypto.subtle.importKey('raw', encoder.encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
 	const bits = await crypto.subtle.deriveBits(
 		{ name: 'PBKDF2', hash: 'SHA-256', salt, iterations },

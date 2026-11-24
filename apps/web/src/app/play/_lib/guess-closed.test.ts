@@ -17,7 +17,6 @@ test('a drawer whose turn was taken over is told why they sit the word out', () 
   expect(round({ sittingOut: 'former-drawer' })).toBe(
     'You saw this word as the drawer. Guess next round!',
   )
-  // Solving wins over sitting out: the round is over for the whole team.
   expect(round({ solved: true, sittingOut: 'former-drawer' })).toBe(
     'Solved! Now watch Team 2 scramble.',
   )

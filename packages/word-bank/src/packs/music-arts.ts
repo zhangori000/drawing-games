@@ -1,13 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `music-arts` pack. Ids derive from `music-arts/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const MUSIC_ARTS_PACK: WordPackData = {
   id: 'music-arts',
   words: [
-    // Easy
     {
       term: 'guitar',
       difficulty: 'easy',
@@ -247,7 +242,6 @@ export const MUSIC_ARTS_PACK: WordPackData = {
         'A big show where a band plays music on stage for a cheering crowd.',
     },
 
-    // Medium
     {
       term: 'saxophone',
       difficulty: 'medium',
@@ -645,7 +639,6 @@ export const MUSIC_ARTS_PACK: WordPackData = {
         "A fake bloom pinned to a clown's jacket that sprays water when you sniff it.",
     },
 
-    // Hard
     {
       term: 'orchestra',
       difficulty: 'hard',

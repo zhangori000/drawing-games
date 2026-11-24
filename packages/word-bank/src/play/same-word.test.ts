@@ -40,7 +40,6 @@ describe('isSameWord', () => {
   it.each(SAME)('%j is %j', (left, right) => {
     expect(isSameWord(left, right)).toBe(true)
     expect(isSameWord(right, left)).toBe(true)
-    // The matcher agrees: each is a correct guess for the other.
     expect(matchGuess(left, { term: right })).toBe('correct')
     expect(matchGuess(right, { term: left })).toBe('correct')
   })
@@ -129,7 +128,6 @@ describe('same words in the pool, memory, and fresh count', () => {
       'snow angel',
       'bunk bed',
     ])
-    // The guest drew the curated `dolphin`, the room drew `custom/cats`.
     const remembered = new Set(['animals/dolphin', 'custom/cats'])
     expect(countFreshWords(pool, remembered)).toBe(2)
     for (let seed = 0; seed < 50; seed += 1) {

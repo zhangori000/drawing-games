@@ -13,17 +13,8 @@ import { isRecord } from '../browser-storage'
 import { realtimeHttpUrl } from '../realtime/config'
 import { parseProfile } from './profile'
 
-/**
- * Quick-account HTTP client (bearer tokens, no cookies). Requests carry a
- * password only on signup/login and a token only in the Authorization header;
- * neither is ever logged.
- */
 export type AccountApiErrorCode =
-  | AccountErrorBody['code']
-  /** The server could not be reached. */
-  | 'NETWORK'
-  /** The server has no accounts backend (HTTP 501). */
-  | 'UNAVAILABLE'
+  AccountErrorBody['code'] | 'NETWORK' | 'UNAVAILABLE'
 
 export class AccountApiError extends Error {
   constructor(
@@ -76,8 +67,6 @@ export async function updateDisplayName(
   )
   return profile ?? getMe(token)
 }
-
-/* -------------------------------------------------------------------------- */
 
 interface RequestOptions {
   readonly method: 'GET' | 'POST' | 'PATCH' | 'DELETE'

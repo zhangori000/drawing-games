@@ -1,13 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `vehicles` pack. Ids derive from `vehicles/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const VEHICLES_PACK: WordPackData = {
   id: 'vehicles',
   words: [
-    // Easy
     {
       term: 'car',
       difficulty: 'easy',
@@ -348,7 +343,6 @@ export const VEHICLES_PACK: WordPackData = {
         'A wooden pole with arrow-shaped boards pointing travelers different ways.',
     },
 
-    // Medium
     {
       term: 'hot air balloon',
       difficulty: 'medium',
@@ -728,7 +722,6 @@ export const VEHICLES_PACK: WordPackData = {
         'A slip of paper tucked under a windshield wiper telling the driver to pay up.',
     },
 
-    // Hard
     {
       term: 'traffic jam',
       difficulty: 'hard',

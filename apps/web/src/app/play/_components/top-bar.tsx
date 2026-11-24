@@ -25,7 +25,6 @@ import { useRoomSession } from './room-session'
 
 const noopSubscribe = () => () => {}
 
-/** The invite link everyone shares: this site's origin + /play/CODE. */
 export function useInviteLink(roomCode: string): string {
   const origin = useSyncExternalStore(
     noopSubscribe,
@@ -35,13 +34,6 @@ export function useInviteLink(roomCode: string): string {
   return `${origin}/play/${roomCode}`
 }
 
-/**
- * Persistent match header: leave, forfeit (during a match), room code (tap
- * to copy the invite link), round or phase, the countdown, and both scores. While the device keyboard
- * is open it slims from 56 to 44 px so the drawing keeps more of the screen.
- * A landscape phone typing a guess has only about 150 px, so there it steps
- * aside until the keyboard closes; the clue banner shows the clock.
- */
 export function TopBar() {
   const { view, roomCode, serverNow } = useRoomSession()
   const [confirmLeave, setConfirmLeave] = useState(false)
@@ -56,9 +48,6 @@ export function TopBar() {
     <header
       data-testid="top-bar"
       className={cx(
-        // Phones tighten up so leave, forfeit, the round, the clock and both
-        // scores fit on one line in full (390 px with the dev skip too); the
-        // room code gives up its place while a match runs.
         'relative z-10 flex shrink-0 items-center gap-1 border-b border-black/10 bg-[#fffdf7] px-2 sm:gap-3 sm:px-4',
         slim ? 'h-11' : 'h-14',
         hidden && 'hidden',
@@ -109,10 +98,8 @@ export function TopBar() {
   )
 }
 
-/** Development builds only (`next dev`); the room server also checks. */
 const DEV_TOOLS = process.env.NODE_ENV === 'development'
 
-/** What the dev skip does in each phase that has a deadline. */
 const DEV_SKIP_LABELS: Readonly<Partial<Record<RoomPhase, string>>> = {
   'word-draft': 'Dev: start drawing',
   drawing: 'Dev: end round',
@@ -120,7 +107,6 @@ const DEV_SKIP_LABELS: Readonly<Partial<Record<RoomPhase, string>>> = {
   showdown: 'Dev: end showdown',
 }
 
-/** Phases in which the dev skip can also decide who wins the round. */
 const DEV_OUTCOME_PHASES: ReadonlySet<RoomPhase> = new Set([
   'word-draft',
   'drawing',
@@ -129,16 +115,8 @@ const DEV_OUTCOME_PHASES: ReadonlySet<RoomPhase> = new Set([
 const DEV_MENU_ITEM_CLASS =
   'min-h-11 rounded-md px-3 text-left text-sm font-bold text-[#181713] hover:bg-black/5 focus-visible:bg-black/5 focus-visible:outline-none'
 
-/**
- * Lets the host jump ahead while testing (`next dev` only): it ends the
- * current phase as its clock would, so the next round, the results and the
- * bots' turns come without waiting. During a round it opens a short menu
- * instead, to end the round as it stands or with the host's team winning
- * or losing it.
- */
 function DevSkipButton({ slim }: { readonly slim: boolean }) {
   const { view, me, actions, pending } = useRoomSession()
-  // The menu belongs to the phase it was opened in: a new phase closes it.
   const [openPhase, setOpenPhase] = useState<RoomPhase | null>(null)
   const label = DEV_SKIP_LABELS[view.phase]
   if (!DEV_TOOLS || !me.isHost || label === undefined) return null
@@ -150,8 +128,6 @@ function DevSkipButton({ slim }: { readonly slim: boolean }) {
   }
   const plain = label.replace('Dev: ', '')
   return (
-    // Not a positioning box: the menu hangs from the top bar's right edge,
-    // so it stays on a 320 px screen wherever the button sits.
     <div className="shrink-0">
       <button
         type="button"
@@ -237,7 +213,6 @@ function Scores() {
   )
 }
 
-/** Phases in which a phone's top bar has no room for the room code. */
 const MATCH_PHASES: ReadonlySet<RoomPhase> = new Set([
   'word-draft',
   'drawing',
@@ -252,7 +227,6 @@ function InviteChip({
 }: {
   readonly roomCode: string
   readonly slim: boolean
-  /** A match is running: phones hide the chip (the lobby shows the code). */
   readonly inMatch: boolean
 }) {
   const link = useInviteLink(roomCode)
@@ -305,7 +279,6 @@ function LeaveDialog({
 }: {
   readonly open: boolean
   readonly onClose: () => void
-  /** Opens the forfeit dialog instead (offered while a match runs). */
   readonly onForfeit: () => void
 }) {
   const { view, actions, pending } = useRoomSession()

@@ -1,10 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
-/**
- * The live match screen against the real room server (wrangler on 8788)
- * and the Next dev server (3100), both started by playwright.config.ts.
- */
-
 const PHASE_TIMEOUT = 90_000
 
 type TeamName = 'Team 1' | 'Team 2'
@@ -17,22 +12,18 @@ test('practice: one player plays a round with bots from the home page', async ({
   await createRoomFromHome(page, 'Practice with bots')
   await joinRoom(page, 'Ari')
 
-  // Practice adds one teammate bot and two opponents, exactly once.
   const bots = page.locator('[data-testid="lobby-member"][data-kind="bot"]')
   await expect(bots).toHaveCount(3, { timeout: 15_000 })
   await expect(page).not.toHaveURL(/practice=1/)
 
-  // Short match, set through the host's settings panel.
   await chooseSetting(page, 'Rounds', '2')
   await chooseSetting(page, 'Drawing time', '45s')
   await expect(page.getByTestId('lobby-start')).toBeEnabled()
   await page.getByTestId('lobby-start').click()
 
-  // Round 1: act according to whichever role the room gave us.
   await playRound(page)
   await expectRoundResults(page)
 
-  // The host may skip ahead; round 2 hands the pen to the other teammate.
   const next = page.getByRole('button', { name: 'Next round', exact: true })
   if (await next.isVisible())
     await next.click({ timeout: 5_000 }).catch(() => {})
@@ -61,8 +52,6 @@ test('two players on one team: the guesser solves the drawer’s word', async ({
     })
     await ari.getByTestId('lobby-start').click()
 
-    // Ari joined first, so Ari draws for Team 1 in round 1, and at 0–0 Team 1
-    // picks the one word both teams draw.
     await expect(
       mina.getByRole('heading', {
         name: /Ari is picking the word for both teams/,
@@ -73,17 +62,13 @@ test('two players on one team: the guesser solves the drawer’s word', async ({
     await pickFirstCard(ari)
     const term = await waitForDrawing(ari)
     expect(term.length).toBeGreaterThan(0)
-    // The guesser never sees the word.
     await expect(mina.getByTestId('drawer-word')).toHaveCount(0)
 
     await drawStrokes(ari, 2)
-    // Ink shows on the drawer's paper and streams to the teammate's.
     await expect.poll(() => inkedPixels(ari)).toBeGreaterThan(0)
     await expect.poll(() => inkedPixels(mina)).toBeGreaterThan(0)
     const input = mina.getByLabel('Your guess')
     await expect(input).toBeEnabled({ timeout: PHASE_TIMEOUT })
-    // Guesses sent faster than the room's 400 ms rate limit are queued and
-    // delivered in order, never rejected and lost.
     for (const guess of ['zqxone', 'zqxtwo', term]) {
       await input.fill(guess)
       await input.press('Enter')
@@ -129,8 +114,6 @@ test('one shared word: Team 1’s drawer picks it, and Team 2’s drawer draws i
     })
     await ari.getByTestId('lobby-start').click()
 
-    // 0–0, so Team 1 picks; Team 2's drawer has no cards of their own and
-    // watches Ari's instead.
     await expect(theo.getByTestId('shared-word-waiting')).toBeVisible({
       timeout: PHASE_TIMEOUT,
     })
@@ -140,17 +123,14 @@ test('one shared word: Team 1’s drawer picks it, and Team 2’s drawer draws i
       }),
     ).toBeVisible()
     await expect(theo.getByTestId('draft-card')).toHaveCount(0)
-    // Both screens name both drawers.
     await expect(ari.getByTestId('round-roles-B')).toContainText('Theo')
     await expect(theo.getByTestId('round-roles-A')).toContainText('Ari')
     const watched = theo.getByTestId('shared-word-card')
     await expect(watched).toHaveCount(3)
     const considering = theo.getByTestId('shared-word-considering')
     await expect(considering).toHaveText('Ari hasn’t chosen yet')
-    // The cards show once, in the watch view (not again as "opponent cards").
     await expect(theo.getByTestId('opponent-draft')).toHaveCount(0)
 
-    // Ari taps a card: Theo sees it highlighted, live, before the lock-in.
     await ari
       .getByTestId('draft-card')
       .nth(1)
@@ -202,33 +182,26 @@ test('the host’s custom words stay hidden from everyone else', async ({
 
     await mina.goto(`/play/${code}`)
     await joinRoom(mina, 'Mina', 'Team 2')
-    // Mina learns how many words there are, never which.
     await expect(mina.getByTestId('custom-word-count')).toHaveText(
       /8 custom words/,
     )
     const minaText = await mina.locator('body').innerText()
     for (const word of words) expect(minaText).not.toContain(word)
 
-    // Eight words cannot cover six rounds without repeats: everyone is told.
     await expect(mina.getByTestId('repeat-warning')).toContainText(
       'from round 2',
     )
     await chooseSetting(ari, 'Rounds', '2')
-    // Swaps and draft visibility live under the collapsed Advanced settings.
     await openAdvancedSettings(ari)
     await chooseSetting(ari, 'Word swaps per turn', '0')
     await expect(mina.getByTestId('repeat-warning')).toHaveCount(0)
     await expect(
       mina.getByText('A word drawn in this room is not used again.'),
     ).toBeVisible()
-    // Players see how many advanced settings the host changed.
     await expect(mina.getByTestId('advanced-settings')).toContainText(
       '1 change',
     )
 
-    // With one shared word the other team never sees the words on offer, so
-    // "Words and swaps" keeps the guessers' hints. With each team picking
-    // its own word, showing the other team the words switches the hints off.
     await openAdvancedSettings(mina)
     await expect(mina.getByTestId('clues-off')).toHaveCount(0)
     await chooseSetting(
@@ -275,17 +248,12 @@ test('tagged custom words draft like rated cards, and a missed pick is explained
   ).toHaveAttribute('aria-checked', 'true')
   await chooseSetting(page, 'Rounds', '2')
   await expect(page.getByTestId('lobby-start')).toBeEnabled({ timeout: 15_000 })
-  // The room has the list now, and the box still holds the host's text: the
-  // skipped entry stays there to be fixed, and the note still names it.
   await expect(area).toHaveValue(/typo\|huge/)
   await expect(page.getByTestId('custom-words-note')).toContainText(
     '9 words · up to 300 · 1 entry skipped (tag with |easy, |medium or |hard: “typo|huge”)',
   )
   await page.getByTestId('lobby-start').click()
 
-  // Ari joined before the bots, so Ari drafts for Team 1: one easy, one
-  // untagged ("Custom", scored like medium) and one hard card, and no
-  // "What's this?" because the host's words have no definitions.
   const cards = page.getByTestId('draft-card')
   await expect(cards).toHaveCount(3, { timeout: PHASE_TIMEOUT })
   await expect(cards.filter({ hasText: 'Easy' })).toHaveCount(1)
@@ -296,7 +264,6 @@ test('tagged custom words draft like rated cards, and a missed pick is explained
     0,
   )
 
-  // Let the draft clock run out: the room picks, and says so.
   await expect(
     page.getByRole('status').filter({ hasText: 'Time’s up! We picked' }),
   ).toBeVisible({ timeout: PHASE_TIMEOUT })
@@ -325,7 +292,6 @@ test('a drawer who leaves mid-draft hands the pick over, and the teammate is tol
     })
     await max.getByTestId('lobby-start').click()
 
-    // Max joined first, so Max drafts for Team 1; then Max leaves.
     await expect(max.getByTestId('draft-card').first()).toBeVisible({
       timeout: PHASE_TIMEOUT,
     })
@@ -340,7 +306,6 @@ test('a drawer who leaves mid-draft hands the pick over, and the teammate is tol
       .getByRole('button', { name: 'Leave room' })
       .click()
 
-    // Ben gets the same draft, with a notice explaining the switch.
     await expect(ben.getByTestId('draft-card').first()).toBeVisible()
     await expect(
       ben.getByRole('status').filter({ hasText: 'Max left the room.' }),
@@ -365,7 +330,6 @@ test('the host confirms a removal; the removed player sees the removed screen an
       ari.getByRole('list', { name: 'Team 2 players' }).getByText('Theo'),
     ).toBeVisible()
 
-    // One tap only asks: "Keep" leaves Theo in the room.
     const moon = ari.getByRole('list', { name: 'Team 2 players' })
     await ari.getByRole('button', { name: 'Remove Theo' }).click()
     const dialog = ari.getByRole('dialog', { name: 'Remove Theo?' })
@@ -379,7 +343,6 @@ test('the host confirms a removal; the removed player sees the removed screen an
     await dialog.getByRole('button', { name: 'Remove', exact: true }).click()
     await expect(moon.getByText('Theo')).toHaveCount(0)
 
-    // Close 4003: a terminal screen, not a reconnect loop.
     await expect(
       theo.getByRole('heading', { name: 'You’re not in this room anymore' }),
     ).toBeVisible()
@@ -414,7 +377,6 @@ test('players hear when their turn partner is offline, since the clock keeps run
     })
     await ari.getByTestId('lobby-start').click()
 
-    // Ari joined first, so Ari draws and Mina guesses.
     await pickFirstCard(ari)
     await waitForDrawing(ari)
     const input = mina.getByLabel('Your guess')
@@ -422,18 +384,15 @@ test('players hear when their turn partner is offline, since the clock keeps run
     const feed = ari.getByRole('region', { name: 'Team guesses' })
     await expect(feed).not.toContainText('Nobody on your team is online')
 
-    // Mina's tab goes away: Ari is told nobody can guess right now.
     await mina.goto('about:blank')
     await expect(feed).toContainText(
       'Nobody on your team is online to guess right now.',
     )
 
-    // Mina comes back to the same seat; the note goes away.
     await mina.goto(`/play/${code}`)
     await expect(input).toBeEnabled({ timeout: 30_000 })
     await expect(feed).not.toContainText('Nobody on your team is online')
 
-    // Ari's browser closes: Mina is told why the drawing stopped.
     await ari.context().close()
     await expect(mina.getByTestId('drawer-notice')).toHaveText(
       'Ari lost connection',
@@ -452,7 +411,6 @@ test('practice: a lone player forfeits mid-drawing after confirming', async ({
 }) => {
   await createRoomFromHome(page, 'Practice with bots')
   await joinRoom(page, 'Ari')
-  // No forfeit in the lobby.
   await expect(page.getByTestId('forfeit-button')).toHaveCount(0)
   await page.getByTestId('lobby-start').click()
   await playRound(page)
@@ -461,7 +419,6 @@ test('practice: a lone player forfeits mid-drawing after confirming', async ({
   await forfeit.click()
   const dialog = page.getByRole('dialog', { name: 'Forfeit the match?' })
   await expect(dialog).toContainText('The match ends now and Team 2 wins.')
-  // Keep playing changes nothing.
   await dialog.getByRole('button', { name: 'Keep playing' }).click()
   await expect(dialog).toBeHidden()
   await expect(forfeit).toBeVisible()
@@ -490,7 +447,6 @@ test('two players on one team: a forfeit needs the teammate too', async ({
       timeout: 15_000,
     })
     await ari.getByTestId('lobby-start').click()
-    // Ari draws round 1; forfeit straight from the word draft.
     await expect(ari.getByTestId('draft-card').first()).toBeVisible({
       timeout: PHASE_TIMEOUT,
     })
@@ -503,17 +459,14 @@ test('two players on one team: a forfeit needs the teammate too', async ({
       'You asked to forfeit. Waiting for your team 1/2',
     )
 
-    // Mina is asked, and the match goes on until she answers.
     const prompt = mina.getByTestId('forfeit-prompt')
     await expect(prompt).toContainText('Ari wants to forfeit 1/2')
     await expect(ari.getByText('Team 1 forfeited.')).toHaveCount(0)
 
-    // "Keep playing" closes the vote for both of them.
     await prompt.getByRole('button', { name: 'Keep playing' }).click()
     await expect(prompt).toBeHidden()
     await expect(ari.getByTestId('forfeit-prompt')).toBeHidden()
 
-    // Mina changes her mind from the top bar: both agree, Team 1 forfeits.
     await mina.getByTestId('forfeit-button').click()
     await mina.getByTestId('forfeit-confirm').click()
     for (const player of [ari, mina]) {
@@ -525,8 +478,6 @@ test('two players on one team: a forfeit needs the teammate too', async ({
   }
 })
 
-/* --------------------------------- steps ---------------------------------- */
-
 test('joining asks for a name, then shows each team live, and a tap on a team joins it', async ({
   browser,
 }) => {
@@ -536,7 +487,6 @@ test('joining asks for a name, then shows each team live, and a tap on a team jo
     const code = await createRoomFromHome(ari, 'Create a room')
     await joinRoom(ari, 'Ari', 'Team 1')
 
-    // An invite link asks for the name alone first; the teams come next.
     await mina.goto(`/play/${code}`)
     await expect(
       mina.getByRole('heading', { name: 'Join the room' }),
@@ -552,13 +502,11 @@ test('joining asks for a name, then shows each team live, and a tap on a team jo
     await expect(sun).toContainText('Ari', { timeout: 10_000 })
     await expect(moon).toContainText('Nobody yet')
 
-    // A bot added in the lobby shows up without a reload.
     await addBots(ari, 'Team 2', 1)
     await expect(moon.getByText('Bot', { exact: true })).toBeVisible({
       timeout: 10_000,
     })
 
-    // Tapping the Team 2 card itself (not only its button) joins Team 2.
     await moon.click()
     await expect(mina.getByTestId('room-code')).toBeVisible({
       timeout: 30_000,
@@ -567,8 +515,6 @@ test('joining asks for a name, then shows each team live, and a tap on a team jo
       ari.getByRole('list', { name: 'Team 2 players' }).getByText('Mina'),
     ).toBeVisible()
 
-    // The creator of a new room gets both steps too, with the name kept;
-    // Enter moves on to the teams.
     await ari.goto('/')
     await ari.getByRole('button', { name: 'Create a room' }).click()
     await ari.waitForURL(/\/play\/[A-Z0-9]{4,8}/, { timeout: 30_000 })
@@ -601,7 +547,6 @@ test('a code and a name on the home page go straight to the teams', async ({
     const form = mina.getByRole('form', { name: 'Join a room' })
     const submit = form.getByRole('button', { name: 'Join', exact: true })
     await form.getByLabel('Room code').fill(code)
-    // The name is asked for here, so the room does not have to.
     await submit.click()
     await expect(form.getByRole('alert')).toContainText('Type a name')
     await form.getByLabel('Your name').fill('Mina')
@@ -641,10 +586,6 @@ async function createRoomFromHome(
   return match[1]
 }
 
-/**
- * The name step, then the team step. A practice room has no team step (its
- * name step joins), so those calls pass no team.
- */
 async function joinRoom(page: Page, name: string, team?: TeamName) {
   await expect(
     page.getByRole('heading', { name: 'Join the room' }),
@@ -656,7 +597,6 @@ async function joinRoom(page: Page, name: string, team?: TeamName) {
   await openSettings(page)
 }
 
-/** Opens every block of lobby settings (they start as closed rows). */
 async function openSettings(page: Page) {
   await page
     .locator('details[data-settings-section]')
@@ -667,7 +607,6 @@ async function openSettings(page: Page) {
     })
 }
 
-/** Opens the lobby's collapsed "Advanced settings" section. */
 async function openAdvancedSettings(page: Page) {
   const section = page.getByTestId('advanced-settings')
   if ((await section.getAttribute('open')) === null) {
@@ -694,10 +633,6 @@ async function addBots(page: Page, team: TeamName, count: number) {
   }
 }
 
-/**
- * Picks the first card. With one shared word a tap only highlights it (the
- * other drawer watches) and "Lock in" confirms it.
- */
 async function pickFirstCard(page: Page) {
   const card = page.getByTestId('draft-card').first()
   await expect(card).toBeVisible({ timeout: PHASE_TIMEOUT })
@@ -705,13 +640,11 @@ async function pickFirstCard(page: Page) {
   await lockInIfShared(page)
 }
 
-/** Presses "Lock in" when the draft has one (a shared-word picker). */
 async function lockInIfShared(page: Page) {
   const lockIn = page.getByRole('button', { name: /^Lock in / })
   if ((await lockIn.count()) > 0) await lockIn.click()
 }
 
-/** Waits for the drawing phase as the drawer; returns the secret word. */
 async function waitForDrawing(page: Page): Promise<string> {
   await expect(
     page.getByRole('toolbar', { name: 'Drawing tools' }),
@@ -737,13 +670,8 @@ async function drawStrokes(page: Page, count: number) {
   }
 }
 
-/**
- * Drawer: pick a card (or wait for the other team's shared pick) and draw.
- * Guesser: a wrong guess, keyboard checks.
- */
 async function playRound(page: Page) {
   const card = page.getByTestId('draft-card').first()
-  // The screen's heading (the screen-reader announcement says it too).
   const waiting = page.getByRole('heading', {
     name: /is picking (your word|the word for both teams)/,
   })
@@ -753,7 +681,6 @@ async function playRound(page: Page) {
   if ((await card.isVisible()) || (await drawsWithoutPicking.isVisible())) {
     if (await card.isVisible()) await pickFirstCard(page)
     await waitForDrawing(page)
-    // Bot teammates only guess once the drawer has a few strokes down.
     await drawStrokes(page, 4)
     return
   }
@@ -794,7 +721,6 @@ async function expectRoundResults(page: Page) {
   await expect(page.getByTestId('top-scores')).toBeVisible()
 }
 
-/** Painted, non-white pixels on the main team canvas. */
 async function inkedPixels(page: Page): Promise<number> {
   return page
     .getByTestId('team-canvas')

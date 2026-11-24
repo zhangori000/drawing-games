@@ -78,7 +78,6 @@ test('lifetime cards show every tracked total in plain words', () => {
   expect(card({ closeGuesses: 1 }, 'correct-guesses')?.detail).toBe(
     '1 so-close call',
   )
-  // Guess timing runs from the start of drawing (guess.ts), not a stroke.
   expect(card({}, 'time-to-correct')?.detail).toBe(
     'From the start of drawing to your answer',
   )
@@ -148,7 +147,6 @@ test('a word a teammate solved reads as theirs, not as the player’s own solve'
   expect(describeWordResult({ ...missed, points: null })).toBe(
     'Teammate got it in 12 s',
   )
-  // Never the player's own "Solved … +points" wording.
   expect(describeWordResult(missed)).not.toMatch(/^Solved|· \+/)
   expect(
     describeWordResult({

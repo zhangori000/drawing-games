@@ -46,7 +46,6 @@ function stroke(id: string, pointCount: number): DrawingAction[] {
   ]
 }
 
-/** A point with full float precision, like a real pointer event. */
 function precisePoint(index: number): NormalizedPoint {
   return {
     x: (index + 0.123456789) / 1_000.987654321,
@@ -130,8 +129,6 @@ test('batch planning merges appends, splits at 128 points, packs 32 ops', () => 
 })
 
 test('batch planning caps each batch at ~48 KiB of JSON, in order', () => {
-  // 32 strokes of 128 full-precision points: ~300 KB as one 32-op batch,
-  // far over the room's 64 KiB message cap.
   const ops: DrawingAction[] = []
   for (let stroke = 0; stroke < 32; stroke += 1) {
     ops.push({
@@ -151,7 +148,6 @@ test('batch planning caps each batch at ~48 KiB of JSON, in order', () => {
       MAX_DRAWING_BATCH_BYTES,
     )
   }
-  // Nothing lost, duplicated, or reordered.
   expect(batches.flat()).toEqual(ops)
 })
 
@@ -227,7 +223,7 @@ test('ops are held and coalesced while the connection cannot send', () => {
   online = true
   timers.advance(100)
   expect(sent).toHaveLength(1)
-  expect(sent[0]?.ops).toHaveLength(2) // begin + one merged append
+  expect(sent[0]?.ops).toHaveLength(2)
 })
 
 test('a snapshot keeps unacknowledged local ink on top', () => {
@@ -311,11 +307,9 @@ test('a batch refused as TOO_LARGE is dropped and asks for fresh snapshots', asy
   await Promise.resolve()
   expect(store.hasUnsentOps('c')).toBe(false)
   expect(resyncs()).toBe(1)
-  // Never resent.
   timers.advance(1_000)
   expect(sent).toHaveLength(1)
 
-  // The room's snapshot (without the lost stroke) wins.
   store.applySnapshot('c', { strokesById: {}, strokeOrder: [] })
   expect(store.getSnapshot('c').document.strokeOrder).toEqual([])
 })

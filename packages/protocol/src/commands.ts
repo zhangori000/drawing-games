@@ -13,28 +13,14 @@ import {
   sessionIdSchema,
 } from './shared'
 
-/**
- * Draft option ids are word-bank word ids (`pack/slug`). The original v1
- * opaque form (`word_2`) stays valid for old fixtures.
- */
 const optionIdSchema = z
   .string()
   .min(1)
   .max(160)
   .regex(/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)?$/)
 
-/**
- * Longest custom word, in code points (an emoji is one), matching the room's
- * `ROOM_SETTINGS_LIMITS.customWords.maxLength`. The room cleans and drops
- * words outside its limits itself; this only bounds what may be sent.
- */
 export const MAX_CUSTOM_WORD_LENGTH = 32
 
-/**
- * The optional difficulty tag after a custom word (`kite|hard`), as the room
- * reads it (word-bank `parseCustomWordEntry`). It does not count toward the
- * word's length; the room drops entries whose tag is malformed.
- */
 const CUSTOM_WORD_DIFFICULTY_TAG = /\s*\|\s*(?:easy|medium|hard)\s*$/i
 
 const customWordSchema = z
@@ -72,29 +58,14 @@ export const teamIdSchema = z.enum(['A', 'B'])
 
 export const displayNameSchema = z.string().trim().min(1).max(24)
 
-/** Recently seen word ids a guest browser remembers (personalization only). */
 export const recentWordIdsSchema = z.array(wordIdSchema).max(300)
 
-/**
- * Bind this socket to an existing member. `resumeToken` was issued by the
- * room in `session.issued`; `accountToken` optionally (re)links a quick
- * account. Both are optional on the wire so the oldest v1 fixture stays
- * valid; the room rejects a resume without a token as UNAUTHORIZED.
- */
 export const resumeCommandSchema = z.strictObject({
   type: z.literal('room.resume'),
   resumeToken: opaqueTokenSchema.optional(),
   accountToken: opaqueTokenSchema.optional(),
 })
 
-/**
- * `recentWordIds`: word ids this browser met recently (dealt less often to
- * this player as drawer). `recentAvoidIds`: the stricter subset it drew or
- * reported as "seen it", newest first, which this player is not dealt again
- * as drawer while fresh words remain, like an account's history. Both only
- * shape the joining player's own cards (and their teammates' drafts a
- * little), so the room can take them on trust.
- */
 export const joinCommandSchema = z.strictObject({
   type: z.literal('room.join'),
   displayName: z.string().trim().min(1).max(32),
@@ -110,7 +81,6 @@ export const leaveCommandSchema = z.strictObject({
 
 export const accountLinkCommandSchema = z.strictObject({
   type: z.literal('account.link'),
-  /** null unlinks the account from this room membership. */
   accountToken: opaqueTokenSchema.nullable(),
 })
 
@@ -122,7 +92,6 @@ export const renameCommandSchema = z.strictObject({
 export const lobbyTeamCommandSchema = z.strictObject({
   type: z.literal('lobby.team'),
   team: teamIdSchema,
-  /** Host only: move someone else (or a bot). Defaults to the sender. */
   memberId: memberIdSchema.optional(),
 })
 
@@ -135,7 +104,6 @@ export const lobbyReadyCommandSchema = z.strictObject({
   ready: z.boolean(),
 })
 
-/** Shape-level validation only; game-core enforces ranges and allowed values. */
 export const roomSettingsPatchSchema = z.strictObject({
   rounds: z.number().int().min(1).max(32).optional(),
   drawingSeconds: z.number().int().min(10).max(600).optional(),
@@ -192,14 +160,8 @@ export const roundContinueCommandSchema = z.strictObject({
   type: z.literal('round.continue'),
 })
 
-/**
- * Development only: the host ends the current phase now, as its deadline
- * would. The room server refuses it unless its dev tools are switched on
- * (`DEV_TOOLS=true`, set by the local `pnpm dev` script only).
- */
 export const devSkipPhaseCommandSchema = z.strictObject({
   type: z.literal('dev.skip-phase'),
-  /** End the round with the host's team winning or losing it. */
   outcome: z.enum(['win', 'lose']).optional(),
 })
 
@@ -213,10 +175,6 @@ export const draftSeenCommandSchema = z.strictObject({
   optionId: optionIdSchema,
 })
 
-/**
- * Shared-word picker: the card being considered before locking it in (null
- * clears it). The other team's drawer watches it live.
- */
 export const draftHighlightCommandSchema = z.strictObject({
   type: z.literal('draft.highlight'),
   optionId: optionIdSchema.nullable(),
@@ -227,10 +185,6 @@ export const draftReplacementReasonSchema = z.enum([
   'unknown-definition',
 ])
 
-/**
- * Reasoned replacement command. `draft.seen` remains accepted so a rolling
- * deployment can drain older clients without translating their command ids.
- */
 export const draftReplaceCommandSchema = z.strictObject({
   type: z.literal('draft.replace'),
   optionId: optionIdSchema,
@@ -250,13 +204,6 @@ export const hintCommandSchema = z.strictObject({
 
 export const drawingBatchCommandSchema = z.strictObject({
   type: z.literal('drawing.batch'),
-  /**
-   * The canvas these operations were drawn on (the view's round or showdown
-   * `canvasId`). Optional for older clients. When present, the room refuses
-   * the batch with a non-retryable `STALE_CLIENT` error unless it is still
-   * the sender's drawable canvas, so ink in flight when a round or showdown
-   * card ends never lands on the next canvas.
-   */
   canvasId: canvasIdSchema.optional(),
   operations: z
     .array(drawingOperationSchema)
@@ -264,15 +211,6 @@ export const drawingBatchCommandSchema = z.strictObject({
     .max(MAX_DRAWING_OPERATIONS_PER_BATCH),
 })
 
-/**
- * Asks the room for fresh copies of every canvas this member may see right
- * now: full snapshots (plus in-progress strokes) of the canvases they may
- * see in full, previews of the ones they may only preview, under the same
- * per-viewer access rules as every other delivery. The room changes nothing
- * and acks once they are sent. A lightweight resync after local ink was
- * dropped unsent; older rooms refuse it as `BAD_COMMAND`, so clients fall
- * back to reconnecting.
- */
 export const canvasSyncCommandSchema = z.strictObject({
   type: z.literal('canvas.sync'),
 })

@@ -6,10 +6,6 @@ import {
   isNormalizedPoint,
 } from './model'
 
-/**
- * Finds the visually topmost completed stroke intersecting a normalized point.
- * `radius` is normalized like stroke width; the stroke's own half-width is added.
- */
 export function findTopStrokeAtPoint(
   source: DrawingState | DrawingDocument,
   point: NormalizedPoint,

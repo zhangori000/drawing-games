@@ -1,13 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `sports` pack. Ids derive from `sports/<slug(term)>`; never rename a
- * term in place — deactivate it and add a new entry instead.
- */
 export const SPORTS_PACK: WordPackData = {
   id: 'sports',
   words: [
-    // Easy
     {
       term: 'soccer ball',
       difficulty: 'easy',
@@ -368,7 +363,6 @@ export const SPORTS_PACK: WordPackData = {
         'A black-and-white squared banner waved when the winning race car crosses the line.',
     },
 
-    // Medium
     {
       term: 'volleyball',
       difficulty: 'medium',
@@ -711,7 +705,6 @@ export const SPORTS_PACK: WordPackData = {
         'Bulky padded armor worn under a football jersey that makes players look huge.',
     },
 
-    // Hard
     {
       term: 'tug of war',
       difficulty: 'hard',

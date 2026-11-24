@@ -11,11 +11,6 @@ import {
 
 import { ACCOUNT_LIMITS } from './limits';
 
-/**
- * Defensive copies of room-sourced records. The GameRoom is trusted, but RPC
- * arguments cross a serialization boundary, so the actor only persists
- * records whose shape it recognises and strips any extra fields.
- */
 type UnknownRecord = Readonly<Record<string, unknown>>;
 
 function isRecord(value: unknown): value is UnknownRecord {
@@ -63,7 +58,6 @@ export function sanitizeWordEvent(value: unknown): WordHistoryEvent | null {
 		return null;
 	}
 	const event: WordHistoryEvent = { wordId, term, packId, difficulty, role, solved, solveMs, points, atMs, roomCode };
-	// Optional marker for Showdown relay cards; anything but `true` is dropped.
 	return value.showdown === true ? { ...event, showdown: true } : event;
 }
 
@@ -79,7 +73,6 @@ function sanitizeMemberStats(value: unknown): MemberMatchStats | null {
 		}
 		stats[key] = raw;
 	}
-	// Every key of MemberMatchStats was checked above.
 	return stats as unknown as MemberMatchStats;
 }
 
@@ -105,13 +98,6 @@ export function sanitizeMatchSummary(value: unknown): MatchSummaryRecord | null 
 	return { roomCode, matchNumber, endedAtMs, team, result, teamScore, opponentScore, endedReason, withBots, roundsPlayed, stats };
 }
 
-/**
- * Turns control characters into spaces, then cleans like a room member name
- * (`cleanDisplayName`: zero-width, bidi and other invisible format
- * characters stripped, whitespace collapsed, length capped). Returns null
- * when nothing visible is left, so a name cannot be blank on /me or in a
- * room.
- */
 export function sanitizeDisplayName(value: string): string | null {
 	return cleanDisplayName(value.replace(/\p{Cc}/gu, ' '), ACCOUNT_LIMITS.maxDisplayNameLength);
 }

@@ -9,7 +9,6 @@ import type { RoomEffect, RoomPhase } from './types'
 
 const ACCOUNT = 'cy-acct'
 
-/** Where in the match the guest links their new account. */
 type LinkPoint = RoomPhase | 'never'
 
 function link(driver: RoomDriver, accountId: string | null = ACCOUNT): void {
@@ -40,11 +39,6 @@ function setup(cyAccount: string | null): RoomDriver {
   return driver
 }
 
-/**
- * A fixed two-round match with a showdown in which Cy draws, reports a
- * card, misses, and guesses; `linkAt` runs once when that phase is first
- * entered (`stats` = the final screen).
- */
 function playMatch(driver: RoomDriver, linkAt: LinkPoint): void {
   let linked = false
   const maybeLink = () => {
@@ -56,7 +50,6 @@ function playMatch(driver: RoomDriver, linkAt: LinkPoint): void {
   for (let round = 1; round <= 2; round += 1) {
     maybeLink()
     if (round === 1) {
-      // Cy draws first for B and reports a card as already seen.
       expect(driver.drawer('B')).toBe('cy')
       const card = driver.teamRound('B').options[0]!
       driver.ok({
@@ -68,7 +61,6 @@ function playMatch(driver: RoomDriver, linkAt: LinkPoint): void {
     }
     driver.pickWords()
     maybeLink()
-    // Only A solves, so Cy misses Di's word in round 2.
     driver.solve('A')
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.state.phase).toBe('round-results')
@@ -77,7 +69,6 @@ function playMatch(driver: RoomDriver, linkAt: LinkPoint): void {
   }
   expect(driver.state.phase).toBe('showdown')
   maybeLink()
-  // Relay: Cy draws B's first card, then guesses Di's.
   expect(driver.state.match!.showdown!.teams.B.drawerId).toBe('cy')
   driver.solve('B', 'di')
   driver.solve('B', 'cy')
@@ -103,7 +94,6 @@ function accountEffects(effects: readonly RoomEffect[], accountId: string) {
   return { words, summaries }
 }
 
-/** What the account would have received had Cy been signed in all along. */
 function controlRun() {
   const driver = setup(ACCOUNT)
   playMatch(driver, 'never')
@@ -128,7 +118,6 @@ describe('crediting a match to an account linked late', () => {
     const rounds = control.words.filter((event) => event.showdown !== true)
     expect(rounds.length).toBeGreaterThan(0)
     expect(rounds.every((event) => !('showdown' in event))).toBe(true)
-    // The same word can appear as a round word and as its relay card.
     const relayDrew = relay.find((event) => event.role === 'drew')!
     expect(
       rounds.some(
@@ -196,7 +185,6 @@ describe('crediting a match to an account linked late', () => {
     driver.pickWords()
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
-    // Round 2: Eve joins Team B, then the match plays out.
     driver.join('eve', 'Eve', { team: 'B' })
     const joinedAtMs = driver.now
     while (driver.state.phase !== 'stats') {
@@ -219,14 +207,12 @@ describe('crediting a match to an account linked late', () => {
 
   it('sends one summary with both seats when a player leaves and rejoins', () => {
     const driver = setup(ACCOUNT)
-    // Round 1: Cy draws for B, then leaves on the results screen.
     expect(driver.drawer('B')).toBe('cy')
     driver.pickWords()
     driver.solve('B', 'di')
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.state.phase).toBe('round-results')
     driver.ok({ type: 'member.leave', memberId: 'cy' })
-    // Back by code with the same account: a new seat that guesses in round 2.
     driver.join('cy2', 'Cy', { team: 'B', accountId: ACCOUNT })
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     driver.pickWords()
@@ -272,13 +258,10 @@ describe('crediting a match to an account linked late', () => {
     const driver = setup(null)
     playMatch(driver, 'never')
     const credit = () => driver.view('cy').me?.matchCredit
-    // A guest who played: nothing saved yet, so signing up would save it.
     expect(credit()).toEqual({ played: true, savedTo: null })
     link(driver)
     expect(credit()).toEqual({ played: true, savedTo: ACCOUNT })
 
-    // Signed out on /me, then into a different account: the match stays
-    // with the first one, and the view says so.
     link(driver, null)
     expect(credit()).toEqual({ played: true, savedTo: ACCOUNT })
     link(driver, 'other-acct')
@@ -301,7 +284,6 @@ describe('crediting a match to an account linked late', () => {
       played: true,
       savedTo: ACCOUNT,
     })
-    // Other seats: guests with nothing saved.
     expect(driver.view('di').me?.matchCredit).toEqual({
       played: true,
       savedTo: null,
@@ -332,7 +314,6 @@ describe('crediting a match to an account linked late', () => {
   it('shows the match as saved to a player back on a new seat after it ended', () => {
     const driver = setup(ACCOUNT)
     playMatch(driver, 'never')
-    // Cy's tab is gone; back by code on the final screen as a new seat.
     driver.ok({ type: 'member.leave', memberId: 'cy' })
     driver.join('cy2', 'Cy', { team: 'B', accountId: ACCOUNT })
     expect(driver.effects).toEqual([])
@@ -340,7 +321,6 @@ describe('crediting a match to an account linked late', () => {
       played: true,
       savedTo: ACCOUNT,
     })
-    // A guest who joins now has nothing saved, whatever others' seats have.
     driver.join('eve', 'Eve', { team: 'A' })
     expect(driver.view('eve').me?.matchCredit).toEqual({
       played: false,
@@ -351,7 +331,6 @@ describe('crediting a match to an account linked late', () => {
 
   it('sends the summary once to a seat that signed out before the end and back in after', () => {
     const driver = setup(ACCOUNT)
-    // Cy plays round 1 signed in, signs out in round 2, and the match ends.
     driver.pickWords()
     driver.solve('B', 'di')
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
@@ -368,8 +347,6 @@ describe('crediting a match to an account linked late', () => {
     })
     const wordsBefore = accountEffects(driver.history, ACCOUNT).words
 
-    // Back in on the final screen: the result arrives, the words do not
-    // arrive twice, and a second sign-in sends nothing more.
     link(driver)
     expect(driver.effects.map((effect) => effect.type)).toEqual([
       'account.match',
@@ -397,7 +374,6 @@ describe('crediting a match to an account linked late', () => {
   })
 })
 
-/** Solo practice: Pat (with an account) and a bot on A, two bots on B. */
 function practice(): RoomDriver {
   const driver = new RoomDriver({ seed: 21 })
   driver.join('pat', 'Pat', { team: 'A', accountId: 'pat-acct' })
@@ -409,7 +385,6 @@ function practice(): RoomDriver {
   return driver
 }
 
-/** The team's drawer picks their first card (if the draft is still open). */
 function pickFor(driver: RoomDriver, team: 'A' | 'B'): void {
   if (driver.state.phase !== 'word-draft') return
   const teamRound = driver.teamRound(team)
@@ -449,7 +424,6 @@ describe('play nobody was there for', () => {
       driver.history.filter((effect) => effect.type.startsWith('account.')),
     ).toEqual([])
 
-    // Back later: Pat finds the lobby and can start a fresh match.
     driver.ok({ type: 'member.presence', memberId: 'pat', connected: true })
     driver.ok({ type: 'match.start', actorId: 'pat' })
     expect(driver.state.match?.number).toBe(2)
@@ -482,7 +456,6 @@ describe('play nobody was there for', () => {
 
   it('records no drew, offered, or missed for a round someone was away for', () => {
     const driver = setup(ACCOUNT)
-    // Round 1: Cy (B's drawer) and Di both lock their phones in the draft.
     driver.ok({ type: 'member.presence', memberId: 'cy', connected: false })
     driver.ok({ type: 'member.presence', memberId: 'di', connected: false })
     pickFor(driver, 'A')
@@ -499,7 +472,6 @@ describe('play nobody was there for', () => {
     expect(accountEffects(driver.history, ACCOUNT).words).toEqual([])
     expect(driver.state.match!.stats.cy!.roundsDrawn).toBe(0)
 
-    // Back for round 2 (Di draws): Cy gets "missed" as usual.
     driver.ok({ type: 'member.presence', memberId: 'cy', connected: true })
     driver.ok({ type: 'member.presence', memberId: 'di', connected: true })
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
@@ -534,7 +506,6 @@ describe('play nobody was there for', () => {
       played: false,
       savedTo: null,
     })
-    // Ana, who played, gets hers as usual.
     expect(accountEffects(driver.history, 'ana-acct').summaries).toHaveLength(1)
     expect(driver.view('ana').me?.matchCredit).toEqual({
       played: true,

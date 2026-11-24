@@ -37,17 +37,10 @@ export interface SeatGateProps {
   readonly status: RoomConnectionStatus
   readonly savedSeat: SavedSeatSummary | null
   readonly actions: RoomActions
-  /** `?practice=1`: a solo room with bots, so there is no team to pick. */
   readonly practice: boolean
-  /** The team a practice player is seated on; null lets the room choose. */
   readonly practiceTeam: TeamId | null
 }
 
-/**
- * How a browser takes a seat: a tab that already plays here resumes on its
- * own (never reaches this screen); a seat saved by another tab is offered as
- * "Continue as X"; otherwise the join form.
- */
 export function SeatGate({
   roomCode,
   status,
@@ -127,10 +120,8 @@ export function SeatGate({
   )
 }
 
-/** What a join asks for: a team, or `any` (the server balances). */
 type TeamChoice = TeamId | 'any'
 
-/** Phases in which a newcomer joins a match already under way. */
 const MATCH_PHASES: ReadonlySet<RoomInfo['phase']> = new Set([
   'word-draft',
   'drawing',
@@ -140,13 +131,6 @@ const MATCH_PHASES: ReadonlySet<RoomInfo['phase']> = new Set([
 
 const NAME_NEEDED = 'Type a name so your team knows who you are.'
 
-/**
- * Joining takes two steps, for the room's creator too. First a name
- * (prefilled with the account's or the last one typed), then both teams as
- * they are right now, where tapping a team joins it. A player who typed
- * their name with the code on the home page starts on the teams. A practice
- * room has no team to pick, so its name step joins.
- */
 function JoinForm({
   roomCode,
   joining,
@@ -290,7 +274,6 @@ function JoinForm({
   )
 }
 
-/** Step two: both teams as they stand (refreshed every few seconds). */
 function TeamStep({
   roomCode,
   displayName,
@@ -358,7 +341,6 @@ function TeamStep({
   )
 }
 
-/** One team as it stands now, with the button that joins it. */
 function TeamColumn({
   team,
   seats,
@@ -367,7 +349,6 @@ function TeamColumn({
   onJoin,
 }: {
   readonly team: TeamId
-  /** Null until the room's first answer. */
   readonly seats: readonly RoomInfoSeat[] | null
   readonly pending: boolean
   readonly disabled: boolean
@@ -377,8 +358,6 @@ function TeamColumn({
   const full = seats !== null && seats.length >= MAX_MEMBERS_PER_TEAM
   const joinable = !disabled && !full
   return (
-    // A tap anywhere on the card joins (the button inside is what keyboards
-    // and screen readers use).
     <section
       aria-label={`${name} team`}
       data-testid={`join-team-${team}`}
@@ -464,11 +443,8 @@ function AccountLine({
     )
   }
   return (
-    // Flex items wrap whole, so on a phone the text takes one line and the
-    // two links (44 px tall) share the next instead of splitting a sentence.
     <p className="flex flex-wrap items-center gap-x-1.5 rounded-xl border-2 border-dashed border-black/25 px-4 py-1 text-sm text-black/65">
       <span className="py-1">Playing as a guest · Save your stats:</span>
-      {/* Each link opens the matching tab of /account. */}
       <span className="flex items-center gap-x-1.5">
         <Link href={loginHref} className={INLINE_LINK_CLASS}>
           Log in

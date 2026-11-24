@@ -23,14 +23,6 @@ function releasedOverItsTarget(event: PointerEvent<HTMLElement>): boolean {
   )
 }
 
-/**
- * Handlers for a control that must not take focus from a text field when it
- * is tapped (so a phone keyboard stays up). Preventing the pointer-down
- * keeps the focus, but WebKit then sends no click for a touch, so the press
- * is also recognised from the pointer-up: the click runs it when one
- * arrives, and a short timer runs it when none does. It runs exactly once
- * per press, and Enter or Space on the focused control still works.
- */
 export function usePressKeepingFocus(
   onPress: () => void,
 ): PressKeepingFocusHandlers {

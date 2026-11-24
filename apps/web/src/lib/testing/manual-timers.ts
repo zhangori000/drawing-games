@@ -5,7 +5,6 @@ interface Task {
   readonly callback: () => void
 }
 
-/** Deterministic timers for unit tests: time only moves on `advance`. */
 export class ManualTimers implements TimerApi {
   private nowMs: number
   private nextId = 1
@@ -32,7 +31,6 @@ export class ManualTimers implements TimerApi {
     return this.tasks.size
   }
 
-  /** Runs every task due within `ms`, in time order, then sets the clock. */
   advance(ms: number): void {
     const target = this.nowMs + ms
     for (;;) {

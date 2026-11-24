@@ -37,7 +37,6 @@ test('seats: a tab resumes its own seat; other tabs see the latest as an offer',
   })
   expect(loadTabSeat('ABCDE')?.memberId).toBe('ana')
 
-  // A second tab (fresh sessionStorage) joins as someone new.
   const firstTab = new Map([['dd.tab.ABCDE', session.getItem('dd.tab.ABCDE')]])
   session.clear()
   expect(loadTabSeat('ABCDE')).toBeNull()
@@ -48,7 +47,6 @@ test('seats: a tab resumes its own seat; other tabs see the latest as an offer',
     displayName: 'Ben',
   })
 
-  // Back in the first tab: its own seat still resumes.
   session.clear()
   session.setItem('dd.tab.ABCDE', firstTab.get('dd.tab.ABCDE') ?? '')
   expect(loadTabSeat('ABCDE')).toMatchObject({
@@ -119,7 +117,6 @@ test('word history keeps 300 newest valid ids without duplicates', () => {
   const history = getWordHistory()
   expect(history.avoid).toHaveLength(300)
   expect(history.avoid[0]).toBe('pack/word-0')
-  // Soft never repeats an avoided word, and still keeps up to 300.
   expect(history.soft.some((id) => history.avoid.includes(id))).toBe(false)
   expect(history.soft[0]).toBe('pack/word-300')
 
@@ -130,9 +127,7 @@ test('word history keeps 300 newest valid ids without duplicates', () => {
 test('words a guest drew or reported "seen it" stay strict when met again', () => {
   installMemoryStorage()
   recordWordHistory({ soft: ['food/pizza', 'animals/cat'] })
-  // Drew the cat: it moves from soft to avoid.
   recordWordHistory({ avoid: ['animals/cat'], soft: ['nature/volcano'] })
-  // Seen again later as the other team's word: still avoided.
   recordWordHistory({ soft: ['animals/cat'] })
   expect(getWordHistory()).toEqual({
     avoid: ['animals/cat'],
@@ -168,14 +163,11 @@ test('a name typed with the code on the home page is kept for that room in this 
   saveJoinName('ABCDE', '  Mina   Lee ')
   expect(loadJoinName('ABCDE')).toBe('Mina Lee')
   expect(loadJoinName('OTHER')).toBeNull()
-  // It is also the name the next join form starts with.
   expect(getRememberedDisplayName()).toBe('Mina Lee')
 
-  // A blank name hands nothing over and keeps the last one.
   saveJoinName('OTHER', '   ')
   expect(loadJoinName('OTHER')).toBeNull()
 
-  // Another tab (fresh sessionStorage) is asked for its own name.
   session.clear()
   expect(loadJoinName('ABCDE')).toBeNull()
 

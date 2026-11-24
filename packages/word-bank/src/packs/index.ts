@@ -25,7 +25,6 @@ import { MUSIC_ARTS_PACK } from './music-arts'
 import { HOLIDAYS_PACK } from './holidays'
 import { PHRASES_PACK } from './phrases'
 
-/** Every curated pack, in display order (matches WORD_PACKS). */
 export const CURATED_PACKS: readonly WordPackData[] = Object.freeze([
   EVERYDAY_PACK,
   ANIMALS_PACK,

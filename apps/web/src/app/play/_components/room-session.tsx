@@ -13,18 +13,15 @@ import type { GuessFeedback, RoomActions } from '@/lib/realtime/use-room'
 
 import type { Pending } from '../_lib/use-pending'
 
-/** Pack metadata plus its word count, computed on the server. */
 export interface PackInfo {
   readonly id: string
   readonly name: string
   readonly description: string
   readonly kidFriendly: boolean
   readonly wordCount: number
-  /** The category this pack is a subcategory of; null when it stands alone. */
   readonly category: { readonly id: string; readonly name: string } | null
 }
 
-/** Everything a seated player's screens need, shared through context. */
 export interface RoomSession {
   readonly roomCode: string
   readonly view: RoomView
@@ -47,7 +44,6 @@ export function useRoomSession(): RoomSession {
   return session
 }
 
-/** Members by id, plus the roster of each team in rotation order. */
 export function useMembers(): {
   readonly byId: ReadonlyMap<string, MemberView>
   readonly team: (team: TeamId) => readonly MemberView[]

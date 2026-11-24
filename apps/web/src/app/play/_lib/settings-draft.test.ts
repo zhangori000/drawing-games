@@ -57,7 +57,6 @@ describe('togglePackIds', () => {
     expect(
       togglePackIds({ ...only, customWords: words.slice(0, 5) }, 'animals'),
     ).toHaveProperty('refused')
-    // Mixed into packs, custom words alone are not enough.
     expect(
       togglePackIds(
         { ...only, customWordsMode: 'mix', customWords: words },
@@ -67,8 +66,6 @@ describe('togglePackIds', () => {
   })
 
   it('keeps every quick tap when clearing all packs but one', () => {
-    // Taps made within the debounce merge into one packIds edit; each tap
-    // starts from the draft, so the merged value is never empty.
     let packIds: readonly string[] = ['animals', 'food', 'sports']
     const refused: string[] = []
     for (const packId of ['animals', 'food', 'sports']) {
@@ -138,7 +135,6 @@ describe('settings draft bookkeeping', () => {
     expect(batch.map(([key]) => key)).toEqual(['drawingSeconds'])
     expect(next.drawingSeconds?.phase).toBe('sent')
     expect(next.rounds).toBe(acked)
-    // A newer room view already holds the acked edit.
     const newer = { ...server, rounds: 4 }
     expect(takePending(entries, newer).next.rounds).toBeUndefined()
   })
@@ -148,7 +144,6 @@ describe('settings draft bookkeeping', () => {
       { rounds: pending(4, 1), drawingSeconds: pending(60, 2) },
       server,
     )
-    // The host changed rounds again while the batch was in flight.
     const later: DraftEntries = { ...sent.next, rounds: pending(8, 3) }
     const refused = settleBatch(later, sent.batch, false, server)
     expect(refused.rounds?.value).toBe(8)

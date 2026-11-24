@@ -1,13 +1,11 @@
 const UINT32_RANGE = 0x1_0000_0000
 
-/** Maps any number to a uint32 PRNG state (non-finite values become 0). */
 export function normalizeSeed(seed: number): number {
   if (!Number.isFinite(seed)) return 0
   const integer = Math.trunc(seed)
   return ((integer % UINT32_RANGE) + UINT32_RANGE) % UINT32_RANGE
 }
 
-/** One mulberry32 step: the next state and a uniform float in [0, 1). */
 function stepRandom(state: number): {
   readonly state: number
   readonly value: number
@@ -19,10 +17,6 @@ function stepRandom(state: number): {
   return { state: next, value: ((t ^ (t >>> 14)) >>> 0) / UINT32_RANGE }
 }
 
-/**
- * Seeded random source for one reducer call. The caller copies `state` back
- * into `RoomState.rngState`, so every random choice is reproducible.
- */
 export class Rng {
   #state: number
 
@@ -40,7 +34,6 @@ export class Rng {
     return step.value
   }
 
-  /** Uniform integer in [min, max] (inclusive). */
   int(min: number, max: number): number {
     if (max <= min) return min
     return min + Math.floor(this.next() * (max - min + 1))
@@ -51,7 +44,6 @@ export class Rng {
     return items[Math.floor(this.next() * items.length)] as T
   }
 
-  /** Fisher–Yates; returns a new array. */
   shuffle<T>(items: readonly T[]): T[] {
     const result = [...items]
     for (let index = result.length - 1; index > 0; index -= 1) {

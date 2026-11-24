@@ -4,7 +4,6 @@ import type {
   Stroke,
 } from '@drawing-games/drawing-model'
 
-/** Every device sees the same proportions; the paper is letterboxed. */
 export const PAPER_ASPECT = 4 / 3
 export const MAX_DEVICE_PIXEL_RATIO = 2
 
@@ -21,11 +20,6 @@ export function fitPaper(
   }
 }
 
-/**
- * Paints a drawing onto a canvas. Completed strokes are cached in an
- * offscreen layer that only re-renders when the document or size changes, so
- * a drawer's frame while dragging costs one blit plus the live stroke.
- */
 export class DrawingPainter {
   private layer: HTMLCanvasElement | null = null
   private layerDocument: DrawingDocument | null = null
@@ -82,7 +76,6 @@ export class DrawingPainter {
   }
 }
 
-/** Width is relative to the paper's short side, matching the canvas lab. */
 export function paintStroke(
   context: CanvasRenderingContext2D,
   stroke: Stroke,
@@ -114,8 +107,6 @@ export function paintStroke(
     return
   }
 
-  // Quadratic curves through segment midpoints smooth jittery input without
-  // moving the stroke away from the sampled points.
   context.beginPath()
   context.moveTo(first.x * width, first.y * height)
   let previous = first

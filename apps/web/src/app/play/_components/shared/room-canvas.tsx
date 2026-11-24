@@ -18,7 +18,6 @@ export interface ReadOnlyCanvasProps {
   readonly testId?: string
 }
 
-/** A canvas this viewer has full access to, drawn from the canvas store. */
 export function ReadOnlyCanvas({
   canvasId,
   label,
@@ -37,7 +36,6 @@ export function ReadOnlyCanvas({
   )
 }
 
-/** A small fixed-ratio thumbnail of a finished drawing. */
 export function CanvasThumb({
   canvasId,
   label,
@@ -67,7 +65,6 @@ export interface DrawerCanvasProps {
   readonly testId?: string
 }
 
-/** The active drawer's interactive paper; ops stream to the room. */
 export function DrawerCanvas({
   canvasId,
   label,
@@ -94,7 +91,6 @@ export function DrawerCanvas({
   )
 }
 
-/** The other team's drawing as the server's coarse preview grid. */
 export function OpponentPreview({
   canvasId,
   label,

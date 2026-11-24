@@ -19,7 +19,6 @@ test('missing or relative values fall back to the default', () => {
 })
 
 test.each([
-  // Decoded forms of ?next=/%09/…, /%0a/…, /%0d/… (the URL parser strips these).
   '/\t/example.com/pwn',
   '/\n/example.com/pwn',
   '/\r/example.com/pwn',
@@ -28,17 +27,14 @@ test.each([
   '/ /example.com',
   '/\u0000/example.com',
   '/\u007f/example.com',
-  // Backslashes are treated like slashes by browsers.
   '/\\example.com',
   '/\\/example.com',
   '\\\\example.com',
-  // Protocol-relative and absolute URLs.
   '//example.com',
   '///example.com',
   'https://example.com',
   'http:/example.com',
   'javascript:alert(1)',
-  // Encoded separators and dot segments that collapse into `//host`.
   '/%2F%2Fexample.com',
   '/%2f/example.com',
   '/%5C/example.com',

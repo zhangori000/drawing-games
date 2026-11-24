@@ -6,7 +6,6 @@ import type { Choice } from '../../_lib/settings-options'
 import type { SettingsDraft } from '../../_lib/use-settings-draft'
 import { ChoiceGroup, Toggle } from '../shared/controls'
 
-/** Who picks on a tie (game-core's `chooseWordPicker` is the rule). */
 const TIE_RULE =
   'If the score is tied, the team that didn’t pick last time picks (Team 1 goes first).'
 
@@ -29,11 +28,6 @@ const PICKER_CHOICES: readonly Choice<SharedWordPicker>[] = [
   },
 ]
 
-/**
- * "Same word for both teams" and who picks it (game-core's `sharedWord` and
- * `sharedWordPicker`). The two controls only; the settings panel places
- * them.
- */
 export function SharedWordSettings({
   draft,
   editable,

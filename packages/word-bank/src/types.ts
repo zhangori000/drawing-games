@@ -14,9 +14,7 @@ export interface WordBankGenerationRequest {
 }
 
 export interface WordCandidate {
-  /** Trimmed display form safe to render as plain text. */
   readonly text: string
-  /** Unicode-normalized, case-folded form used for matching and deduplication. */
   readonly normalizedText: string
   readonly difficulty: WordDifficulty
   readonly tags: readonly string[]
@@ -25,23 +23,16 @@ export interface WordCandidate {
 export type GeneratorSource = 'curated' | 'model-generated'
 
 export interface GeneratorIdentity {
-  /** Domain-owned adapter identifier, not a vendor enum. */
   readonly id: string
   readonly version: string
-  /** Prompt, catalog, or other adapter configuration version. */
   readonly configurationVersion?: string
 }
 
 export interface ModelIdentity {
-  /** Opaque model name supplied by an adapter. */
   readonly id: string
   readonly revision?: string
 }
 
-/**
- * Provider-neutral lineage. A model-backed adapter supplies `model`; the local
- * curated generator does not pretend to have one.
- */
 export interface GeneratorMetadata {
   readonly source: GeneratorSource
   readonly generator: GeneratorIdentity
@@ -72,10 +63,6 @@ export interface WordBankGenerationContext {
   readonly signal: AbortSignal
 }
 
-/**
- * Domain-owned port. Implementations may call any future provider, but their
- * response stays `unknown` until this package validates it at runtime.
- */
 export interface WordBankGenerator {
   generate(
     request: WordBankGenerationRequest,
@@ -83,7 +70,6 @@ export interface WordBankGenerator {
   ): Promise<unknown>
 }
 
-/** Convenience shape for adapter authors; the boundary still treats it as unknown. */
 export interface WordBankGeneratorEnvelope {
   readonly payload: unknown
   readonly metadata: unknown
@@ -112,7 +98,6 @@ export type ValidationResult<T> =
   | {
       readonly ok: true
       readonly value: T
-      /** Non-blocking issues, such as invalid extra candidates that were dropped. */
       readonly issues: readonly ValidationIssue[]
     }
   | {
@@ -121,7 +106,6 @@ export type ValidationResult<T> =
     }
 
 export interface WordBankValidationPolicy {
-  /** Exact normalized terms that may never enter a bank. */
   readonly blockedTerms: readonly string[]
   readonly maxCandidateCharacters: number
   readonly maxWordsPerCandidate: number

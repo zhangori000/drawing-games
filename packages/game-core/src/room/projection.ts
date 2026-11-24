@@ -92,10 +92,8 @@ import {
   surrenderVoteInProgress,
 } from './votes'
 
-/** Everything a projection needs about who is looking. */
 interface Viewer {
   readonly state: RoomState
-  /** null for non-members (and members who left). */
   readonly member: RoomMember | null
   readonly now: number
 }
@@ -106,12 +104,6 @@ function seconds(ms: number): number {
   return Math.round(ms / 100) / 10
 }
 
-/**
- * The team feed. "So close" and "part right" are private to the guesser and
- * to the drawer (who knows the word anyway and can steer the drawing); other
- * teammates see those guesses as plain wrong ones, so nobody can copy a
- * near miss into a solve.
- */
 function guessViews(
   viewer: Viewer,
   guesses: readonly GuessRecord[],
@@ -132,18 +124,8 @@ function guessViews(
   })
 }
 
-/* ------------------------------------------------------------------------ */
-/* Room-wide parts                                                          */
-/* ------------------------------------------------------------------------ */
-
 const NO_CUSTOM_WORDS: readonly string[] = Object.freeze([])
 
-/**
- * Custom words are answers: only the current host (who typed them) gets the
- * list, in every phase. Everyone else gets the count. Rematches reuse the
- * list, so it stays hidden on the final screen too; drawn words are revealed
- * one by one in results like any other word.
- */
 function settingsView(viewer: Viewer): RoomSettingsView {
   const { state, member } = viewer
   const settings = state.settings
@@ -223,8 +205,6 @@ function lobbyView(state: RoomState): LobbyView {
     canStart: blockers.length === 0,
     blockers,
     poolSize: pool.length,
-    // Same id-or-answer-key rule as the draft, so a custom "chair" is not
-    // fresh for someone who drew the curated one.
     freshWordCount: countFreshWords(pool, remembered),
     unusedWordCount: unused,
     repeatsFromRound: firstRepeatRound(state.settings, unused),
@@ -251,10 +231,6 @@ function matchSummaryView(
     winStreak: match.winStreak,
   }
 }
-
-/* ------------------------------------------------------------------------ */
-/* Live round                                                               */
-/* ------------------------------------------------------------------------ */
 
 function optionView(
   option: DraftOption,
@@ -327,13 +303,9 @@ function myTeamRoundView(
   const settings = state.settings
   const teamRound = round.teams[member.team]
   const amDrawer = teamRound.drawerId === member.id
-  // Held this turn before a takeover (saw the cards), or joined while it
-  // was under way (maybe that drawer back as a new seat): sits this word out.
   const sittingOut = amDrawer ? null : sitOutReason(teamRound, member.id)
   const chosen = chosenOption(teamRound)
   const drawing = state.phase === 'drawing'
-  // While opponents see the draft cards, guessers get nothing that tells
-  // the cards apart (see `ownWordCluesAllowed`).
   const clues = ownWordCluesAllowed(settings)
   const lengthVisible =
     !amDrawer &&
@@ -410,16 +382,11 @@ function opponentRoundView(
   const teamRound = round.teams[team]
   const visibility = state.settings.opponentDraftVisibility
   const seesDraft = member !== null && state.phase === 'word-draft'
-  // Someone who joins once the cards are dealt (say, a second tab on the
-  // other team) never gets this draft's cards.
   const seesOwnWordCards =
     seesDraft &&
     opponentCardsVisible(state.settings) &&
     round.wordPicker === undefined &&
     member.joinedAtMs <= round.startedAtMs
-  // A shared word is the other team's answer too: of that team only its
-  // drawer, who will draw it anyway, watches the picker choose. A drawer
-  // who hands the turn over mid-draft sits the word out (former drawer).
   const watchesSharedPick =
     seesDraft &&
     round.wordPicker === team &&
@@ -471,10 +438,6 @@ function roundView(viewer: Viewer, round: RoundState): RoundView {
     ),
   }
 }
-
-/* ------------------------------------------------------------------------ */
-/* Results, showdown, final                                                 */
-/* ------------------------------------------------------------------------ */
 
 function resultTeamView(
   state: RoomState,
@@ -542,8 +505,6 @@ function showdownMineView(
   const teamState = showdown.teams[team]
   const finished = teamState.finishedAtMs !== null
   const amDrawer = member !== null && teamState.drawerId === member.id
-  // Held the active card before a takeover, or joined while it was up, so
-  // may not guess it.
   const sittingOut =
     member === null || amDrawer || finished
       ? null
@@ -643,11 +604,6 @@ function byTeam(value: (team: TeamId) => number): TeamScores {
   return { A: value('A'), B: value('B') }
 }
 
-/**
- * Every participant, in join order. Left members keep their names and are
- * marked `left` (a player who rejoined under the same name is a new seat);
- * those who left without drawing, guessing, or scoring are omitted.
- */
 function finalMembers(
   state: RoomState,
   match: MatchState,
@@ -721,12 +677,10 @@ function surrenderView(
   }
 }
 
-/** Phases in which a team may vote to forfeit (`SURRENDER_PHASES`). */
 function forfeitPhase(phase: RoomState['phase']): boolean {
   return (SURRENDER_PHASES as readonly string[]).includes(phase)
 }
 
-/** Audience-safe projection for one viewer (null or left member → non-member). */
 export function projectView(
   state: RoomState,
   viewerId: string | null,

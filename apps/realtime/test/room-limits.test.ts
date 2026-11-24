@@ -14,7 +14,6 @@ function stroke(id: string): DrawingAction[] {
 	];
 }
 
-/** Sends every command at once (no waiting in between) and collects each answer. */
 async function flood(client: RoomSocket, commands: readonly ClientCommand[]): Promise<{ ids: string[]; outcomes: Envelope[] }> {
 	const ids = commands.map((command) => client.send(command));
 	const outcomes = await Promise.all(
@@ -41,7 +40,6 @@ function openSocketCount(roomCode: string): Promise<number> {
 
 const isView = (e: Envelope) => e.event.type === 'room.snapshot';
 
-// Time is frozen in every test: budgets refill only when a test moves the clock.
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
 });
@@ -71,18 +69,13 @@ describe('room command budgets', { timeout: 30_000 }, () => {
 			for (const error of refused) {
 				expect(error).toMatchObject({ code: 'RATE_LIMITED', retryable: true, details: { retryAfterMs: 200 } });
 			}
-			// The host saw one view per applied toggle, none for refused ones.
 			await host.barrier();
 			expect(host.count(isView)).toBe(capacity);
 
-			// Reconnecting does not refill the member's budget (the handshake
-			// itself is charged to the new socket).
 			const resumed = await resumeRoom(roomCode, guest.resumeToken ?? '');
 			const blocked = resumed.send({ type: 'lobby.ready', ready: true });
 			expect(await resumed.error(blocked)).toMatchObject({ code: 'RATE_LIMITED' });
 
-			// Refused commands were neither applied nor logged: once the budget
-			// refills, the same commandId is applied, not answered as a duplicate.
 			vi.setSystemTime(Date.now() + 1_000);
 			const firstRefused = refused[0]?.commandId ?? '';
 			const index = ids.indexOf(firstRefused);
@@ -105,7 +98,6 @@ describe('room command budgets', { timeout: 30_000 }, () => {
 			const pick = draft.round?.mine?.options?.[0];
 			if (pick === undefined) throw new Error('the host should be drawing first');
 			await run(host, { type: 'draft.select', optionId: pick.wordId });
-			// Let the bot drawer reach its pick.
 			vi.setSystemTime((draft.phaseDeadlineAtMs ?? 0) - 1);
 			expect(await runDurableObjectAlarm(stub)).toBe(true);
 			await host.view((view) => view.phase === 'drawing', 'drawing');
@@ -123,10 +115,8 @@ describe('room command budgets', { timeout: 30_000 }, () => {
 			expect(outcomes.filter((e) => e.event.type === 'command.ack')).toHaveLength(capacity - 1);
 			expect(refusals(outcomes).map((error) => error.code)).toEqual(Array(5).fill('RATE_LIMITED'));
 
-			// A resend of an applied batch (as after a reconnect) is answered, not refused.
 			host.send(first, { commandId: firstId, clientSeq: 10_000 });
 			expect((await host.ack(firstId)).event.status).toBe('duplicate');
-			// The control lane is untouched by drawing.
 			await host.barrier();
 		} finally {
 			host.close();
@@ -143,7 +133,6 @@ describe('room handshake deadline and idle cleanup', { timeout: 30_000 }, () => 
 		const openedAtMs = Date.now();
 		const lurker = await RoomSocket.open(roomCode);
 		try {
-			// The leaver's own socket is unbound but left for the client to close.
 			await run(leaver, { type: 'room.leave' });
 			const alarmAt = await runInDurableObject(stub, (_instance, state) => state.storage.getAlarm());
 			expect(alarmAt).toBe(openedAtMs + HANDSHAKE_TIMEOUT_MS);
@@ -156,7 +145,6 @@ describe('room handshake deadline and idle cleanup', { timeout: 30_000 }, () => 
 			expect(await runDurableObjectAlarm(stub)).toBe(true);
 			expect((await lurker.closed).code).toBe(4008);
 			expect((await leaver.closed).code).toBe(4008);
-			// Members are unaffected.
 			await host.barrier();
 			expect(await openSocketCount(roomCode)).toBe(1);
 		} finally {

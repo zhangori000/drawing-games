@@ -8,14 +8,10 @@ import type { CanvasPreview } from './types'
 
 export const DEFAULT_PREVIEW_COLS = 16
 export const DEFAULT_PREVIEW_ROWS = 12
-/** Every client renders the canvas at this logical width / height. */
 export const PREVIEW_CANVAS_ASPECT = 4 / 3
-/** Matches the protocol's preview limits. */
 export const MAX_PREVIEW_DIMENSION = 64
 
-/** Samples per cell length along a segment, so thin lines never skip a cell. */
 const SAMPLES_PER_CELL = 4
-/** Overlaps below this share of a cell are floating-point noise, not ink. */
 const MIN_INK_SHARE = 1e-9
 const MIN_RADIUS = 1e-6
 
@@ -24,10 +20,6 @@ interface Sample {
   readonly y: number
 }
 
-/**
- * Ink accumulator in "height units": x spans [0, aspect], y spans [0, 1], so
- * distances are isotropic and match how stroke widths are rendered.
- */
 class InkGrid {
   readonly cellWidth: number
   readonly cellHeight: number
@@ -55,7 +47,6 @@ class InkGrid {
     return id
   }
 
-  /** Spreads `amount` of ink over the square footprint of a brush at (x, y). */
   deposit(center: Sample, radius: number, amount: number, color: number) {
     const left = Math.max(0, center.x - radius)
     const right = Math.min(PREVIEW_CANVAS_ASPECT, center.x + radius)
@@ -85,7 +76,6 @@ class InkGrid {
     }
   }
 
-  /** The most-inked color per cell; ties go to the color drawn first. */
   dominantColors(): (string | null)[] {
     return this.ink.map((cell) => {
       let best: number | null = null
@@ -121,7 +111,6 @@ function unit(value: number): number {
   return Math.min(1, Math.max(0, value))
 }
 
-/** Canvas point → height units; non-finite points are dropped. */
 function toSample(point: NormalizedPoint): Sample | null {
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null
   return { x: unit(point.x) * PREVIEW_CANVAS_ASPECT, y: unit(point.y) }
@@ -132,7 +121,6 @@ function depositStroke(grid: InkGrid, stroke: Stroke) {
     ? unit(stroke.style.opacity)
     : 1
   if (opacity === 0) return
-  // Widths are fractions of the canvas's shorter side.
   const width = Number.isFinite(stroke.style.width) ? stroke.style.width : 0
   const radius = Math.max(
     MIN_RADIUS,
@@ -168,19 +156,10 @@ function depositStroke(grid: InkGrid, stroke: Stroke) {
       )
     }
   }
-  // A tap, or a drag that never moved, is a round dot.
   if (!inked)
     grid.deposit(first, radius, Math.PI * radius ** 2 * opacity, color)
 }
 
-/**
- * Rasterizes a document into a coarse grid of dominant ink colors so
- * opponents get an entertaining but unhelpful preview. Every dot and segment
- * is sampled at least `SAMPLES_PER_CELL` times per cell with its brush width,
- * and each cell reports only the color with the most ink coverage (or null).
- * Only those per-cell colors leave this function, so nothing finer than the
- * grid can be reconstructed. Deterministic; work is linear in stroke points.
- */
 export function computeCanvasPreview(
   document: DrawingDocument,
   cols: number = DEFAULT_PREVIEW_COLS,

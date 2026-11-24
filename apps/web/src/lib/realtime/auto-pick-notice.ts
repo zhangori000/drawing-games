@@ -10,13 +10,6 @@ const LABELS: Readonly<Record<WordDifficulty, string>> = {
   hard: 'Hard',
 }
 
-/**
- * When the draft clock runs out before this drawer picks, the room picks a
- * card for them and the screen jumps straight to drawing. This says so, once,
- * on that switch: "Time's up! We picked paper shredder (Hard ×1.5) for you."
- * Null for every other view change (a reload mid-round included; the word
- * banner keeps a short note for the whole round).
- */
 export function autoPickNotice(
   previous: RoomView | null,
   next: RoomView,

@@ -139,7 +139,6 @@ describe('closeThreshold', () => {
 
 describe('matchGuess', () => {
   const cases: readonly Case[] = [
-    // Formatting never costs a correct answer.
     ['cat', cat, 'correct'],
     ['CAT', cat, 'correct'],
     ['  Cat  ', cat, 'correct'],
@@ -156,7 +155,6 @@ describe('matchGuess', () => {
     ['pinata', { term: 'piñata' }, 'correct'],
     ['jack o lantern', { term: "jack-o'-lantern" }, 'correct'],
     ['moon', { term: 'the moon' }, 'correct'],
-    // Simple plurals both ways.
     ['cats', cat, 'correct'],
     ['boxes', { term: 'box' }, 'correct'],
     ['berries', { term: 'berry' }, 'correct'],
@@ -166,19 +164,16 @@ describe('matchGuess', () => {
     ['leaves', { term: 'leaf' }, 'correct'],
     ['firework', { term: 'fireworks' }, 'correct'],
     ['glass', { term: 'glasses' }, 'correct'],
-    // Aliases.
     ['bike', { term: 'bicycle', aliases: ['bike'] }, 'correct'],
     ['bikes', { term: 'bicycle', aliases: ['bike'] }, 'correct'],
     ['tv', { term: 'television', aliases: ['tv'] }, 'correct'],
     ['T.V.', { term: 'television', aliases: ['tv'] }, 'correct'],
-    // Never correct for a prefix or a stub.
     ['ca', cat, 'wrong'],
     ['c', cat, 'wrong'],
     ['bu', { term: 'bus' }, 'wrong'],
     ['gla', { term: 'glass' }, 'wrong'],
     ['glas', { term: 'glass' }, 'close'],
     ['rabbi', { term: 'rabbit' }, 'close'],
-    // Close: none for 3 letters, 1 edit up to 7, 2 edits for 8+.
     ['bat', cat, 'wrong'],
     ['act', cat, 'wrong'],
     ['bika', { term: 'bike' }, 'close'],
@@ -193,7 +188,6 @@ describe('matchGuess', () => {
     ['kangaruuu', { term: 'kangaroo' }, 'wrong'],
     ['rabbbits', { term: 'rabbit' }, 'close'],
     ['icecrem', iceCream, 'close'],
-    // Partial: a whole meaningful word of a multi-word answer.
     ['crab', hermitCrab, 'partial'],
     ['crabs', hermitCrab, 'partial'],
     ['big hermit', hermitCrab, 'partial'],
@@ -204,18 +198,15 @@ describe('matchGuess', () => {
     ['and', { term: 'raining cats and dogs' }, 'wrong'],
     ['the', { term: 'break the ice' }, 'wrong'],
     ['her', hermitCrab, 'wrong'],
-    // Containing a single-word answer among other words is not correct.
     ['big cat', cat, 'wrong'],
     ['cat dog', cat, 'wrong'],
     ['hermit crab shell', hermitCrab, 'partial'],
     ['crab hermit', hermitCrab, 'partial'],
-    // Empty, whitespace, emoji, punctuation.
     ['', cat, 'wrong'],
     ['   ', cat, 'wrong'],
     ['🐱', cat, 'wrong'],
     ['🐱🐱🐱', { term: '🐱' }, 'wrong'],
     ['?!', cat, 'wrong'],
-    // Unrelated.
     ['dog', cat, 'wrong'],
     ['house', { term: 'mouse' }, 'close'],
   ]
@@ -260,7 +251,6 @@ describe('matchGuess', () => {
 
 describe('matchGuess with verb forms', () => {
   const cases: readonly Case[] = [
-    // Base verb for an -ing answer, including spelling changes.
     ['juggle', { term: 'juggling' }, 'correct'],
     ['surf', { term: 'surfing' }, 'correct'],
     ['run', { term: 'running' }, 'correct'],
@@ -275,7 +265,6 @@ describe('matchGuess with verb forms', () => {
     ['tiptoe', { term: 'tiptoeing' }, 'correct'],
     ['recycle', { term: 'recycling' }, 'correct'],
     ['sunbathe', { term: 'sunbathing' }, 'correct'],
-    // The last word of a multi-word answer.
     ['tightrope walk', { term: 'tightrope walking' }, 'correct'],
     ['tightrope-walk', { term: 'tightrope walking' }, 'correct'],
     ['tap dance', { term: 'tap dancing' }, 'correct'],
@@ -284,14 +273,12 @@ describe('matchGuess with verb forms', () => {
     ['scuba dive', { term: 'scuba diving' }, 'correct'],
     ['water ski', { term: 'water skiing' }, 'correct'],
     ['arm wrestle', { term: 'arm wrestling' }, 'correct'],
-    // A leading verb before an article, preposition, or plural object.
     ['fly a kite', { term: 'flying a kite' }, 'correct'],
     ['make the bed', { term: 'making the bed' }, 'correct'],
     ['build a sandcastle', { term: 'building a sandcastle' }, 'correct'],
     ['walk on eggshells', { term: 'walking on eggshells' }, 'correct'],
     ['brush teeth', { term: 'brushing teeth' }, 'correct'],
     ['breaking the ice', { term: 'break the ice' }, 'correct'],
-    // -ing guesses for base-verb answers (custom words, nothing else in play).
     ['juggling', { term: 'juggle', otherWords: [] }, 'correct'],
     ['running', { term: 'run', otherWords: [] }, 'correct'],
     ['dancing', { term: 'dance' }, 'correct'],
@@ -299,13 +286,11 @@ describe('matchGuess with verb forms', () => {
     ['ice skating', { term: 'ice skate' }, 'correct'],
     ['skateboarding', { term: 'skateboard' }, 'correct'],
     ['swinging', { term: 'swing set', aliases: ['swing'] }, 'correct'],
-    // Words that only end in -ing letters are never shortened.
     ['k', { term: 'king' }, 'wrong'],
     ['rin', { term: 'ring' }, 'close'],
     ['th', { term: 'thing' }, 'wrong'],
     ['spr', { term: 'spring' }, 'wrong'],
     ['wedding r', { term: 'wedding ring' }, 'partial'],
-    // -ing nouns are not verbs.
     ['wed', { term: 'wedding' }, 'wrong'],
     ['bed', { term: 'bedding' }, 'wrong'],
     ['ceil', { term: 'ceiling' }, 'wrong'],
@@ -317,11 +302,8 @@ describe('matchGuess with verb forms', () => {
     ['moon land', { term: 'moon landing' }, 'partial'],
     ['bedding', { term: 'bed' }, 'wrong'],
     ['dressing', { term: 'dress' }, 'wrong'],
-    // A leading -ing modifier of a noun compound is not a verb.
     ['swim pool', { term: 'swimming pool' }, 'partial'],
     ['shoot star', { term: 'shooting star' }, 'partial'],
-    // A verb form that is another curated word is that word, not this one,
-    // but the guesser clearly has the idea: close, never correct.
     ['wave', { term: 'waving' }, 'close'],
     ['waving', { term: 'wave' }, 'close'],
     ['whistle', { term: 'whistling' }, 'close'],
@@ -329,10 +311,8 @@ describe('matchGuess with verb forms', () => {
     ['cook', { term: 'cooking' }, 'close'],
     ['cooking', { term: 'chef', aliases: ['cook'] }, 'close'],
     ['sneeze', { term: 'sneezing' }, 'close'],
-    // Unrelated words stay wrong, verb-shaped or not.
     ['sneezing', { term: 'waving' }, 'wrong'],
     ['cook', { term: 'waving' }, 'wrong'],
-    // Close and partial feedback keep their rules.
     ['jugglin', { term: 'juggling' }, 'close'],
     ['dancng', { term: 'dancing' }, 'close'],
     ['walk', { term: 'tightrope walking' }, 'partial'],
@@ -349,22 +329,17 @@ describe('matchGuess with verb forms', () => {
   it('never accepts a verb form that names another word in play', () => {
     const pool = customPlayableWords(['dig', 'digging', 'juggling'])
     const otherWords = pool
-    // Close (the guesser has the idea), never correct.
     expect(matchGuess('dig', { term: 'digging', otherWords })).toBe('close')
     expect(matchGuess('digging', { term: 'dig', otherWords })).toBe('close')
     expect(matchGuess('juggle', { term: 'juggling', otherWords })).toBe(
       'correct',
     )
-    // Without the room's custom words only the curated catalog guards it.
     expect(matchGuess('dig', { term: 'digging' })).toBe('correct')
   })
 
   it('defaults to the curated catalog as the words in play', () => {
-    // `juggling` and `running` are curated actions, so they stay distinct
-    // (close, not correct).
     expect(matchGuess('juggling', { term: 'juggle' })).toBe('close')
     expect(matchGuess('running', { term: 'run' })).toBe('close')
-    // A curated word's own aliases are never "another word".
     expect(matchGuess('tap dance', { term: 'tap dancing' })).toBe('correct')
   })
 
@@ -416,15 +391,12 @@ describe('wordPattern / letterCount', () => {
 
 describe('matchGuess with "X of Y" phrases', () => {
   const cases: [string, GuessMatchTarget, string][] = [
-    // The plural goes on X, the head noun.
     ['pots of gold', { term: 'pot of gold' }, 'correct'],
     ['bags of chips', { term: 'bag of chips' }, 'correct'],
     ['cups of tea', { term: 'cup of tea' }, 'correct'],
     ['pot of gold', { term: 'pots of gold' }, 'correct'],
-    // Not on Y: a near miss, not the answer.
     ['pot of golds', { term: 'pot of gold' }, 'close'],
     ['bag of chip', { term: 'bag of chips' }, 'close'],
-    // Other phrases keep the plural on the last word.
     ['hermit crabs', { term: 'hermit crab' }, 'correct'],
   ]
 

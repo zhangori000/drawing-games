@@ -6,11 +6,6 @@ import { accountActor } from './actor-name';
 import { ACCOUNT_LIMITS } from './limits';
 import { describeError } from './log';
 
-/**
- * In-Worker client used by the GameRoom to talk to account actors.
- * CONTRACT: failures never throw into the game loop — verify returns null,
- * record calls swallow and log. Logs never include tokens.
- */
 export interface VerifiedAccount {
 	readonly accountId: string;
 	readonly displayName: string;

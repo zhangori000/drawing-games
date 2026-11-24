@@ -18,23 +18,14 @@ import {
 } from './settings-draft-core'
 
 export interface SettingsDraft {
-  /** The room's settings with this host's unsent or unconfirmed edits on top. */
   readonly settings: RoomSettings
-  /** Some edit has not reached the room yet. */
   readonly saving: boolean
   update(patch: Partial<RoomSettings>): void
-  /** Sends any debounced edits now and waits for the room's answer. */
   flush(): Promise<void>
 }
 
 export const SETTINGS_DEBOUNCE_MS = 300
 
-/**
- * Debounced host settings edits (~300 ms), merged into one patch. Failures
- * are toasted by the room client; the control then falls back to the room's
- * value. When the room refuses a merged patch for a rule, each edit in it is
- * tried again on its own, so only the impossible one rolls back.
- */
 export function useSettingsDraft(
   server: RoomSettings,
   send: (patch: RoomSettingsPatch) => Promise<void>,
@@ -63,7 +54,6 @@ export function useSettingsDraft(
     setEntries(next)
   }, [])
 
-  /** Sends edits as one patch; resolves once the room has answered them. */
   const sendBatch = useCallback(
     (batch: DraftBatch): Promise<void> => {
       const attempt = (edits: DraftBatch): Promise<void> =>

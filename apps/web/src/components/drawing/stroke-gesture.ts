@@ -7,7 +7,6 @@ import type {
 
 import { randomId } from '@/lib/random-id'
 
-/** Movement (in CSS px) below which a press stays a single-point dot. */
 export const TAP_MOVEMENT_THRESHOLD_PX = 3
 
 export interface PaperSize {
@@ -20,23 +19,15 @@ interface ActiveStroke {
   readonly strokeId: string
   readonly style: StrokeStyle
   readonly startPoint: NormalizedPoint
-  /** Samples held back until the press moves far enough to be a drag. */
   pending: NormalizedPoint[]
   points: NormalizedPoint[]
   dragStarted: boolean
 }
 
-/** Stroke ids are random and protocol-safe (`[A-Za-z0-9_-]`). */
 export function createStrokeId(): string {
   return `s${randomId(14)}`
 }
 
-/**
- * Turns one pointer's samples into drawing-model actions. A tap commits one
- * round single-point stroke; once the pointer moves beyond the threshold the
- * held samples are appended, so a drag never leaves an extra dot under the
- * line. Only one pointer draws at a time; others are ignored.
- */
 export class StrokeGesture {
   private active: ActiveStroke | null = null
 
@@ -44,7 +35,6 @@ export class StrokeGesture {
     return this.active?.pointerId ?? null
   }
 
-  /** The stroke as drawn so far, for immediate local rendering. */
   get liveStroke(): Stroke | null {
     const active = this.active
     return active
@@ -128,7 +118,6 @@ export class StrokeGesture {
     ]
   }
 
-  /** The OS took the pointer (palm rejection, scroll): drop the stroke. */
   cancel(pointerId?: number): DrawingAction[] {
     const active = this.active
     if (
@@ -167,7 +156,6 @@ function distanceInPixels(
   )
 }
 
-/** Normalizes a pointer sample to the paper (0..1 on both axes). */
 export function normalizePointer(
   sample: {
     readonly clientX: number

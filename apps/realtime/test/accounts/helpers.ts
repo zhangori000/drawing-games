@@ -12,7 +12,6 @@ import { expect } from 'vitest';
 
 export const PASSWORD = 'correct horse battery';
 
-/** Storage is shared across tests, so every test needs fresh usernames. */
 export function uniqueUsername(prefix: string): string {
 	return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
 }

@@ -14,12 +14,6 @@ import type {
   TeamRoundState,
 } from './types'
 
-/**
- * Working context for one reducer call. `state` is replaced (never mutated)
- * by each update; randomness accumulates in `rng` and is written back to
- * `rngState` by `finishContext`. `now` is the server time of the event being
- * processed, which may be earlier than the caller's `nowMs` while catching up.
- */
 export interface RoomContext {
   state: RoomState
   now: number
@@ -37,7 +31,6 @@ export function finishContext(ctx: RoomContext): RoomState {
     : { ...ctx.state, rngState: ctx.rng.state }
 }
 
-/** A player mistake. Caught at the engine boundary and returned as an error. */
 export class RoomRejection extends Error {
   readonly code: RoomErrorCode
 

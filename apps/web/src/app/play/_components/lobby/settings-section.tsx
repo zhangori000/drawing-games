@@ -2,11 +2,6 @@ import type { ReactNode } from 'react'
 
 import { cx } from '@/components/ui/cx'
 
-/**
- * One block of lobby settings that opens and closes. Closed, it is a single
- * row with its name and what is set now, so the lobby stays short and
- * nothing has to be opened just to read it.
- */
 export function SettingsSection({
   title,
   summary,
@@ -15,10 +10,8 @@ export function SettingsSection({
   children,
 }: {
   readonly title: string
-  /** What is set now, in a few words. */
   readonly summary: ReactNode
   readonly testId?: string
-  /** Layout of the controls inside. */
   readonly className?: string
   readonly children: ReactNode
 }) {

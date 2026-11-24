@@ -3,18 +3,11 @@ import type { CommandEnvelopeV1 } from '@drawing-games/protocol';
 import { COMMAND_LOG_LIMIT } from './constants';
 import { sha256Hex } from './secrets';
 
-/**
- * Accepted command ids, so a retried command (same commandId) is answered
- * with its original ack instead of being applied twice. Undo, redo, clear,
- * and guesses are not idempotent, so drawing batches are logged too.
- */
 export interface CommandRecord {
 	readonly commandId: string;
-	/** The member who sent it (for a join, the member it created). */
 	readonly memberId: string;
 	readonly signature: string;
 	readonly clientSeq: number;
-	/** Room sequence the original ack carried. */
 	readonly roomSeq: number;
 }
 
@@ -23,17 +16,11 @@ interface StoredAck {
 	readonly roomSeq: number;
 }
 
-/**
- * SHA-256 of the retry-stable parts of an envelope. Hashing keeps account
- * tokens and drawing payloads out of the table. Zod returns commands in
- * schema key order, so the JSON is deterministic.
- */
 export function commandSignature(envelope: CommandEnvelopeV1): Promise<string> {
 	return sha256Hex(JSON.stringify({ clientSeq: envelope.clientSeq, command: envelope.command }));
 }
 
 export class CommandLog {
-	/** Row count, loaded lazily (null after a reload). */
 	private count: number | null = null;
 
 	constructor(
@@ -53,7 +40,6 @@ export class CommandLog {
 		return { commandId, memberId: row.member_id, signature: row.signature, clientSeq: ack.clientSeq, roomSeq: ack.roomSeq };
 	}
 
-	/** Call inside the commit transaction. Keeps only the newest `limit` rows. */
 	insert(record: CommandRecord, nowMs: number): void {
 		const ack: StoredAck = { clientSeq: record.clientSeq, roomSeq: record.roomSeq };
 		this.sql.exec(
@@ -72,7 +58,6 @@ export class CommandLog {
 		this.count = Math.min(count, this.limit);
 	}
 
-	/** Forget cached counters (after a failed transaction or storage reset). */
 	reset(): void {
 		this.count = null;
 	}

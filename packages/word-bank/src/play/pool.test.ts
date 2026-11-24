@@ -66,7 +66,6 @@ describe('customPlayableWords', () => {
       ['custom/grandma', 'Grandma', 'medium', true],
     ])
     expect(words.every((word) => word.definition === null)).toBe(true)
-    // Re-tagging keeps the id, so no-repeat memory still knows the word.
     expect(customPlayableWords(['kite'])[0]?.id).toBe('custom/kite')
   })
 
@@ -294,7 +293,6 @@ describe('words that moved packs', () => {
     for (const [oldId, newId] of Object.entries(LEGACY_WORD_IDS)) {
       const word = getPlayableWordById(newId)
       expect(word, newId).toBeDefined()
-      // The old id is free (never reused) and names the same word.
       expect(getAllPlayableWords().some((entry) => entry.id === oldId)).toBe(
         false,
       )

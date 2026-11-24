@@ -1,14 +1,11 @@
-/** A stable identifier generated once per stroke. Stroke IDs must never be reused. */
 export type StrokeId = string
 
-/** Canvas coordinates and pressure are independent of the rendered pixel size. */
 export interface NormalizedPoint {
   readonly x: number
   readonly y: number
   readonly pressure?: number
 }
 
-/** Width is a normalized canvas fraction; color is canonical six-digit hex. */
 export interface StrokeStyle {
   readonly color: string
   readonly width: number
@@ -18,13 +15,11 @@ export interface StrokeStyle {
 export interface Stroke {
   readonly id: StrokeId
   readonly style: StrokeStyle
-  /** One point is a tap/dot; two or more points form one continuous drag. */
   readonly points: readonly NormalizedPoint[]
 }
 
 export type StrokeRecord = Readonly<Record<StrokeId, Stroke>>
 
-/** Serializable, history-free canvas state suitable for room snapshots. */
 export interface DrawingDocument {
   readonly strokesById: StrokeRecord
   readonly strokeOrder: readonly StrokeId[]
@@ -36,10 +31,6 @@ export interface DrawingHistory {
   readonly limit: number
 }
 
-/**
- * Editing state. Completed strokes live in `document`; pointer-down strokes are
- * isolated in `inProgress*` so a whole stroke is one undo step.
- */
 export interface DrawingState {
   readonly document: DrawingDocument
   readonly inProgressById: StrokeRecord
@@ -55,11 +46,6 @@ export interface BeginStrokeAction {
   readonly style: StrokeStyle
 }
 
-/**
- * `startPointIndex` makes an append idempotent. It must equal the current point
- * count, so duplicate or out-of-order chunks are ignored instead of corrupting
- * a stroke.
- */
 export interface AppendStrokeAction {
   readonly type: 'stroke.append'
   readonly strokeId: StrokeId
@@ -67,7 +53,6 @@ export interface AppendStrokeAction {
   readonly points: readonly NormalizedPoint[]
 }
 
-/** `pointCount` prevents an early/out-of-order end from committing a partial stroke. */
 export interface EndStrokeAction {
   readonly type: 'stroke.end'
   readonly strokeId: StrokeId

@@ -33,14 +33,6 @@ export interface LoginInput {
 	readonly password: string;
 }
 
-/**
- * One actor per quick account, addressed by `getByName('user:' + username)`.
- * The actor learns its username at signup; until then it has no tables, and
- * login/verify/record calls leave storage untouched.
- *
- * SECURITY: stores a PBKDF2 password hash and SHA-256 session-token hashes.
- * Never log signup/login arguments, tokens, or anything derived from them.
- */
 export class AccountActor extends DurableObject<Env> {
 	private schemaReady = false;
 
@@ -51,7 +43,6 @@ export class AccountActor extends DurableObject<Env> {
 		if (!this.isNamedFor(username)) return accountFailure('INVALID_INPUT', 'That username does not belong to this account.');
 		if (this.account() !== null) return accountFailure('USERNAME_TAKEN', ACCOUNT_MESSAGES.usernameTaken);
 
-		// An explicit name must show something; an omitted one is the username.
 		const displayName = sanitizeDisplayName(parsed.data.displayName ?? username);
 		if (displayName === null) return accountFailure('INVALID_INPUT', ACCOUNT_MESSAGES.invalidDisplayName);
 
@@ -59,7 +50,6 @@ export class AccountActor extends DurableObject<Env> {
 		const token = createSessionToken(username);
 		const tokenHash = await hashSessionToken(token);
 
-		// No awaits below: a concurrent signup that won the race is seen here.
 		if (this.account() !== null) return accountFailure('USERNAME_TAKEN', ACCOUNT_MESSAGES.usernameTaken);
 		const nowMs = Date.now();
 		const record: AccountRecord = {
@@ -89,7 +79,6 @@ export class AccountActor extends DurableObject<Env> {
 		const attemptAtMs = Date.now();
 		const lockedForMs = lockoutRemainingMs(this.sql, attemptAtMs);
 		if (lockedForMs !== null) return accountFailure('RATE_LIMITED', rateLimitedMessage(lockedForMs), lockedForMs);
-		// Count the attempt before the slow hash so parallel guesses cannot all slip past the lockout.
 		recordFailedLogin(this.sql, attemptAtMs);
 		if (!(await verifyPassword(parsed.data.password, account.password))) {
 			return accountFailure('INVALID_CREDENTIALS', ACCOUNT_MESSAGES.invalidCredentials);
@@ -131,7 +120,6 @@ export class AccountActor extends DurableObject<Env> {
 		};
 	}
 
-	/** Returns how many events were newly stored (exact repeats are ignored). */
 	async recordWords(events: readonly WordHistoryEvent[]): Promise<number> {
 		const account = this.account();
 		if (account === null) return 0;
@@ -149,7 +137,6 @@ export class AccountActor extends DurableObject<Env> {
 		});
 	}
 
-	/** Returns false when the summary is invalid or (roomCode, matchNumber) was already folded in. */
 	async recordMatch(summary: MatchSummaryRecord): Promise<boolean> {
 		const account = this.account();
 		const valid = sanitizeMatchSummary(summary);
@@ -173,12 +160,10 @@ export class AccountActor extends DurableObject<Env> {
 		return this.schemaReady ? readAccount(this.sql) : null;
 	}
 
-	/** What a room gets at join: the never-again list from lifetime sets, the rest from recent events. */
 	private wordMemory(): PlayerWordMemory {
 		return deriveWordMemory(avoidedWordIds(this.sql, WORD_MEMORY_LIMITS.avoid), wordRoleEntries(this.sql));
 	}
 
-	/** Guards against a caller routing one username's signup to another actor. */
 	private isNamedFor(username: string): boolean {
 		const name = this.ctx.id.name;
 		return name === undefined || name === accountActorName(username);
@@ -201,7 +186,6 @@ export class AccountActor extends DurableObject<Env> {
 			stats: account.stats,
 			recentWords: recentWordEvents(this.sql, ACCOUNT_LIMITS.profileWordEvents),
 			recentMatches: recentMatches(this.sql, ACCOUNT_LIMITS.profileMatches),
-			// Exactly the words a room keeps out of this player's drafts.
 			avoidedWordCount: avoidedWordIds(this.sql, WORD_MEMORY_LIMITS.avoid).length,
 		};
 	}

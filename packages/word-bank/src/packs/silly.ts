@@ -1,14 +1,8 @@
 import type { WordPackData } from '../play/types'
 
-/**
- * Curated `silly` pack: absurd mashups where an ordinary thing is or does
- * something it never would. Ids derive from `silly/<slug(term)>`; never
- * rename a term in place — deactivate it and add a new entry instead.
- */
 export const SILLY_PACK: WordPackData = {
   id: 'silly',
   words: [
-    // Easy
     {
       term: 'grumpy cupcake',
       difficulty: 'easy',
@@ -362,7 +356,6 @@ export const SILLY_PACK: WordPackData = {
         'A red sideways-walking shore critter wearing a business necktie.',
       aliases: ['crab in a tie', 'crab with tie'],
     },
-    // Medium
     {
       term: 'knitting octopus',
       difficulty: 'medium',
@@ -719,7 +712,6 @@ export const SILLY_PACK: WordPackData = {
         'A huge gray animal on one end of a teeter-totter, launching a mouse into the sky.',
       aliases: ['elephant on a seesaw'],
     },
-    // Hard
     {
       term: 'haunted sandwich',
       difficulty: 'hard',

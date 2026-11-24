@@ -1,13 +1,3 @@
-/**
- * Estimates `serverTime - localTime` from envelope timestamps so countdowns
- * follow the room's authoritative deadlines even when the device clock is
- * wrong.
- *
- * Each sample is `serverTimeMs - receivedAtMs` (true offset minus one-way
- * latency). Samples are smoothed with an EWMA; a sample far from the estimate
- * is treated as a latency spike and ignored, unless several in a row agree,
- * which means the device clock actually jumped (sleep, manual change).
- */
 export interface ServerClockOptions {
   readonly alpha?: number
   readonly outlierMs?: number
@@ -28,7 +18,6 @@ export class ServerClock {
     this.outliersBeforeReset = options.outliersBeforeReset ?? 3
   }
 
-  /** Feed one envelope timestamp. */
   observe(serverTimeMs: number, receivedAtMs: number): void {
     if (!Number.isFinite(serverTimeMs) || !Number.isFinite(receivedAtMs)) {
       return
@@ -52,7 +41,6 @@ export class ServerClock {
     }
 
     this.consecutiveOutliers = 0
-    // Warm up quickly: the first few samples are averaged, then EWMA.
     const weight = Math.max(this.alpha, 1 / (this.samples + 1))
     this.offsetMs += (sample - this.offsetMs) * weight
     this.samples += 1
@@ -66,7 +54,6 @@ export class ServerClock {
     return this.offsetMs
   }
 
-  /** Current server time estimate in epoch milliseconds. */
   now(localNowMs: number = Date.now()): number {
     return Math.round(localNowMs + this.offsetMs)
   }

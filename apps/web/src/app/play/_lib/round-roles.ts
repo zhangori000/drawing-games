@@ -14,16 +14,11 @@ export interface RolePlayer {
 export interface TeamRoles {
   readonly team: TeamId
   readonly drawer: RolePlayer
-  /** Everyone else on the team, the viewer first, then in join order. */
   readonly guessers: readonly RolePlayer[]
 }
 
 type Drawer = Pick<MyTeamRoundView, 'team' | 'drawerId' | 'drawerName'>
 
-/**
- * Who draws and who guesses on each team this round, the viewer's team
- * first, so a screen can name both drawers and both sets of guessers.
- */
 export function roundRoles({
   members,
   meId,
@@ -52,7 +47,6 @@ export function roundRoles({
         name: side.drawerName,
         isMe: side.drawerId === meId,
       },
-      // A long list is cut short on a phone; the viewer must not be the cut.
       guessers: [
         ...guessers.filter((guesser) => guesser.isMe),
         ...guessers.filter((guesser) => !guesser.isMe),

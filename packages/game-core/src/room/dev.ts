@@ -8,7 +8,6 @@ import type { RoomCommand, RoomPhase } from './types'
 
 type Command<T extends RoomCommand['type']> = Extract<RoomCommand, { type: T }>
 
-/** Phases with a deadline the dev skip can run early. */
 const SKIPPABLE_PHASES: readonly RoomPhase[] = [
   'word-draft',
   'drawing',
@@ -16,13 +15,6 @@ const SKIPPABLE_PHASES: readonly RoomPhase[] = [
   'showdown',
 ]
 
-/**
- * Development only: the host ends the current phase now, exactly as its
- * deadline would (unchosen words are picked at random, the round is scored
- * with whatever was solved, the results move on, the showdown ends). With
- * an `outcome` the host's team wins or loses the round instead. The room
- * server forwards this command only while its dev tools are on.
- */
 export function handleDevSkipPhase(
   ctx: RoomContext,
   command: Command<'dev.skip-phase'>,
@@ -40,13 +32,6 @@ export function handleDevSkipPhase(
   decideRound(ctx, command.actorId, command.outcome)
 }
 
-/**
- * Ends the round with the host's team winning or losing it, to reach the
- * screens that follow without playing it out: an open draft gets its
- * automatic picks, one guesser of the winning team solves the word at this
- * instant (scored by the usual rules), and the round ends with the other
- * team unsolved.
- */
 function decideRound(
   ctx: RoomContext,
   actorId: string,

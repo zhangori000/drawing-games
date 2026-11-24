@@ -27,10 +27,6 @@ import { LibraryImport } from './library-import'
 import { PackPicker } from './pack-picker'
 import { SettingsSection } from './settings-section'
 
-/**
- * Word packs, how many words are new to this group, and the host's own
- * words; `difficulty` (the word difficulty setting) sits above the packs.
- */
 export function WordSources({
   draft,
   editable,
@@ -46,8 +42,6 @@ export function WordSources({
   const lobby = view.lobby
   const onlyCustom = settings.customWordsMode === 'only'
 
-  // Why the last tap on a pack or category did nothing (switching off the
-  // last packs on), shown until the packs on change.
   const [refusal, setRefusal] = useState<{
     readonly message: string
     readonly packIds: readonly string[]
@@ -72,7 +66,6 @@ export function WordSources({
     applyPacks(setPacksEnabled(settings, packIds, on))
 
   const repeats = lobby !== null && lobby.repeatsFromRound !== null
-  // Words someone here has drawn, guessed or skipped lately.
   const seenCount = lobby === null ? 0 : lobby.poolSize - lobby.freshWordCount
   const runningLow =
     lobby !== null &&
@@ -198,15 +191,10 @@ function CustomWords({
   const { view } = useRoomSession()
   const settings = draft.settings
   const saved = settings.customWords
-  // The host's own text, exactly as typed (skipped entries included), or
-  // null to show the room's list one word per line.
   const [text, setText] = useState<string | null>(null)
   const [focused, setFocused] = useState(false)
   const [importing, setImporting] = useState(false)
   const typed = text === null ? null : parseCustomWords(text)
-  // After blur the text stays, so a mistyped entry and the "skipped" note
-  // are still there to fix, for as long as it still describes the saved
-  // list. A change from elsewhere (another tab, a refused edit) replaces it.
   const keepText =
     typed !== null && (focused || sameWordList(typed.words, saved))
   if (text !== null && !keepText) setText(null)
@@ -217,7 +205,6 @@ function CustomWords({
   const onlyCustom = settings.customWordsMode === 'only'
 
   if (!editable) {
-    // The room never sends other players the host's words, only how many.
     const hidden = view.settings.customWordCount
     return (
       <div className="grid gap-1 rounded-xl bg-black/[0.04] px-4 py-3 text-sm">
@@ -328,7 +315,6 @@ function CustomWords({
         onClose={() => setImporting(false)}
         existing={settings.customWords}
         onImport={(words) => {
-          // Keep any entries the host still has to fix below the new list.
           setText(
             parsed.skipped.length > 0
               ? formatWithSkipped(words, parsed.skipped)
@@ -341,7 +327,6 @@ function CustomWords({
   )
 }
 
-/** `: “tree house|mediun”, “x”` for the note (at most three, then "…"). */
 function skippedList(
   skipped: readonly SkippedCustomWord[],
   reason: SkippedCustomWord['reason'],

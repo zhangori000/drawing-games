@@ -21,24 +21,10 @@ import {
   packsInCategory,
 } from './index'
 
-/*
- * Editorial quality gates for curated packs. Each test collects every
- * offender so a failure lists all words to fix at once.
- */
-
 const PLAYABLE_ID = /^[a-z0-9-]+\/[a-z0-9-]+$/
 const PACK_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const TERM_CHARS = /^[\p{L}' -]+$/u
-/**
- * Each space- or hyphen-separated piece is lowercase, or all capitals for an
- * acronym or a letter name (`DNA`, `watching TV`, `T-shirt`, `X-ray`).
- * Cards show terms as written; matching folds case.
- */
 const TERM_PIECE_CASE = /^(?:[\p{Ll}']+|\p{Lu}+)$/u
-/**
- * Acronyms and initialisms that read wrong in lowercase on a card. A term
- * must spell them in capitals (aliases are matching-only and may not).
- */
 const LOWERCASE_ACRONYMS: ReadonlySet<string> = new Set([
   'atm',
   'bbq',
@@ -64,39 +50,18 @@ const MAX_TERM_LENGTH = 28
 const MAX_TERM_WORDS = 3
 const MIN_DEFINITION_LENGTH = 12
 const MAX_DEFINITION_LENGTH = 140
-/** Every pack, a category's subcategories included. */
 const MIN_PACK_WORDS = 60
-/**
- * A pack that stands alone is often the only one a group turns on, and the
- * room never repeats a word while fresh ones remain: small packs were the
- * top complaint ("the game runs out of words").
- */
 const MIN_STANDALONE_PACK_WORDS = 120
-/** A whole category (all its subcategories together). */
 const MIN_CATEGORY_WORDS = 200
 const MIN_DIFFICULTY_SHARE = 0.15
-/**
- * Enough of every difficulty that a pack used alone keeps dealing Balanced
- * hands (one easy, one medium, one hard per team, and same-difficulty
- * swaps) round after round, instead of running out of one difficulty after
- * the first round (as Phrases & Idioms once did with two easy words).
- */
 const MIN_WORDS_PER_DIFFICULTY = 15
 
-/** Per-pack overrides of the minimum share of each difficulty. */
 const DIFFICULTY_SHARE_OVERRIDES: Readonly<
   Record<string, Partial<Record<WordDifficulty, number>>>
 > = {
-  // Idioms need a real medium tier too.
   phrases: { medium: 0.2 },
 }
 
-/**
- * Brands and characters: drawable, but not ours to put in a word list. This
- * includes trademarks people use as everyday words (say "ice pop", not the
- * brand); words that are also plain English (a twister, a monopoly) stay
- * allowed.
- */
 const BRAND_BLOCKLIST = [
   'band aid',
   'crock pot',
@@ -152,7 +117,6 @@ const BRAND_BLOCKLIST = [
   'xbox',
 ]
 
-/** Not for a family party game. Kept deliberately short and mild. */
 const CONTENT_BLOCKLIST = [
   'cigarette',
   'cocaine',
@@ -190,12 +154,10 @@ function label({ word }: PackWord): string {
   return `${word.id} (${JSON.stringify(word.term)})`
 }
 
-/** Every spelling `matchGuess` treats as the same answer as `key`. */
 function equivalentKeys(key: string): string[] {
   return [key, ...pluralForms(key), ...singularForms(key)]
 }
 
-/** Joined keys of every run of 1–4 consecutive tokens in `text`. */
 function tokenWindows(text: string): string[] {
   const tokens = answerTokens(text)
   const windows: string[] = []
@@ -215,10 +177,6 @@ function containsBlocked(text: string): string | null {
   return null
 }
 
-/**
- * Problems with a term or alias spelling, or null if it is fine. Aliases may
- * be longer phrasings (`corn on the cob`), so only terms cap the word count.
- */
 function spellingProblem(
   text: string,
   maxWords = Number.POSITIVE_INFINITY,
@@ -243,7 +201,6 @@ function spellingProblem(
 
 function definitionProblem(word: PlayableWord): string | null {
   const definition = word.definition
-  // Only host custom words go without one.
   if (definition === null) return 'missing definition'
   const length = Array.from(definition).length
   if (length < MIN_DEFINITION_LENGTH || length > MAX_DEFINITION_LENGTH) {
@@ -507,7 +464,6 @@ describe('terms', () => {
       const pieces = word.term.split(/[ -]/)
       return (
         pieces.some((piece) => LOWERCASE_ACRONYMS.has(piece)) ||
-        // A lone letter before a hyphen names the letter: T-shirt, U-turn.
         /^\p{Ll}-/u.test(word.term)
       )
     }).map(label)
@@ -515,7 +471,6 @@ describe('terms', () => {
   })
 
   it('keep their lowercase ids when a term is capitalized', () => {
-    // Histories and memories saved before the recasing still name them.
     expect(
       [
         'space-science/dna',

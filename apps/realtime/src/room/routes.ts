@@ -9,12 +9,6 @@ import { generateRoomCode } from './secrets';
 const ROOM_ROUTE = /^\/rooms(?:\/([^/]+)(\/socket)?)?\/?$/;
 const LOOKUP_LIMITED = 'Too many room lookups from this network. Try again in a moment.';
 
-/**
- * Handles `/rooms` (POST create), `/rooms/:code` (GET info), and
- * `/rooms/:code/socket` (WebSocket). The room module owns this file.
- * Creating rooms and looking codes up (info or socket) are limited per
- * client address (`client-limits.ts`).
- */
 export async function handleRoomsRequest(request: Request, env: Env, url: URL): Promise<Response> {
 	const match = ROOM_ROUTE.exec(url.pathname);
 	if (match === null) return notFound();
@@ -33,7 +27,6 @@ export async function handleRoomsRequest(request: Request, env: Env, url: URL): 
 
 	if (request.method !== 'GET') return methodNotAllowed('GET');
 	if (!isWebSocketUpgrade(request)) return upgradeRequired();
-	// A refused upgrade looks like a network failure, so clients retry it with backoff.
 	const retryAfterMs = takeClientToken(request, 'roomLookup');
 	if (retryAfterMs > 0) return rateLimited(LOOKUP_LIMITED, retryAfterMs);
 
@@ -50,7 +43,6 @@ export async function handleRoomsRequest(request: Request, env: Env, url: URL): 
 	return stub.fetch(new Request(internalUrl, { method: 'GET', headers: request.headers }));
 }
 
-/** Random codes until one is free; each room's actor decides atomically. */
 async function createRoom(env: Env): Promise<Response> {
 	for (let attempt = 0; attempt < ROOM_CREATE_ATTEMPTS; attempt += 1) {
 		const roomCode = generateRoomCode();

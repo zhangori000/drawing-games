@@ -7,21 +7,6 @@ import {
   type Page,
 } from '@playwright/test'
 
-/**
- * Phone behavior on the live match screen:
- * - keyboard stability: focusing the guess input and submitting a wrong
- *   guess must not move the canvas or scroll the document;
- * - on an iPhone-sized screen the guesser's drawing stays large while the
- *   compact keyboard is up (its "123" layer types digits), tapping the reveal
- *   vote never closes the phone keyboard, every draft card fits, and every
- *   drawing tool is on screen (portrait and landscape);
- * - with the phone's own keyboard on a landscape phone (about 148 px left)
- *   the guess box, its feedback, the clue and a usable drawing stay on
- *   screen, and rotating or a tablet keyboard never rebuilds the guess box;
- * - pinching the game surface never zooms the page.
- * Teammates play from a desktop context.
- */
-
 const PHASE_TIMEOUT = 90_000
 
 test.describe.configure({ timeout: 180_000 })
@@ -90,7 +75,6 @@ test('phone guesser: typing and submitting keeps the canvas anchored', async ({
     ).toBeLessThanOrEqual(4)
     expect(await documentScroll(page)).toBe(0)
 
-    // Typing again still works without moving anything.
     await input.fill('again')
     await expect(input).toHaveValue('again')
     expect(await documentScroll(page)).toBe(0)
@@ -101,9 +85,6 @@ test('phone guesser: typing and submitting keeps the canvas anchored', async ({
 
 test.describe('iPhone-sized screen (390 x 664)', () => {
   test.use({ viewport: { width: 390, height: 664 } })
-
-  // These run against `next dev`, as the owner does when playing from a
-  // phone. Nothing (such as the Next dev indicator) may cover the keys.
 
   test('guesser: the drawing stays large while the compact keyboard is up', async ({
     page,
@@ -117,12 +98,10 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
       await join(page, 'Mina')
       await startWithMoonBots(host.page, page)
 
-      // Ari joined first, so Ari draws and Mina guesses on the phone.
       await pickFirstCard(host.page)
       const input = page.getByLabel('Your guess')
       await expect(input).toBeEnabled({ timeout: PHASE_TIMEOUT })
 
-      // Touch phones default to the in-app keyboard.
       const keyboard = page.getByRole('group', { name: 'Compact keyboard' })
       await expect(keyboard).toBeVisible()
       const canvas = page.getByTestId('team-canvas').locator('canvas')
@@ -131,14 +110,11 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
       expect(before.width).toBeGreaterThanOrEqual(250)
       expect(before.y + before.height).toBeLessThanOrEqual(keys.y)
 
-      // Type and send with the in-app keys: nothing moves, focus stays.
       for (const key of ['z', 'q', 'x']) {
         await page.getByRole('button', { name: key, exact: true }).tap()
       }
       await expect(input).toHaveValue('zqx')
 
-      // Backspace sits in the bottom-left corner, where `next dev` used to
-      // pin its indicator: a tap at its centre must reach the key.
       const backspace = keyboard.getByRole('button', { name: 'Backspace' })
       const centre = await boxOf(backspace)
       const hit = await page.evaluate(
@@ -168,9 +144,6 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
       expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(4)
       expect(await documentScroll(page)).toBe(0)
 
-      // Custom words may hold digits ("Catch 22"). "123" swaps the letter
-      // rows for digits and symbols at the same height, "ABC" swaps back,
-      // and sending a guess returns to the letters.
       const letterQ = keyboard.getByRole('button', { name: 'q', exact: true })
       const keysHeight = (await boxOf(keyboard)).height
       await keyboard.getByRole('button', { name: 'Numbers and symbols' }).tap()
@@ -195,22 +168,18 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
       await expect(letterQ).toBeVisible()
       await expect(input).toBeFocused()
 
-      // The keys can be tucked away; tapping the input brings them back.
       await page.getByRole('button', { name: 'Hide keyboard' }).tap()
       await expect(keyboard).toBeHidden()
       expect((await boxOf(canvas)).width).toBeGreaterThanOrEqual(250)
       await input.tap()
       await expect(keyboard).toBeVisible()
 
-      // Switching to the phone's own keyboard keeps a usable input.
       await page.getByRole('button', { name: 'Use phone keyboard' }).tap()
       await expect(keyboard).toBeHidden()
       await expect(input).toHaveAttribute('inputmode', 'text')
       await page.getByRole('button', { name: 'Use compact keyboard' }).tap()
       await expect(keyboard).toBeVisible()
 
-      // Big enough to tap: 40 px controls; letter keys 40 px tall and as
-      // wide as ten to a row allows (like the phone's own keyboard).
       for (const name of ['Use phone keyboard', 'Send guess', 'Send']) {
         const box = await boxOf(page.getByRole('button', { name, exact: true }))
         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(40)
@@ -221,8 +190,6 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
       expect(portraitKey.height).toBeGreaterThanOrEqual(40)
       expect(portraitKey.width).toBeGreaterThanOrEqual(30)
 
-      // Landscape: the guess sidebar takes the width the paper does not
-      // need, so the keys stay phone-sized and the paper keeps its size.
       for (const [width, height, minKey] of [
         [667, 375, 29],
         [844, 390, 34],
@@ -258,9 +225,6 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
     try {
       const code = await createRoom(host.page)
       await join(host.page, 'Ari')
-      // The vote opens 20 s into the round, so it can be tapped both while
-      // still locked and once open. It lives under Advanced (`join` opens
-      // every settings block).
       await host.page
         .getByRole('button', { name: 'Less letter vote opens after' })
         .click()
@@ -277,7 +241,6 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
       await page.getByRole('button', { name: 'Use phone keyboard' }).tap()
       await input.tap()
       await page.keyboard.type('half')
-      // The phone keyboard takes 45% of the screen; the clue goes one line.
       const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
       await page.setViewportSize({ width, height: Math.round(height * 0.55) })
       const banner = page.getByTestId('clue-banner')
@@ -291,13 +254,11 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
           box.y + box.height / 2,
         )
       }
-      // Still locked: the tap does nothing, and the keyboard stays up.
       await expect(reveal).toBeDisabled()
       await tapReveal()
       await expect(input).toBeFocused()
       await expect(banner).toHaveAttribute('data-compact', '')
 
-      // Open: Mina's vote reveals the letters, and the keyboard stays up.
       await expect(reveal).toBeEnabled({ timeout: 30_000 })
       await tapReveal()
       await expect(banner.getByTestId('word-pattern')).toContainText('_')
@@ -315,7 +276,6 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
   }) => {
     const mate = await desktopPlayer(browser)
     try {
-      // The phone joins first, so it picks and draws in round 1.
       const code = await createRoom(page)
       await join(page, 'Mina')
       await mate.page.goto(`/play/${code}`)
@@ -329,13 +289,10 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
       for (let index = 0; index < count; index += 1) {
         const card = cards.nth(index)
         await expectOnScreen(page, card)
-        // Difficulty and bonus are part of every card, at a glance.
         await expect(card).toContainText(/Easy|Medium|Hard/)
         await expect(card).toContainText(/×1(\.\d+)?/)
       }
 
-      // One shared word (the default): the tap highlights the card for the
-      // other drawer to watch, and Lock in (also on screen) confirms it.
       await cards
         .first()
         .getByRole('button', { name: /^Pick / })
@@ -348,15 +305,12 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
       await expect(toolbar).toBeVisible({ timeout: PHASE_TIMEOUT })
       await expectAllToolsOnScreen(page, toolbar)
 
-      // Sizes open from the size button and stay reachable.
       await toolbar.getByRole('button', { name: /^Stroke size/ }).tap()
       await page.getByRole('button', { name: 'Huge stroke' }).tap()
       await expect(
         toolbar.getByRole('button', { name: 'Stroke size: Huge' }),
       ).toBeVisible()
 
-      // The smallest phones (320 x 568) still get every tool and color at a
-      // tappable size, and the whole word.
       await page.setViewportSize({ width: 320, height: 568 })
       await expectAllToolsOnScreen(page, toolbar)
       await expectWholeWord(page)
@@ -364,8 +318,6 @@ test.describe('iPhone-sized screen (390 x 664)', () => {
         (await boxOf(page.getByTestId('team-canvas').locator('canvas'))).width,
       ).toBeGreaterThanOrEqual(270)
 
-      // Landscape phone: nothing floats over the paper, so its corners
-      // draw, and the tools are still all on screen.
       await page.setViewportSize({ width: 667, height: 375 })
       await expect(page.getByTestId('play-layout')).toHaveAttribute(
         'data-layout',
@@ -426,8 +378,6 @@ test.describe('phone keyboard on a landscape phone (844 x 390)', () => {
       if (!element) throw new Error('No guess input')
       const sameInput = () => element.evaluate((node) => node.isConnected)
 
-      // The phone keyboard leaves about 148 px. The layout stays landscape,
-      // the top bar steps aside, and the guess box keeps its text and focus.
       await page.setViewportSize({ width: 844, height: 148 })
       await expect(layout).toHaveAttribute('data-typing', 'true')
       await expect(layout).toHaveAttribute('data-layout', 'wide-short')
@@ -443,7 +393,6 @@ test.describe('phone keyboard on a landscape phone (844 x 390)', () => {
       await expectOnScreen(page, input)
       await expectOnScreen(page, status)
       await expectOnScreen(page, page.getByTestId('clue-banner'))
-      // The clock moves into the one-line clue while the top bar is away.
       await expectOnScreen(page, page.getByRole('timer'))
       const paper = await boxOf(
         page.getByTestId('team-canvas').locator('canvas'),
@@ -451,7 +400,6 @@ test.describe('phone keyboard on a landscape phone (844 x 390)', () => {
       expect(paper.height).toBeGreaterThanOrEqual(120)
       expect(await documentScroll(page)).toBe(0)
 
-      // Rotating mid-guess keeps the same guess box, text and focus.
       await input.fill('cat')
       await page.setViewportSize({ width: 390, height: 844 })
       await expect(layout).toHaveAttribute('data-layout', 'stacked')
@@ -460,8 +408,6 @@ test.describe('phone keyboard on a landscape phone (844 x 390)', () => {
       await expect(input).toBeFocused()
       expect(await sameInput()).toBe(true)
 
-      // A tablet whose browser shrinks the page for its keyboard keeps the
-      // wide layout (and the keyboard) while typing.
       await page.setViewportSize({ width: 1138, height: 712 })
       await expect(layout).toHaveAttribute('data-layout', 'wide')
       await input.focus()
@@ -552,7 +498,6 @@ async function createRoom(page: Page): Promise<string> {
   return code
 }
 
-/** Two Team 2 bots, the guest readies up, and the host starts the match. */
 async function startWithMoonBots(host: Page, guest: Page) {
   const addMoonBot = host.getByRole('button', { name: 'Add bot to Team 2' })
   const bots = host.locator('[data-testid="lobby-member"][data-kind="bot"]')
@@ -567,10 +512,6 @@ async function startWithMoonBots(host: Page, guest: Page) {
   await host.getByTestId('lobby-start').click()
 }
 
-/**
- * Picks the first card. With one shared word a tap only highlights it (the
- * other drawer watches) and "Lock in" confirms it.
- */
 async function pickFirstCard(page: Page) {
   const card = page.getByTestId('draft-card').first()
   await expect(card).toBeVisible({ timeout: PHASE_TIMEOUT })
@@ -578,7 +519,6 @@ async function pickFirstCard(page: Page) {
   await lockInIfShared(page)
 }
 
-/** Presses "Lock in" when the draft has one (a shared-word picker). */
 async function lockInIfShared(page: Page) {
   const lockIn = page.getByRole('button', { name: /^Lock in / })
   if ((await lockIn.count()) > 0) await lockIn.click()
@@ -600,12 +540,6 @@ async function expectOnScreen(page: Page, locator: Locator) {
   expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1)
 }
 
-/**
- * Every tool is visible at once with no sideways scroll of the toolbar; the
- * 12 colors sit in one row that slides sideways, so each color is checked
- * after swiping it into view. Every button is at least 40 px in its smaller
- * dimension (a thumb-sized target).
- */
 async function expectAllToolsOnScreen(page: Page, toolbar: Locator) {
   const overflow = await toolbar.evaluate(
     (element) => element.scrollWidth - element.clientWidth,
@@ -631,7 +565,6 @@ async function expectAllToolsOnScreen(page: Page, toolbar: Locator) {
     )
     await expectOnScreen(page, color)
   }
-  // The slider starts back at black, where the drawer left it.
   await toolbar
     .getByTestId('color-slider')
     .evaluate((element) => element.scrollTo({ left: 0 }))
@@ -649,7 +582,6 @@ async function expectAllToolsOnScreen(page: Page, toolbar: Locator) {
   expect(small).toEqual([])
 }
 
-/** The drawer's word is never cut off with an ellipsis. */
 async function expectWholeWord(page: Page) {
   const word = page.getByTestId('drawer-word')
   await expect(word).toBeVisible()
@@ -672,7 +604,6 @@ async function join(page: Page, name: string) {
   await openSettings(page)
 }
 
-/** Opens every block of lobby settings (they start as closed rows). */
 async function openSettings(page: Page) {
   await page
     .locator('details[data-settings-section]')

@@ -53,9 +53,7 @@ describe('turnPresenceNotice', () => {
       message: 'Cleo lost connection. Waiting for them to come back.',
       short: 'Cleo lost connection',
     })
-    // Solved (or every Showdown card cleared): nobody is waiting.
     expect(turnPresenceNotice(input({ members: away, done: true }))).toBeNull()
-    // Between Showdown cards there is no drawer.
     expect(
       turnPresenceNotice(input({ members: away, drawerId: null })),
     ).toBeNull()
@@ -70,12 +68,10 @@ describe('turnPresenceNotice', () => {
       'Nobody on your team is online to guess right now. Keep drawing for when they’re back.',
     )
     expect(turnPresenceNotice(drawer)?.short).toBeNull()
-    // One guesser back (or a practice bot, always online) is enough.
     const oneBack = alone.map((m) =>
       m.id === 'Eve' ? { ...m, connected: true } : m,
     )
     expect(turnPresenceNotice({ ...drawer, members: oneBack })).toBeNull()
-    // The other team's presence does not matter.
     expect(
       turnPresenceNotice({
         ...drawer,

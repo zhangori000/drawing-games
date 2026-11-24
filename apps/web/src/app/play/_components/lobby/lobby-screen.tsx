@@ -21,7 +21,6 @@ import { useInviteLink } from '../top-bar'
 import { SettingsPanel } from './settings-panel'
 import { TeamPanel } from './team-panel'
 
-/** Teams, host tools, and settings; the primary action stays docked below. */
 export function LobbyScreen() {
   const { view, me, actions } = useRoomSession()
   const draft = useSettingsDraft(view.settings, actions.updateSettings)
@@ -65,7 +64,6 @@ function InviteCard() {
             {humans === 1 ? 'Just you so far' : `${humans} players here`}
           </span>
         </h2>
-        {/* The button copies it; a phone has no room to show it too. */}
         <p className="mt-1 hidden [overflow-wrap:anywhere] text-xs text-black/45 sm:block">
           {link}
         </p>
@@ -126,7 +124,6 @@ function LobbyActionBar({ draft }: { readonly draft: SettingsDraft }) {
 
   const start = () =>
     pending.run('start', async () => {
-      // Make sure the latest settings edit reaches the room first.
       await draft.flush()
       await actions.start()
     })

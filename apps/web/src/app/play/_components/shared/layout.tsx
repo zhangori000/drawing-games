@@ -2,10 +2,6 @@ import type { ReactNode } from 'react'
 
 import { cx } from '@/components/ui/cx'
 
-/**
- * A region that scrolls inside the fixed play viewport. The document itself
- * never scrolls; overscroll stays contained so it cannot chain to the page.
- */
 export function ScrollPane({
   children,
   className,
@@ -29,18 +25,9 @@ export function ScrollPane({
   )
 }
 
-/**
- * Phone layout, in one place. On a phone the bars and every section run
- * edge to edge, whatever sits straight on the page keeps one 16 px margin,
- * and nothing is boxed inside another box: stacked margins, borders and
- * paddings are what make a small screen feel cramped. From 640 px up a
- * screen is a centered column of rounded cards.
- */
 export const PAGE_CLASS =
   'mx-auto grid w-full max-w-5xl gap-2 py-3 sm:gap-4 sm:px-3 sm:py-6'
-/** For text and controls that sit straight on the page. */
 export const INSET_CLASS = 'px-4 sm:px-1'
-/** A full-width band on a phone, a rounded card from 640 px up. */
 export const SECTION_CLASS =
   'border-y border-black/10 bg-[#fffdf7] sm:rounded-xl sm:border'
 
@@ -65,7 +52,6 @@ export function Card({
   )
 }
 
-/** Small mono uppercase label above a heading or group. */
 export function Eyebrow({
   children,
   className,

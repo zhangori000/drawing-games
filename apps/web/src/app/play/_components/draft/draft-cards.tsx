@@ -14,24 +14,10 @@ import { DifficultyChip } from '../shared/difficulty-chip'
 export interface DraftCardsProps {
   readonly options: readonly DraftOptionView[]
   readonly replacementsLeft: number
-  /**
-   * Phones: each card is one ~68 px row (difficulty, term, bonus; tap to
-   * pick) with its meaning and swap buttons behind a small expander, so
-   * every card and its bonus fit on screen during the 15-second pick.
-   */
   readonly compact?: boolean
-  /**
-   * Picking one word for both teams: a tap highlights a card (the other
-   * team's drawer watches it live) and "Lock in" confirms it. The room's
-   * current highlight comes in here.
-   */
   readonly shared?: { readonly highlightedWordId: string | null }
 }
 
-/**
- * The drawer's option cards. Keys 1–5 pick (with a shared word: highlight,
- * then Enter locks in); swaps keep the difficulty.
- */
 export function DraftCards({
   options,
   replacementsLeft,
@@ -40,8 +26,6 @@ export function DraftCards({
 }: DraftCardsProps) {
   const { actions, pending } = useRoomSession()
   const picking = options.some((option) => pending.has(`pick-${option.wordId}`))
-  // The tapped card shows as highlighted at once; the room's value takes
-  // over once it confirms (or clears it, after a swap of that card).
   const [tapped, setTapped] = useState<{ readonly wordId: string } | null>(null)
   const highlightedId = tapped?.wordId ?? shared?.highlightedWordId ?? null
   const highlighted =
@@ -100,7 +84,6 @@ export function DraftCards({
         aria-label="Your word cards"
         className={cx(
           'grid',
-          // Compact: an expanded card must not stretch its neighbors.
           compact ? 'items-start gap-2' : 'gap-3',
           options.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2',
           options.length >= 4 && 'lg:grid-cols-4',

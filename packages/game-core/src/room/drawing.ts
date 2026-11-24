@@ -33,13 +33,11 @@ import { recordChosenWords, roomPool } from './words'
 
 type Command<T extends RoomCommand['type']> = Extract<RoomCommand, { type: T }>
 
-/** Both teams start drawing together once both words are locked. */
 export function startDrawing(ctx: RoomContext): void {
   const round = requireRound(ctx.state)
   const settings = ctx.state.settings
   const drawingDeadlineAtMs = ctx.now + settings.drawingSeconds * 1000
   const chosenByTeam = TEAM_IDS.map((team) => requireChosen(round.teams[team]))
-  // A shared word is one drawn word for the room's memory, not two.
   const chosen = chosenByTeam.filter(
     (card, index) =>
       chosenByTeam.findIndex((other) => other.wordId === card.wordId) === index,
@@ -75,15 +73,10 @@ export function startDrawing(ctx: RoomContext): void {
   }
 }
 
-/* ------------------------------------------------------------------------ */
-/* Drawing operations                                                       */
-/* ------------------------------------------------------------------------ */
-
 function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
-/** Shape sanity check; the drawing-model reducer enforces the semantics. */
 function isValidDrawingAction(op: unknown): op is DrawingAction {
   if (typeof op !== 'object' || op === null) return false
   const action = op as { readonly type?: unknown } & Record<string, unknown>
@@ -125,11 +118,6 @@ interface InkState {
   readonly inkTail?: InkTail
 }
 
-/**
- * Adds a human batch's ink to a canvas: the length of every segment drawn,
- * continuing from the last point of the stroke in progress (`inkTail`), so
- * streamed appends are measured in full. Rounded so state stays tidy.
- */
 function addInk(canvas: InkState, ops: readonly DrawingAction[]): InkState {
   let total = canvas.inkLength ?? 0
   let tail = canvas.inkTail
@@ -151,10 +139,6 @@ function addInk(canvas: InkState, ops: readonly DrawingAction[]): InkState {
   }
 }
 
-/**
- * Counts completed strokes, stamps the first stroke, and emits the ops
- * unchanged for the realtime layer to apply and fan out.
- */
 export function applyDrawerOps(
   ctx: RoomContext,
   team: TeamId,
@@ -200,8 +184,6 @@ export function handleDrawingOps(
       canvasId = teamState.canvasId
     }
   }
-  // Ink sent for a canvas that has since ended (a round or showdown card
-  // changed while it was in flight) is dropped, never moved to the next one.
   if (command.canvasId !== undefined && command.canvasId !== canvasId) {
     reject('STALE_CLIENT', 'That drawing was for a canvas that has ended.')
   }
@@ -223,10 +205,6 @@ export function handleDrawingOps(
   }
   applyDrawerOps(ctx, actor.team, canvasId, ops, 'member', actor.id)
 }
-
-/* ------------------------------------------------------------------------ */
-/* Length hint vote                                                         */
-/* ------------------------------------------------------------------------ */
 
 export function handleHintVote(
   ctx: RoomContext,
@@ -268,8 +246,6 @@ export function handleHintVote(
   }
 
   const votes = { ...teamRound.hint.votes, [actor.id]: command.approve }
-  // Votes that pass later, once the electorate shrinks (a teammate leaves
-  // or drops past grace), are revealed as due work (see `votes.ts`).
   const revealed = hintVotePasses(ctx.state, teamRound, votes, ctx.now)
   updateTeamRound(ctx, actor.team, (current) => ({
     ...current,
@@ -279,13 +255,8 @@ export function handleHintVote(
       revealedAtMs: revealed ? ctx.now : null,
     },
   }))
-  // A practice bot drawing for the team now draws the blanks it paid for.
   if (revealed) planBotOutlineOnReveal(ctx, actor.team)
 }
-
-/* ------------------------------------------------------------------------ */
-/* Round end                                                                */
-/* ------------------------------------------------------------------------ */
 
 function roundPoints(round: RoundState, team: TeamId): number {
   return round.teams[team].solution?.points ?? 0
@@ -295,7 +266,6 @@ function updateRoundStats(ctx: RoomContext, round: RoundState): void {
   const absent = new Set(round.absentIds ?? [])
   for (const team of TEAM_IDS) {
     const teamRound = round.teams[team]
-    // A drawer who was away for the whole drawing did not draw it.
     if (absent.has(teamRound.drawerId)) continue
     const word = chosenOption(teamRound)
     const solution = teamRound.solution
@@ -315,7 +285,6 @@ function updateRoundStats(ctx: RoomContext, round: RoundState): void {
   }
 }
 
-/** Every human's in-room soft memory gains both words; drawers avoid theirs. */
 function updateRoundMemory(ctx: RoomContext, round: RoundState): void {
   const words = TEAM_IDS.flatMap((team) => {
     const chosen = chosenOption(round.teams[team])
@@ -337,10 +306,6 @@ function updateRoundMemory(ctx: RoomContext, round: RoundState): void {
   }
 }
 
-/**
- * Humans who were away for the whole drawing: disconnected (or gone) now,
- * and since before it started.
- */
 function absentForDrawing(ctx: RoomContext, round: RoundState): string[] {
   const startedAt = round.drawingStartedAtMs ?? ctx.now
   return ctx.state.members
@@ -353,11 +318,6 @@ function absentForDrawing(ctx: RoomContext, round: RoundState): string[] {
     .map((member) => member.id)
 }
 
-/**
- * Scores the round (winner, shutdown bounty, streak, lead), advances both
- * drawer turns, updates stats and memory, emits account word events, and
- * opens the results phase.
- */
 export function endRound(ctx: RoomContext): void {
   const match = requireMatch(ctx.state)
   const live = requireRound(ctx.state)

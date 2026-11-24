@@ -13,7 +13,6 @@ import type { MatchState, RoomCommand } from './types'
 
 type Command<T extends RoomCommand['type']> = Extract<RoomCommand, { type: T }>
 
-/** Drops members who left mid-match and re-homes the host if needed. */
 function pruneLeftMembers(ctx: RoomContext): void {
   if (!ctx.state.members.some((member) => member.left === true)) return
   patchState(ctx, {
@@ -35,7 +34,6 @@ function teamsAreValid(ctx: RoomContext): boolean {
   })
 }
 
-/** A fresh match: scores, rotation, and stats reset; room memory survives. */
 export function startMatch(ctx: RoomContext): void {
   pruneLeftMembers(ctx)
   clearBots(ctx)
@@ -69,10 +67,6 @@ export function startMatch(ctx: RoomContext): void {
   startRound(ctx)
 }
 
-/**
- * Ends the match. A surrender records the opponent as winner without extra
- * points; otherwise the higher total wins (tie → null).
- */
 export function endMatch(
   ctx: RoomContext,
   reason: 'completed' | 'surrender',
@@ -105,12 +99,6 @@ export function endMatch(
   emitMatchSummaries(ctx, requireMatch(ctx.state))
 }
 
-/**
- * Nobody human is here any more (see `ABANDON_MATCH_MS`): the match stops
- * where it is and the room goes back to the lobby. It never reaches an
- * account as a match (no `account.match`, no result); rounds that finished
- * while someone was playing were already reported when they ended.
- */
 export function abandonMatch(ctx: RoomContext): void {
   updateMatch(ctx, (match) => ({
     ...match,
@@ -125,10 +113,6 @@ export function abandonMatch(ctx: RoomContext): void {
   enterLobby(ctx)
 }
 
-/**
- * Back to the lobby: left members are removed and every human must ready up
- * again. The finished match stays in state only for match numbering.
- */
 export function enterLobby(ctx: RoomContext): void {
   pruneLeftMembers(ctx)
   clearBots(ctx)

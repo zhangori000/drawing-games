@@ -10,11 +10,6 @@ import { useCanvasDrawing } from '@/lib/realtime/use-canvas'
 import { useRoomSession } from '../room-session'
 import { usePlayLayout } from './play-layout'
 
-/**
- * Tools for the active drawer; undo/redo/clear stream like strokes. Phones
- * get every tool on screen at once: two rows under the canvas in portrait,
- * a narrow panel in the landscape sidebar.
- */
 export function DrawerToolbar({
   canvasId,
   tools,

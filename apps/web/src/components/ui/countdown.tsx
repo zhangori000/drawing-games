@@ -14,11 +14,6 @@ function subscribeToTicks(onTick: () => void): () => void {
 
 const noDeadline = () => null
 
-/**
- * Whole seconds left until a server deadline, re-checked 4×/s but only
- * re-rendering when the number changes. `serverNow` should be the room's
- * clock estimate so devices with wrong clocks still agree.
- */
 export function useCountdown(
   deadlineAtMs: number | null,
   serverNow: () => number = Date.now,
@@ -52,7 +47,6 @@ export function formatClock(seconds: number): string {
 export interface CountdownProps {
   readonly deadlineAtMs: number | null
   readonly serverNow?: () => number
-  /** Spoken context, e.g. "Drawing time". */
   readonly label?: string
   readonly className?: string
 }
@@ -71,7 +65,6 @@ export function Countdown({
       aria-label={`${label}: ${secondsLeft} seconds`}
       className={cx(
         'grid min-w-16 place-items-center rounded-full border border-black/10 px-3 py-1.5 font-mono text-base font-bold tabular-nums transition-colors',
-        // Ink on coral is about 6.4:1 (white on coral was 2.8:1).
         urgent
           ? 'animate-urgent-pulse bg-[#ff6b4a] text-[#181713] motion-reduce:animate-none'
           : 'bg-white text-[#181713]',

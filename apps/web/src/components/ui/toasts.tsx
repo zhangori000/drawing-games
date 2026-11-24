@@ -16,10 +16,6 @@ export interface ToastsProps {
   readonly autoDismissMs?: number
 }
 
-/**
- * Stacked notices at the top of the screen (away from the guess dock and
- * keyboard). Each one dismisses itself after a few seconds.
- */
 export function Toasts({
   items,
   onDismiss,

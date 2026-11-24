@@ -17,19 +17,12 @@ import { ROOM_STATE_VERSION } from './types'
 
 export { assertRoomInvariants, RoomInvariantError } from './invariants'
 
-/**
- * Reducer entry points. Signatures are fixed: the realtime room and the web
- * client compile against them. Rules live in the sibling modules.
- */
-
 export interface CreateRoomInput {
   readonly roomCode: string
   readonly nowMs: number
-  /** Any safe integer; normalized to uint32 PRNG state. */
   readonly seed: number
 }
 
-/** A brand-new empty room in the lobby with default settings and no host. */
 export function createRoomState(input: CreateRoomInput): RoomState {
   return {
     version: ROOM_STATE_VERSION,
@@ -57,11 +50,6 @@ export function createRoomState(input: CreateRoomInput): RoomState {
   }
 }
 
-/**
- * Applies one authenticated command at server time `nowMs`. Advances any
- * expired deadlines/bot actions first (see advanceRoom). Pure and
- * deterministic: same state + command + nowMs => same result.
- */
 export function applyRoomCommand(
   state: RoomState,
   command: RoomCommand,
@@ -91,8 +79,6 @@ export function applyRoomCommand(
     lastActivityAtMs: nowMs,
     changedAtMs: nowMs,
   }
-  // A command can make work due immediately (e.g. a human reconnecting lets
-  // a long-gone host hand over); settle it at the same instant.
   const settle = createContext(next, nowMs)
   runDueWork(settle, nowMs, nowMs)
   return {
@@ -102,7 +88,6 @@ export function applyRoomCommand(
   }
 }
 
-/** Applies every deadline transition and bot action due at or before nowMs. */
 export function advanceRoom(
   state: RoomState,
   nowMs: number,
@@ -112,12 +97,10 @@ export function advanceRoom(
   return { state: finishContext(ctx), effects: ctx.effects }
 }
 
-/** Earliest absolute time advanceRoom has work to do, or null if none. */
 export function getNextWakeAtMs(state: RoomState): number | null {
   return nextWakeAtMs(state)
 }
 
-/** Audience-safe projection for one viewer (null => non-member). */
 export function projectRoomView(
   state: RoomState,
   viewerId: string | null,
@@ -126,7 +109,6 @@ export function projectRoomView(
   return projectView(state, viewerId, nowMs)
 }
 
-/** Which canvases this viewer may receive raw strokes for vs. a preview. */
 export function getCanvasAccess(
   state: RoomState,
   viewerId: string | null,

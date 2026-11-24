@@ -10,12 +10,10 @@ export interface DrawingTools {
   readonly color: string
   readonly width: number
   setTool(tool: DrawingTool): void
-  /** Picking a color also switches back to the pen. */
   setColor(color: string): void
   setWidth(width: number): void
 }
 
-/** Pen/eraser, color, and size state for one drawer. */
 export function useDrawingTools(): DrawingTools {
   const [tool, setTool] = useState<DrawingTool>('pen')
   const [color, setColorState] = useState(DEFAULT_COLOR)
@@ -40,7 +38,6 @@ export function useDrawingTools(): DrawingTools {
   )
 }
 
-/** What the undo/redo/clear buttons may do for this local drawing state. */
 export function drawingHistoryState(drawing: DrawingState): {
   readonly canUndo: boolean
   readonly canRedo: boolean

@@ -6,7 +6,6 @@ import type { PlayerWordMemory } from './records'
 import { WORD_MEMORY_LIMITS } from './records'
 import type { RoomMember, RoomState } from './types'
 
-/** Members still in the room (left members are kept only for history). */
 export function activeMembers(state: RoomState): RoomMember[] {
   return state.members.filter((member) => member.left !== true)
 }
@@ -26,22 +25,14 @@ export function findActiveMember(
   return member === undefined || member.left === true ? undefined : member
 }
 
-/** Rotation order: join order filtered to the team, without left members. */
 export function teamRoster(state: RoomState, team: TeamId): RoomMember[] {
   return activeMembers(state).filter((member) => member.team === team)
 }
 
-/** Connected, or disconnected for no longer than the reconnect grace. */
 export function isWithinGrace(member: RoomMember, now: number): boolean {
   return member.connected || now - member.lastSeenAtMs <= RECONNECT_GRACE_MS
 }
 
-/**
- * Every member ever on `team` in rotation (join) order, starting with the
- * one after `afterId` and ending with `afterId` itself; from the first
- * member when `afterId` is null or not on the team. Left members are kept
- * so a former drawer still marks the cursor; callers filter them out.
- */
 function rotationFrom(
   state: RoomState,
   team: TeamId,
@@ -53,15 +44,6 @@ function rotationFrom(
   return [...order.slice(start + 1), ...order.slice(0, start + 1)]
 }
 
-/**
- * The team's next drawer after `afterId`, its previous drawer (null for the
- * first turn): the first member after them in join order who is within the
- * reconnect grace. So everyone draws once per cycle, a member who is away
- * is skipped without anyone drawing twice in a row while a teammate within
- * grace is waiting, and a mid-match joiner slots in at their join position.
- * Left members are skipped. If nobody is within grace the next remaining
- * member draws; if everyone left, the next former member keeps the seat.
- */
 export function nextRotationDrawer(
   state: RoomState,
   team: TeamId,
@@ -78,12 +60,6 @@ export function nextRotationDrawer(
   return pick
 }
 
-/**
- * The teammate after `drawerId` in rotation order who can take over their
- * turn, or null. `within-grace` (an explicit leave) prefers the first one
- * within the reconnect grace, else any remaining teammate; `connected` (a
- * drawer whose grace ran out) only takes someone who is here right now.
- */
 export function nextTeammate(
   state: RoomState,
   team: TeamId,
@@ -100,12 +76,10 @@ export function nextTeammate(
   return after.find((member) => isWithinGrace(member, now)) ?? after[0] ?? null
 }
 
-/** Display name for any member ever in the room, including left members. */
 export function memberName(state: RoomState, memberId: string): string {
   return findMember(state, memberId)?.displayName ?? 'Former player'
 }
 
-/** Earliest-joined connected human, else any human, else null. */
 export function chooseHost(
   state: RoomState,
   excludeId: string | null = null,
@@ -116,7 +90,6 @@ export function chooseHost(
   return (humans.find((member) => member.connected) ?? humans[0])?.id ?? null
 }
 
-/** Valid, de-duplicated ids; a word that moved packs gets its new id. */
 function cleanIds(ids: unknown, limit: number): string[] {
   if (!Array.isArray(ids)) return []
   const unique: string[] = []
@@ -131,7 +104,6 @@ function cleanIds(ids: unknown, limit: number): string[] {
   return unique.slice(Math.max(0, unique.length - limit))
 }
 
-/** De-duplicated, capped copy (newest entries, at the end, are kept). */
 export function capMemory(
   memory: PlayerWordMemory | undefined,
 ): PlayerWordMemory {
@@ -151,7 +123,6 @@ export function mergeMemory(
   })
 }
 
-/** Appends ids to one memory list, moving repeats to the newest position. */
 export function rememberWords(
   memory: PlayerWordMemory,
   list: keyof PlayerWordMemory,

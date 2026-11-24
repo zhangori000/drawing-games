@@ -16,7 +16,6 @@ describe('wordStems', () => {
     ['running', ['running', 'run']],
     ['tightrope walking', ['tightrope', 'walking', 'walk']],
     ['lying', ['lying', 'lie']],
-    // Words that merely end in -ing, and -ing nouns, keep one stem.
     ['king', ['king']],
     ['spring', ['spring']],
     ['thing', ['thing']],
@@ -24,7 +23,6 @@ describe('wordStems', () => {
     ['ceiling', ['ceiling']],
     ['pudding', ['pudding']],
     ['stocking', ['stocking']],
-    // `light` is a known compound head (lighthouse), not a verb stem.
     ['lightning', ['lightning', 'light']],
   ])('%j → %j', (term, expected) => {
     expect(wordStems(term).sort()).toEqual([...expected].sort())

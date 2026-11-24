@@ -20,7 +20,6 @@ import { PlayLayout } from './play-layout'
 import { Scoreboard } from './scoreboard'
 import { useFreshFeedback } from './use-fresh-feedback'
 
-/** Simultaneous drawing and guessing for one normal round. */
 export function DrawingScreen({ round }: { readonly round: RoundView }) {
   const { me, view, actions } = useRoomSession()
   const mine = round.mine
@@ -37,7 +36,6 @@ export function DrawingScreen({ round }: { readonly round: RoundView }) {
   const opponentStatus = opponent.solved
     ? 'Solved!'
     : plural(opponent.guessCount, 'guess', 'guesses')
-  // The clock keeps running while the drawer or every guesser is offline.
   const presence = turnPresenceNotice({
     members: view.members,
     team: mine.team,

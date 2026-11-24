@@ -36,7 +36,6 @@ export interface RoomToast {
 }
 
 export interface GuessFeedback {
-  /** Increments per feedback so repeated verdicts still re-render. */
   readonly id: number
   readonly text: string
   readonly verdict: GuessVerdict
@@ -51,15 +50,8 @@ export interface RoomClientSnapshot {
   readonly toasts: readonly RoomToast[]
 }
 
-/**
- * Every command a match screen can send. Each promise resolves on the room's
- * ack and rejects with a `RoomCommandError`; failures (other than join and
- * guess, which screens show inline) are also pushed to the toast queue, and
- * ignoring a returned promise never causes an unhandled rejection.
- */
 export interface RoomActions {
   join(params: JoinParams): Promise<void>
-  /** "Continue as X" with the seat another tab saved. */
   resumeSavedSeat(): void
   leave(): Promise<void>
   rename(displayName: string): Promise<void>
@@ -71,46 +63,24 @@ export interface RoomActions {
   removeMember(memberId: string): Promise<void>
   start(): Promise<void>
   selectWord(optionId: string): Promise<void>
-  /**
-   * Shared-word picker: the card being considered (null clears it), shown
-   * live to the other team's drawer until it is locked in.
-   */
   highlightWord(optionId: string | null): Promise<void>
   replaceWord(optionId: string, reason: DraftReplacementReason): Promise<void>
-  /**
-   * Queued and sent in order, spaced to the room's guess rate limit; a guess
-   * the room refuses only for its speed is resent, never dropped.
-   */
   guess(text: string): Promise<void>
   voteHint(approve: boolean): Promise<void>
   voteSurrender(approve: boolean): Promise<void>
   continueRound(): Promise<void>
-  /**
-   * Development only: the host ends the current phase now, or with an
-   * outcome ends the round with their team winning or losing it. The room
-   * server refuses it unless its dev tools are on (local `pnpm dev`).
-   */
   devSkipPhase(outcome?: 'win' | 'lose'): Promise<void>
   rematch(mode: 'same-settings' | 'change-settings'): Promise<void>
-  /**
-   * Links (or with null, unlinks) a quick account to this seat. The client
-   * already does this by itself whenever this browser signs in or out (see
-   * `syncAccountLink`); a call for the link already in flight shares it.
-   */
   linkAccount(accountToken: string | null): Promise<void>
-  /** Applies ops to the local canvas now and streams them in batches. */
   sendDrawing(canvasId: string, ops: readonly DrawingAction[]): void
-  /** Take the seat back after another tab replaced this one. */
   reclaim(): void
   dismissToast(id: number): void
 }
 
 const MAX_TOASTS = 4
 
-/** This browser's quick-account sign-in, shared by every tab. */
 export interface AccountTokenSource {
   read(): string | null
-  /** Fires when the token may have changed, in this tab or another. */
   subscribe(listener: () => void): () => void
 }
 
@@ -131,11 +101,6 @@ interface AccountLinkRequest {
   readonly promise: Promise<void>
 }
 
-/**
- * Framework-free room session for one screen: owns the connection (recreated
- * on every `start()`), the canvas store, the toast queue, private guess
- * feedback, and guest word history. `useRoom` is a thin React adapter.
- */
 export class RoomClient {
   readonly roomCode: string
   readonly canvasStore: CanvasStore
@@ -155,7 +120,6 @@ export class RoomClient {
   >
   private readonly accountTokens: AccountTokenSource
   private accountLink: AccountLinkRequest | null = null
-  /** The seat/sign-in mismatch last acted on, so a failure is not retried. */
   private accountSyncKey: string | null = null
 
   static readonly initialSnapshot: RoomClientSnapshot = Object.freeze({
@@ -185,12 +149,6 @@ export class RoomClient {
         if (!connection) {
           return Promise.reject(new RoomCommandError('CLOSED', 'Offline'))
         }
-        // Drawing never times out: held batches are resent after a resume.
-        // A batch is only written while its canvas is still this member's
-        // to draw on, and it names that canvas, so the room refuses one
-        // that arrives after the round or showdown card moved on
-        // (`STALE_CLIENT`, dropped by the canvas store) instead of putting
-        // old ink on the new canvas.
         return connection.send(
           { type: 'drawing.batch', canvasId, operations: [...ops] },
           {
@@ -201,8 +159,6 @@ export class RoomClient {
         )
       },
     })
-    // Guesses go out one at a time, spaced to the room's rate limit, so a
-    // quick typist's guesses are queued instead of rejected and lost.
     this.guessPacer = new GuessPacer({
       send: (text) => this.run({ type: 'guess.submit', text }, false),
       timers: connectionOptions.timers,
@@ -210,8 +166,6 @@ export class RoomClient {
     })
     this.actions = this.createActions()
   }
-
-  /* ----------------------------- subscription ----------------------------- */
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener)
@@ -221,8 +175,6 @@ export class RoomClient {
   getSnapshot = (): RoomClientSnapshot => this.snapshot
 
   serverNow = (): number => this.connection?.serverNow() ?? Date.now()
-
-  /* ------------------------------- lifecycle ------------------------------ */
 
   start(): void {
     if (this.connection) return
@@ -261,8 +213,6 @@ export class RoomClient {
     connection.dispose()
   }
 
-  /* ------------------------------- internals ------------------------------ */
-
   private syncConnectionState(): void {
     const connection = this.connection
     if (!connection) return
@@ -290,23 +240,12 @@ export class RoomClient {
       memberId: state.memberId,
       savedSeat: state.savedSeat,
     })
-    // e.g. "Max left the room. You're drawing now…", with the new screen.
     if (handoff) this.pushToast(handoff, 'info')
-    // "Time's up! We picked paper shredder (Hard ×1.5) for you."
     if (autoPick) this.pushToast(autoPick, 'info')
-    // "Saved to @mina: this match is in your stats.", once the room says so.
     if (accountNotice) this.pushToast(accountNotice, 'info')
     this.syncAccountLink()
   }
 
-  /**
-   * Keeps the seat's account link in step with this browser's sign-in. A
-   * sign-out, in this tab or another (or while this room was closed), unlinks
-   * the seat so later play is no longer recorded to that account; a sign-in
-   * links it now rather than at the next reconnect (a resume carries the
-   * token too). Each mismatch is acted on once: a refused link (an expired
-   * session) is not retried until the seat or the sign-in changes again.
-   */
   private syncAccountLink(): void {
     const view = this.snapshot.view
     if (this.snapshot.status !== 'open' || !view?.me) return
@@ -323,14 +262,6 @@ export class RoomClient {
     void this.linkAccount(deviceAccount === null ? null : token).catch(() => {})
   }
 
-  /**
-   * Sends `account.link`, sharing a request already in flight for the same
-   * token (signing up on the final screen both changes the sign-in, which
-   * links automatically, and asks to link). The toast comes with the room's
-   * next view of the seat (`accountLinkNotice`), which says where the match
-   * went; failures are left to the caller (the sign-up form shows them
-   * inline).
-   */
   private linkAccount(token: string | null): Promise<void> {
     const current = this.accountLink
     if (current && current.token === token) return current.promise
@@ -417,7 +348,6 @@ export class RoomClient {
     for (const listener of [...this.listeners]) listener()
   }
 
-  /** Sends a command; failures become toasts unless `toast` is false. */
   private run(command: RoomCommand, toast = true): Promise<void> {
     const connection = this.connection
     const promise = connection
@@ -425,7 +355,6 @@ export class RoomClient {
       : Promise.reject(
           new RoomCommandError('CLOSED', 'Still connecting to the room.'),
         )
-    // Marks the promise handled; callers that await it still see the error.
     promise.catch((error: unknown) => {
       if (!toast) return
       if (isRoomCommandError(error) && error.code === 'CLOSED') return
@@ -476,8 +405,6 @@ export class RoomClient {
         this.run({ type: 'draft.highlight', optionId }),
       replaceWord: (optionId, reason) => {
         const promise = this.run({ type: 'draft.replace', optionId, reason })
-        // "Seen it" as drawer, once the room accepts it: like an account's
-        // report, this browser is not dealt the word as drawer again.
         if (reason === 'seen-before' && isRecordableWordId(optionId)) {
           promise.then(
             () => recordWordHistory({ avoid: [optionId] }),
@@ -507,14 +434,6 @@ export class RoomClient {
   }
 }
 
-/** What changed for the seat once the room accepted an `account.link`. */
-/**
- * The toast for a change in this seat's account link, read from two
- * consecutive views of the same seat (null when the link did not change).
- * It says only what the room recorded: on the final screen, whether this
- * account got the match (`me.matchCredit`), or that only the next matches
- * count because the seat did not play it or another account already has it.
- */
 export function accountLinkNotice(
   previous: RoomView | null,
   next: RoomView,
@@ -530,7 +449,6 @@ export function accountLinkNotice(
   if (next.phase === 'lobby') {
     return `Signed in as @${username}: your matches here will be saved.`
   }
-  // During a match, linking credits the rounds so far and the rest of it.
   const credit = after.matchCredit ?? null
   if (credit === null || credit.savedTo === username) {
     return `Saved to @${username}: this match is in your stats.`
@@ -541,7 +459,6 @@ export function accountLinkNotice(
     : `${nextOnly} This one stays saved to @${credit.savedTo}.`
 }
 
-/** The canvas this member may draw on right now, per the room's view. */
 export function drawableCanvasId(view: RoomView | null): string | null {
   if (!view) return null
   if (view.phase === 'drawing' && view.round?.mine?.canDraw) {
@@ -553,14 +470,6 @@ export function drawableCanvasId(view: RoomView | null): string | null {
   return null
 }
 
-/**
- * What to show for a room error that no pending command claimed. A
- * `BAD_COMMAND` without a command means the room could not read a message
- * at all (garbled, or over its size cap before it closes the socket): there
- * is nothing the player can do about it, and any command it belonged to
- * reports through its own caller (`TOO_LARGE`, or a timeout), so it is not
- * shown. Other errors carry the room's own plain-language message.
- */
 export function unattributedErrorToast(error: RoomCommandError): string | null {
   if (error.code === 'BAD_COMMAND' && error.commandId === null) return null
   return error.message

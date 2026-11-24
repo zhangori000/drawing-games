@@ -7,20 +7,16 @@ import { cx } from '@/components/ui/cx'
 import type { Choice, StepperSpec } from '../../_lib/settings-options'
 import { stepValue } from '../../_lib/settings-options'
 
-/** Settings controls. `readOnly` keeps values legible for non-hosts. */
-
 export interface ChoiceGroupProps<T extends string | number> {
   readonly label: string
   readonly value: T
   readonly choices: readonly Choice<T>[]
   readonly onChange: (value: T) => void
   readonly readOnly?: boolean
-  /** Shown under the group, e.g. the selected choice's description. */
   readonly hint?: ReactNode
   readonly className?: string
 }
 
-/** A single-select row of chips (radio semantics). */
 export function ChoiceGroup<T extends string | number>({
   label,
   value,
@@ -87,7 +83,6 @@ export interface ToggleProps {
   readonly className?: string
 }
 
-/** On/off switch with its label; the whole row is the 44 px target. */
 export function Toggle({
   label,
   description,
@@ -157,7 +152,6 @@ export interface StepperProps {
   readonly description?: ReactNode
 }
 
-/** − value + for bounded numbers. */
 export function Stepper({
   label,
   value,

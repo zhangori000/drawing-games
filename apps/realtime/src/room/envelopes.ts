@@ -4,15 +4,9 @@ import { PROTOCOL_VERSION, ROOM_DOMAIN_EVENT_NAMES, commandIdSchema, type Protoc
 
 import { MAX_MESSAGE_BYTES } from './constants';
 
-/**
- * Server → client messages. Shapes mirror `serverEventEnvelopeV1Schema` and
- * the `room-events` payload schemas (tests parse every message with them);
- * they are typed here with the room's readonly domain types.
- */
 export type DomainMessage =
 	| {
 			readonly name: typeof ROOM_DOMAIN_EVENT_NAMES.sessionIssued;
-			/** SECURITY: carries a resume token. Send to its own socket only. */
 			readonly payload: { readonly memberId: string; readonly resumeToken: string };
 	  }
 	| {
@@ -44,10 +38,6 @@ export interface ErrorEvent {
 	readonly message: string;
 	readonly retryable: boolean;
 	readonly commandId?: string;
-	/**
-	 * `RATE_LIMITED` (`rateLimitDetailsSchema`), or the oversized-message
-	 * `BAD_COMMAND` (`messageTooLargeDetailsSchema`).
-	 */
 	readonly details?: { readonly retryAfterMs: number } | { readonly reason: 'message-too-large'; readonly maxBytes: number };
 }
 
@@ -76,10 +66,6 @@ export function errorEvent(code: ProtocolErrorCode, message: string, commandId?:
 		: { type: 'protocol.error', code, message, retryable, commandId };
 }
 
-/**
- * A command refused by the room's command budget. It was not applied (nor
- * recorded), so the client may resend it unchanged after `retryAfterMs`.
- */
 export function rateLimitedEvent(commandId: string | undefined, retryAfterMs: number): ErrorEvent {
 	return {
 		...errorEvent('RATE_LIMITED', 'Too many actions at once. Wait a moment and try again.', commandId, true),
@@ -87,11 +73,6 @@ export function rateLimitedEvent(commandId: string | undefined, retryAfterMs: nu
 	};
 }
 
-/**
- * Sent right before closing a socket with 1009 for an oversized message,
- * naming its command when `sniffCommandId` could read one, so the client can
- * give up that exact command instead of guessing.
- */
 export function messageTooLargeEvent(commandId: string | undefined): ErrorEvent {
 	return {
 		...errorEvent('BAD_COMMAND', `Commands are limited to ${MAX_MESSAGE_BYTES / 1024} KiB.`, commandId),
@@ -106,16 +87,9 @@ export class MessageTooLargeError extends Error {
 	}
 }
 
-/** How much of an unparsed message `sniffCommandId` looks at. */
 const SNIFF_PREFIX_CHARS = 512;
 const COMMAND_ID_FIELD = /"commandId"\s*:\s*"([A-Za-z0-9_-]{1,128})"/;
 
-/**
- * The commandId of a message that cannot be parsed (too large, or not JSON),
- * read cheaply from its first few hundred characters (clients put it near
- * the start of the envelope). Undefined when none is there; never parses
- * the whole message.
- */
 export function sniffCommandId(message: string | ArrayBuffer): string | undefined {
 	const prefix =
 		typeof message === 'string'
@@ -129,10 +103,8 @@ export function sniffCommandId(message: string | ArrayBuffer): string | undefine
 	return parsed.success ? parsed.data : undefined;
 }
 
-/** UTF-8 JSON with a byte cap. Throws MessageTooLargeError or SyntaxError. */
 export function decodeClientMessage(message: string | ArrayBuffer): unknown {
 	if (typeof message === 'string') {
-		// Cheap pre-check: UTF-8 is at least one byte per UTF-16 code unit.
 		if (message.length > MAX_MESSAGE_BYTES || new TextEncoder().encode(message).byteLength > MAX_MESSAGE_BYTES) {
 			throw new MessageTooLargeError();
 		}
@@ -148,7 +120,6 @@ export function decodeClientMessage(message: string | ArrayBuffer): unknown {
 	return JSON.parse(text) as unknown;
 }
 
-/** The commandId of a malformed envelope, when it has a usable one. */
 export function readCommandId(raw: unknown): string | undefined {
 	if (typeof raw !== 'object' || raw === null || !('commandId' in raw)) return undefined;
 	const parsed = commandIdSchema.safeParse(raw.commandId);

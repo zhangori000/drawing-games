@@ -2,10 +2,6 @@ import { fileURLToPath } from 'node:url'
 
 import { defineConfig } from 'vitest/config'
 
-/**
- * Unit tests for framework-free web code (connection, canvas, storage,
- * play helpers). Browser flows live in the root `e2e/` Playwright suite.
- */
 export default defineConfig({
   resolve: {
     alias: {

@@ -1,12 +1,6 @@
 export const RECONNECT_BASE_DELAY_MS = 250
 export const RECONNECT_MAX_DELAY_MS = 8_000
 
-/**
- * Capped exponential backoff with "equal jitter": the delay for `attempt`
- * (0-based) is uniformly drawn from [cap/2, cap], where cap doubles from
- * 250 ms up to 8 s. Half the window is guaranteed so a flapping server is not
- * hammered; the random half spreads a room's clients apart after an outage.
- */
 export function reconnectDelayMs(
   attempt: number,
   random: () => number = Math.random,

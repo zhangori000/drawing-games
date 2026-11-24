@@ -7,7 +7,6 @@ import {
   type DraftDifficultyMix,
 } from './slots'
 
-/** mulberry32: tiny seeded PRNG so loops are reproducible. */
 function seededRandom(seed: number): () => number {
   let state = seed >>> 0
   return () => {

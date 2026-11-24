@@ -10,16 +10,10 @@ export interface ModalProps {
   readonly title: string
   readonly description?: ReactNode
   readonly children?: ReactNode
-  /** Action row (buttons). */
   readonly footer?: ReactNode
   readonly className?: string
 }
 
-/**
- * Accessible dialog on the native `<dialog>` element: focus moves inside and
- * is trapped, Escape and the backdrop close it, and focus returns to the
- * opener afterwards.
- */
 export function Modal({
   open,
   onClose,

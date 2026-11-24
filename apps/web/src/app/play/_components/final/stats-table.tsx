@@ -8,12 +8,6 @@ import { formatMs } from '../../_lib/format'
 
 type FinalMember = FinalView['members'][number]
 
-/**
- * Different kinds of contribution side by side — drawing, guessing, close
- * calls — rather than one "best player" number. Scrolls sideways on phones.
- * Players who left mid-match are tagged "Left", so someone who rejoined
- * under the same name (a new seat) can be told apart from their old row.
- */
 export function StatsTable({
   members,
   myId,
@@ -21,7 +15,6 @@ export function StatsTable({
 }: {
   readonly members: readonly FinalMember[]
   readonly myId: string
-  /** Show the showdown column (only when the match had one). */
   readonly showdown: boolean
 }) {
   const sorted = [...members].sort((left, right) =>

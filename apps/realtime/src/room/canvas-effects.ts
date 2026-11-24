@@ -5,15 +5,9 @@ import type { CanvasBatch, CanvasChanges } from './outbox';
 
 export interface AppliedCanvasEffects {
 	readonly changes: CanvasChanges;
-	/** A new match began, so every earlier canvas was discarded. */
 	readonly startedMatch: boolean;
 }
 
-/**
- * Applies the reducer's canvas effects to the canvas store (in memory; the
- * caller persists them in its commit transaction) and describes what must
- * be delivered. Only the current match's canvases are kept.
- */
 export function applyCanvasEffects(
 	canvases: CanvasStore,
 	prev: RoomState,

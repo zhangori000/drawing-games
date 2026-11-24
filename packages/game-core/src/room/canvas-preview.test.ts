@@ -17,7 +17,6 @@ const BLACK = '#000000'
 const RED = '#ff0000'
 const BLUE = '#0000ff'
 
-/** Centre of a default-grid cell in canvas coordinates. */
 function cellCenter(col: number, row: number): NormalizedPoint {
   return {
     x: (col + 0.5) / DEFAULT_PREVIEW_COLS,
@@ -154,9 +153,7 @@ describe('computeCanvasPreview', () => {
     const y = cellCenter(0, 2).y
     const preview = computeCanvasPreview(
       documentOf(
-        // Lots of red ink across cell (8, 2)…
         stroke('red', [cellCenter(8, 2), { x: 8.95 / 16, y }], RED, 0.06),
-        // …and a thin blue sliver through it, drawn later.
         stroke(
           'blue',
           [
@@ -166,7 +163,6 @@ describe('computeCanvasPreview', () => {
           BLUE,
           0.005,
         ),
-        // Blue dominates a cell it fills on its own.
         stroke('blue-only', [cellCenter(1, 9)], BLUE, 0.05),
       ),
     )
@@ -259,7 +255,6 @@ describe('computeCanvasPreview', () => {
         const second = computeCanvasPreview(documentOf(...strokes))
         expect(first).toEqual(second)
         expect(first.cells).toHaveLength(192)
-        // Ink never disappears: any stroke lights at least one cell.
         if (strokes.length > 0) {
           expect(first.cells.some((cell) => cell !== null)).toBe(true)
         }

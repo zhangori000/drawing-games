@@ -6,7 +6,6 @@ export type ButtonVariant =
   'primary' | 'secondary' | 'accent' | 'lime' | 'success' | 'dark' | 'ghost'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
-/** Filled buttons: flat color, no outline, a slight darkening on hover. */
 const FILLED = 'border-transparent hover:brightness-95 active:brightness-90'
 
 const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
@@ -29,7 +28,6 @@ const SIZE_CLASSES: Readonly<Record<ButtonSize, string>> = {
 const BASE =
   'inline-flex select-none items-center justify-center gap-2 border font-bold tracking-[-0.01em] transition duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 disabled:pointer-events-none disabled:opacity-45'
 
-/** Class names for anything that should look like a button (e.g. a Link). */
 export function buttonClassName(
   variant: ButtonVariant = 'primary',
   size: ButtonSize = 'md',
@@ -41,9 +39,7 @@ export function buttonClassName(
 export interface ButtonProps extends ComponentPropsWithRef<'button'> {
   readonly variant?: ButtonVariant
   readonly size?: ButtonSize
-  /** Stretch to the container width. */
   readonly block?: boolean
-  /** Shows a busy state and blocks clicks. */
   readonly loading?: boolean
 }
 

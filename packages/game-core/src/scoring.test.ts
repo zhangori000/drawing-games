@@ -88,10 +88,8 @@ describe('guess scoring', () => {
         roundSeconds,
         difficulty: 'easy',
       }).speedScore
-    // Ten milliseconds later is already a point lower in a 15 s round.
     expect(at(14.99, 15)).toBe(999)
     expect(at(14.5, 15)).toBeLessThan(at(14.75, 15))
-    // The same half second costs more at the start than near the buzzer.
     expect(at(90, 90) - at(89.5, 90)).toBeGreaterThan(at(1, 90) - at(0.5, 90))
   })
 

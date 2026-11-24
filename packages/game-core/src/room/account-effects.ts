@@ -26,7 +26,6 @@ import type {
 } from './types'
 import { lookupWord, roomPool, type WordFacts } from './words'
 
-/** Account word events for one round, keyed by member id (accounts only). */
 type WordEventsByMember = Map<string, WordHistoryEvent[]>
 
 interface Outcome {
@@ -77,17 +76,6 @@ function push(
   else list.push(event)
 }
 
-/**
- * Round-end events: the drawer gets `drew` and `offered`, whoever swapped a
- * card gets its report event (the drawer, or a drawer who left mid-draft);
- * each guesser on the roster gets `guessed` or `missed` for their own word.
- * Nobody is credited with play they were not there for: a drawer who was
- * away for the whole drawing (`round.absentIds`, e.g. a deadline pick after
- * their phone locked) gets no `drew`/`offered`, a guesser who was away gets
- * no `missed`, an earlier drawer of a turn someone took over (who saw
- * the cards but could not guess) gets `offered` for every card instead, and
- * a member who joined during the turn (and so sat it out) gets nothing.
- */
 export function roundWordEvents(
   state: RoomState,
   round: RoundState,
@@ -172,11 +160,6 @@ export function roundWordEvents(
   return byMember
 }
 
-/**
- * Showdown: the relay drawer `drew` the card (unless they were away for all
- * of it, `drawerId` null); the solver `guessed` it. Both are tagged
- * `showdown` so history can tell a relay card from the round it came from.
- */
 export function showdownCardEvents(
   state: RoomState,
   card: WordFacts,
@@ -195,7 +178,6 @@ export function showdownCardEvents(
   return byMember
 }
 
-/** Events for one finished showdown card, as logged in `results`. */
 export function showdownResultEvents(
   state: RoomState,
   teamState: ShowdownTeamState,
@@ -218,7 +200,6 @@ export function showdownResultEvents(
   )
 }
 
-/** One `account.words` effect per account member with events. */
 export function emitWordEvents(
   ctx: RoomContext,
   byMember: WordEventsByMember,
@@ -236,10 +217,6 @@ function resultFor(match: MatchState, team: TeamId): MatchResult {
   return match.winner === team ? 'win' : 'loss'
 }
 
-/**
- * Whether the member played any of the match: was there for a finished
- * round (not away for its whole drawing), or drew or guessed in it.
- */
 function tookPart(match: MatchState, member: RoomMember): boolean {
   const stats = match.stats[member.id]
   if (stats === undefined) return false
@@ -262,7 +239,6 @@ function tookPart(match: MatchState, member: RoomMember): boolean {
   )
 }
 
-/** The member's summary of a match, or null if they did not take part. */
 function matchSummaryFor(
   ctx: RoomContext,
   match: MatchState,
@@ -285,13 +261,6 @@ function matchSummaryFor(
   }
 }
 
-/**
- * One `account.match` per account that took part in the match. A player who
- * left and rejoined has several seats on one account: their stats are added
- * up, and the seat they joined last (the one they finished on) gives the
- * team and result. Accounts record one summary per room match, so separate
- * summaries would keep only the first seat's play.
- */
 export function emitMatchSummaries(ctx: RoomContext, match: MatchState): void {
   const seatsByAccount = new Map<string, RoomMember[]>()
   for (const member of ctx.state.members) {
@@ -302,7 +271,6 @@ export function emitMatchSummaries(ctx: RoomContext, match: MatchState): void {
   }
   const sentTo: Record<string, string> = {}
   for (const [accountId, seats] of seatsByAccount) {
-    // Members are in join order, so the last summary is the latest seat's.
     const summaries = seats.flatMap((seat) => {
       const summary = matchSummaryFor(ctx, match, seat)
       if (summary === null) return []
@@ -326,11 +294,6 @@ export function emitMatchSummaries(ctx: RoomContext, match: MatchState): void {
   }))
 }
 
-/**
- * The word events `member` earned in the match so far, re-derived from
- * state exactly as they were (or would have been) emitted: every finished
- * round they were in the room for, then every finished showdown card.
- */
 function memberMatchEvents(
   state: RoomState,
   match: MatchState,
@@ -363,7 +326,6 @@ function isCredited(match: MatchState, memberId: string): boolean {
   return match.creditedMemberIds?.includes(memberId) ?? false
 }
 
-/** Records that this member's play in the current match reaches an account. */
 export function markMatchCredited(ctx: RoomContext, memberId: string): void {
   const match = ctx.state.match
   if (match === null || isCredited(match, memberId)) return
@@ -373,7 +335,6 @@ export function markMatchCredited(ctx: RoomContext, memberId: string): void {
   }))
 }
 
-/** Account members at the start of a match are credited as it is played. */
 export function initialCreditedMemberIds(
   members: readonly RoomMember[],
 ): string[] {
@@ -382,11 +343,6 @@ export function initialCreditedMemberIds(
     .map((member) => member.id)
 }
 
-/**
- * The account that received this seat's summary of an ended match, or null.
- * Matches stored before `summaryAccountIds` existed sent a summary to every
- * credited seat that took part, to its account at the time.
- */
 function summaryAccountOf(
   match: MatchState,
   member: RoomMember,
@@ -398,29 +354,11 @@ function summaryAccountOf(
     : null
 }
 
-/**
- * Whether this seat's summary of an ended match is already settled: sent to
- * an account, or (in a match stored before `summaryAccountIds`) credited the
- * old way, which never sent one later.
- */
 function summarySettled(match: MatchState, member: RoomMember): boolean {
   if (match.summaryAccountIds === undefined) return isCredited(match, member.id)
   return match.summaryAccountIds[member.id] !== undefined
 }
 
-/**
- * A member just linked an account. If none of their play in the current (or
- * just-finished, during `stats`) match has reached an account yet, credit it
- * now, once: the word events of every round and showdown card so far. Later
- * rounds reach the account as usual. Linking again, or another account
- * later, never re-credits those words.
- *
- * On the final screen, the match summary also goes to the account just
- * linked if no account has it yet and the seat took part: a guest who signs
- * up there, or a seat that signed out before the match ended and back in
- * now. A summary already sent (to this or another account) is never sent
- * again, and a seat with no play in the match has none to send.
- */
 export function creditLinkedMember(ctx: RoomContext, memberId: string): void {
   const match = ctx.state.match
   if (match === null || ctx.state.phase === 'lobby') return
@@ -445,10 +383,6 @@ export function creditLinkedMember(ctx: RoomContext, memberId: string): void {
   }))
 }
 
-/**
- * What the final screen may say about this seat's finished match (`stats`
- * only; null in every other phase).
- */
 export function matchCreditFor(
   state: RoomState,
   member: RoomMember,
@@ -459,8 +393,6 @@ export function matchCreditFor(
   }
   const own = summaryAccountOf(match, member)
   if (own !== null) return { played: tookPart(match, member), savedTo: own }
-  // A player who left mid-match and is back on a new seat: their account
-  // has the match through the earlier seat, so this one played it too.
   const account = member.accountId
   const viaOtherSeat =
     account !== null &&

@@ -49,7 +49,6 @@ describe('GameRoom WebSocket protocol', () => {
 			const commandId = client.send({ type: 'lobby.ready', ready: true });
 			const error = await client.error(commandId);
 			expect(error).toMatchObject({ code: 'UNAUTHORIZED', retryable: false, commandId });
-			// Anything sent before that error would already be queued.
 			expect(client.has((envelope) => envelope.event.type === 'room.snapshot')).toBe(false);
 		} finally {
 			client.close();
@@ -71,7 +70,6 @@ describe('GameRoom WebSocket protocol', () => {
 			first.close();
 		}
 
-		// A new connection using different room-code casing reaches the same room.
 		const reconnected = await resumeRoom(roomCode.toLowerCase(), first.resumeToken ?? '');
 		try {
 			reconnected.send({ type: 'lobby.bot.add', team: 'B' }, { commandId, clientSeq: 7 });
@@ -184,7 +182,6 @@ describe('GameRoom WebSocket protocol', () => {
 			const notJson = await client.error();
 			expect(notJson).toMatchObject({ code: 'BAD_COMMAND', retryable: false });
 			expect(notJson).not.toHaveProperty('commandId');
-			// Unparseable, but its id is readable from the start: the error names it.
 			client.sendRaw('{"version":1,"commandId":"c_cut","sessionId":"s');
 			expect(await client.error('c_cut')).toMatchObject({ code: 'BAD_COMMAND', retryable: false, commandId: 'c_cut' });
 			client.sendRaw(JSON.stringify({ version: 1, commandId: 'c_bad', command: { type: 'nope' } }));

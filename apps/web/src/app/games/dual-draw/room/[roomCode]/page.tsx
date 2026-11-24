@@ -6,7 +6,6 @@ interface LegacyRoomPageProps {
   readonly params: Promise<{ roomCode: string }>
 }
 
-/** Old playtest room URLs now open the live match screen. */
 export default async function LegacyRoomPage({ params }: LegacyRoomPageProps) {
   const { roomCode } = await params
   const code = normalizeRoomCodeInput(roomCode)

@@ -6,14 +6,12 @@ export interface IconButtonProps extends Omit<
   ComponentPropsWithRef<'button'>,
   'children'
 > {
-  /** Accessible name; also shown as a tooltip. */
   readonly label: string
   readonly children: ReactNode
   readonly pressed?: boolean
   readonly tone?: 'plain' | 'solid'
 }
 
-/** A square 44 px button with an icon and an accessible label. */
 export function IconButton({
   label,
   children,

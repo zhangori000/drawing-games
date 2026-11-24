@@ -32,7 +32,6 @@ function countOf(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`
 }
 
-/** The lifetime cards on the profile page, in display order. */
 export function lifetimeStatCards(stats: AccountStats): StatCard[] {
   return [
     {
@@ -154,15 +153,10 @@ export const WORD_ROLE_LABELS: Readonly<Record<WordHistoryRole, string>> = {
   'unknown-report': 'Didn’t know it',
 }
 
-/**
- * Where the word came from, when it was not a normal round: Showdown relay
- * cards repeat a word already drawn in the match, so they get a tag.
- */
 export function wordEventContext(event: WordHistoryEvent): string | null {
   return event.showdown === true ? 'Showdown' : null
 }
 
-/** Short outcome text for one history row. */
 export function describeWordResult(event: WordHistoryEvent): string {
   switch (event.role) {
     case 'offered':
@@ -178,8 +172,6 @@ export function describeWordResult(event: WordHistoryEvent): string {
     const time =
       event.solveMs === null ? '' : ` in ${formatSeconds(event.solveMs)}`
     if (event.role === 'missed') {
-      // `missed` + solved: a teammate (or bot teammate) got it first. The
-      // points are the team's, not this player's, so say so.
       const points = event.points === null ? '' : ` · team +${event.points}`
       return `Teammate got it${time}${points}`
     }

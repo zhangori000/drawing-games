@@ -3,7 +3,6 @@ import type { AccountStats } from '@drawing-games/game-core';
 import type { StoredPassword } from './crypto';
 import { parseStoredStats } from './stats';
 
-/** The single account row. Callers must check `accountSchemaExists` first. */
 export interface AccountRecord {
 	readonly username: string;
 	readonly displayName: string;

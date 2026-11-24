@@ -32,9 +32,6 @@ export function RecentMatches({
           No finished matches yet.
         </p>
       ) : (
-        // minmax(0, 1fr): the track may shrink below a card's content
-        // width, so a long subtitle wraps or clamps inside its card instead
-        // of widening every card past a 320 px screen.
         <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
           {matches.map((match) => {
             const result = RESULT[match.result] ?? {
@@ -45,8 +42,6 @@ export function RecentMatches({
               <li
                 key={`${match.roomCode}-${match.matchNumber}-${match.endedAtMs}`}
                 data-testid="match-card"
-                // Badges stack in a narrow left column so the score and the
-                // subtitle get the rest of the width, even on a 320 px phone.
                 className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-xl border border-black/10 bg-white p-4 sm:gap-x-4"
               >
                 <Badge tone={result.tone} className="justify-self-start">

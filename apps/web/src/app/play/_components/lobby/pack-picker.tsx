@@ -13,10 +13,6 @@ type Segment =
       readonly packs: readonly PackInfo[]
     }
 
-/**
- * Packs in display order, with every category's packs gathered where its
- * first pack appears, so a category reads as one group of subcategories.
- */
 function segments(packs: readonly PackInfo[]): Segment[] {
   const result: Segment[] = []
   const seen = new Set<string>()
@@ -38,11 +34,6 @@ function segments(packs: readonly PackInfo[]): Segment[] {
   return result
 }
 
-/**
- * The lobby's word-pack switches. A pack that stands alone is one chip; a
- * category is a group of subcategory chips under a switch for the whole
- * category, so a host can drop, say, Chemistry but keep the rest of Science.
- */
 export function PackPicker({
   packs,
   enabled,
@@ -104,7 +95,6 @@ function CategoryGroup({
   const someOn = onCount > 0
   const pressed = allOn ? true : someOn ? 'mixed' : false
   const wordCount = packs.reduce((sum, pack) => sum + pack.wordCount, 0)
-  // One badge on the category when every subcategory is kid-friendly.
   const allKidFriendly = packs.every((pack) => pack.kidFriendly)
   return (
     <div

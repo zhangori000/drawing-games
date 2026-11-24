@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import { customWordList, startHumanRoom, RoomDriver } from './test-driver'
 
-/** Six made-up words per difficulty, tagged the way a host would type them. */
 function taggedList(): string[] {
   const words = customWordList(18)
   return words.map((word, index) => {
@@ -32,7 +31,6 @@ describe('custom word difficulty tags', () => {
       'pizza night',
       `${'a'.repeat(32)}|medium`,
     ])
-    // Everyone else only learns how many there are.
     driver.join('p2', 'P2')
     expect(driver.view('p2').settings).toMatchObject({
       customWords: [],
@@ -84,8 +82,6 @@ describe('custom word difficulty tags', () => {
       definition: null,
       difficulty: 'medium',
     })
-    // A guesser's stake reads like any medium word: "Custom" would tell
-    // them it is one of the host's words even with the category hint off.
     const guesserA = driver.guesser('A')
     expect(driver.view(guesserA).round?.mine).toMatchObject({
       difficulty: 'medium',
@@ -98,7 +94,6 @@ describe('custom word difficulty tags', () => {
     expect(driver.state.phase).toBe('round-results')
     const result = driver.view(guesserA).results?.teams.A
     expect(result).toMatchObject({ unrated: true, difficulty: 'medium' })
-    // Scored exactly like a medium word.
     expect(
       driver.state.match!.round!.teams.A.solution?.breakdown,
     ).toMatchObject({ speedScore: 989, difficultyBonus: 247 })

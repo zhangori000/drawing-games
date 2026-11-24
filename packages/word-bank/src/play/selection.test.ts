@@ -13,7 +13,6 @@ import { wordStems } from './stems'
 import { normalizeAnswer } from './text'
 import type { DraftSelectionInput, PlayableWord } from './types'
 
-/** mulberry32: tiny seeded PRNG so loops are reproducible. */
 function seededRandom(seed: number): () => number {
   let state = seed >>> 0
   return () => {
@@ -40,10 +39,6 @@ function word(
   }
 }
 
-/**
- * Vowel-free nonsense terms share no stems or compound parts, so tests that
- * are not about word families are not disturbed by them.
- */
 const LETTERS = 'bcdgkpqvxz'
 function nonsense(index: number): string {
   const digits = index.toString(10).padStart(3, '0')
@@ -204,10 +199,8 @@ describe('selectDraftOptions', () => {
       )
       if (zero?.id === penalized.id) zeroHits += 1
     }
-    // Expected share 0.05 / 1.05 ≈ 4.8%.
     expect(hits / runs).toBeGreaterThan(0.025)
     expect(hits / runs).toBeLessThan(0.075)
-    // A 0 penalty is clamped to MIN_PENALTY_MULTIPLIER, never an exclusion.
     const expectedZero = MIN_PENALTY_MULTIPLIER / (1 + MIN_PENALTY_MULTIPLIER)
     expect(zeroHits).toBeGreaterThan(0)
     expect(zeroHits / runs).toBeLessThan(expectedZero * 3)
@@ -228,7 +221,6 @@ describe('selectDraftOptions', () => {
       )
       if (card?.packId === 'pack0') fromPenalized += 1
     }
-    // Expected share 0.1 / 1.1 ≈ 9%.
     expect(fromPenalized / runs).toBeGreaterThan(0.06)
     expect(fromPenalized / runs).toBeLessThan(0.12)
   })
@@ -239,7 +231,6 @@ describe('selectDraftOptions', () => {
       const cards = select({ pool: POOL }, seed)
       if (new Set(cards.map((card) => card.packId)).size === 3) distinct += 1
     }
-    // Uniform picks would give 72% with ten packs; diversity pushes past 85%.
     expect(distinct / SEEDS.length).toBeGreaterThan(0.85)
   })
 
@@ -332,11 +323,6 @@ describe('countFreshWords', () => {
   })
 })
 
-/**
- * Plays drafts the way the room does (team A, then team B excluding A's cards
- * and avoiding their stems), choosing one card per team, until the room would
- * have to relax its used-word memory. No word may be drawn twice before then.
- */
 function simulateRoom(pool: readonly PlayableWord[], seed: number) {
   const random = seededRandom(seed)
   const byId = new Map(pool.map((card) => [card.id, card]))
@@ -387,10 +373,6 @@ describe('room-level freshness', () => {
     }
   })
 
-  // Plays the whole default pool to exhaustion: one O(pool) draft per word,
-  // so the run grows with the square of the bank (a draft itself is ~1 ms
-  // over ~3,000 words). One seed, and room to grow; the synthetic pool above
-  // covers many seeds.
   it('holds for the real default pool', { timeout: 60_000 }, () => {
     const pool = buildWordPool({
       packIds: WORD_PACKS.filter((pack) => pack.defaultEnabled).map(

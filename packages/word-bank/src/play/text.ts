@@ -1,6 +1,5 @@
 const LEADING_ARTICLES = new Set(['a', 'an', 'the'])
 
-/** Function words that never identify a word family or a "partial" hit. */
 export const STOP_WORDS: ReadonlySet<string> = new Set([
   'a',
   'an',
@@ -27,7 +26,6 @@ export const STOP_WORDS: ReadonlySet<string> = new Set([
   'with',
 ])
 
-/** Latin letters that NFKD does not decompose into a base letter + mark. */
 const LETTER_FOLDS: Readonly<Record<string, string>> = {
   ß: 'ss',
   æ: 'ae',
@@ -40,11 +38,6 @@ const LETTER_FOLDS: Readonly<Record<string, string>> = {
   ı: 'i',
 }
 
-/**
- * Case- and accent-insensitive form: lowercase, compatibility-decomposed
- * (fullwidth letters and ligatures become plain letters), Latin diacritics
- * removed. Other scripts are recomposed and kept so custom words match.
- */
 export function foldText(text: string): string {
   return text
     .toLowerCase()
@@ -54,11 +47,6 @@ export function foldText(text: string): string {
     .normalize('NFC')
 }
 
-/**
- * Folded word tokens. Apostrophes vanish (`dragon's` → `dragons`), `&` reads
- * as `and`, and any other non-letter/digit splits words. Leading articles are
- * dropped unless they are the only token.
- */
 export function answerTokens(text: string): string[] {
   const tokens = foldText(text)
     .replace(/&/g, ' and ')
@@ -71,10 +59,6 @@ export function answerTokens(text: string): string[] {
   return tokens
 }
 
-/**
- * Canonical comparison key: tokens joined without separators, so `ice cream`,
- * `ice-cream`, `Ice  Cream`, and `icecream` all share the key `icecream`.
- */
 export function normalizeAnswer(text: string): string {
   return answerTokens(text).join('')
 }

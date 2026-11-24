@@ -6,7 +6,6 @@ import { useAccount } from '@/lib/account/account-provider'
 
 import { cx } from '../ui/cx'
 
-/** "Sign in" for guests, "@username" (→ /me) once signed in. */
 export function AccountChip({ className }: { readonly className?: string }) {
   const account = useAccount()
 

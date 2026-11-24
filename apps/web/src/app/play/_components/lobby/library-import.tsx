@@ -18,11 +18,9 @@ export interface LibraryImportProps {
   readonly open: boolean
   readonly onClose: () => void
   readonly existing: readonly string[]
-  /** The merged custom-word list (existing words first). */
   readonly onImport: (words: readonly string[]) => void
 }
 
-/** Adds the active words of a Word Library collection to the custom words. */
 export function LibraryImport({
   open,
   onClose,
@@ -59,7 +57,6 @@ function LibraryPicker({
   readonly onCancel: () => void
   readonly onImport: (words: readonly string[]) => void
 }) {
-  // Read once when the dialog opens; the library lives in localStorage.
   const [library] = useState<LibraryCollection[] | null>(readWordLibrary)
   const [selectedId, setSelectedId] = useState<string | null>(
     () =>

@@ -1,10 +1,5 @@
 import type { WordPackCategory, WordPackInfo } from '../play/types'
 
-/**
- * Static pack metadata. Kept free of word data so browsers can import it
- * without bundling the catalog. `defaultEnabled` must match
- * `DEFAULT_ROOM_PACK_IDS` in game-core (a test asserts this).
- */
 export const WORD_PACKS: readonly WordPackInfo[] = Object.freeze([
   {
     id: 'everyday',
@@ -70,7 +65,6 @@ export const WORD_PACKS: readonly WordPackInfo[] = Object.freeze([
     kidFriendly: true,
   },
   {
-    // Kept its id when science split into subcategories.
     id: 'space-science',
     name: 'Space',
     description: 'Planets, stars, rockets, astronauts, and aliens.',
@@ -194,11 +188,6 @@ export const WORD_PACKS: readonly WordPackInfo[] = Object.freeze([
   },
 ])
 
-/**
- * Lobby groupings of packs. Each pack with a `categoryId` is one of that
- * category's subcategories, switched on and off by its own pack id; a
- * category's packs sit next to each other in `WORD_PACKS`.
- */
 export const WORD_PACK_CATEGORIES: readonly WordPackCategory[] = Object.freeze([
   {
     id: 'science',
@@ -218,7 +207,6 @@ export function getWordPackCategory(
   return WORD_PACK_CATEGORIES.find((category) => category.id === categoryId)
 }
 
-/** The packs that are subcategories of `categoryId`, in display order. */
 export function packsInCategory(categoryId: string): readonly WordPackInfo[] {
   return WORD_PACKS.filter((pack) => pack.categoryId === categoryId)
 }

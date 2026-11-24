@@ -1,14 +1,12 @@
 import type { AccountProfileView } from '@drawing-games/game-core';
 import type { AccountErrorBody } from '@drawing-games/protocol';
 
-/** Structured-clone-safe results returned by `AccountActor` RPC methods. */
 export type AccountErrorCode = AccountErrorBody['code'];
 
 export interface AccountFailure {
 	readonly ok: false;
 	readonly code: AccountErrorCode;
 	readonly error: string;
-	/** Set with `RATE_LIMITED`: how long until another attempt is allowed. */
 	readonly retryAfterMs?: number;
 }
 
@@ -26,7 +24,6 @@ export function accountFailure(code: AccountErrorCode, error: string, retryAfter
 	return retryAfterMs === undefined ? { ok: false, code, error } : { ok: false, code, error, retryAfterMs };
 }
 
-/** User-facing messages; they never echo submitted values. */
 export const ACCOUNT_MESSAGES = Object.freeze({
 	usernameTaken: 'That username is taken. Try another one.',
 	invalidCredentials: 'That username and password don’t match.',
@@ -45,7 +42,6 @@ export function tooManySignupsMessage(retryAfterMs: number): string {
 	return `Too many new accounts from this network. Try again in ${minutesText(retryAfterMs)}.`;
 }
 
-/** "1 minute", "3 minutes" (rounded up, at least 1). */
 function minutesText(retryAfterMs: number): string {
 	const minutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
 	return `${minutes} minute${minutes === 1 ? '' : 's'}`;

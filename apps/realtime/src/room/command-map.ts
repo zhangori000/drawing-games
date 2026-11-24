@@ -1,19 +1,14 @@
 import type { RoomCommand } from '@drawing-games/game-core';
 import type { ClientCommand } from '@drawing-games/protocol';
 
-/** Every client command except the handshake, which binds a socket instead. */
 export type MemberCommand = Exclude<ClientCommand, { readonly type: 'room.join' | 'room.resume' }>;
 
 export type MappedCommand =
 	| { readonly kind: 'room'; readonly command: RoomCommand }
-	/** Accepted and acknowledged without touching room state. */
 	| { readonly kind: 'ack-only' }
-	/** Needs the account token verified before it becomes `member.link-account`. */
 	| { readonly kind: 'link-account'; readonly accountToken: string | null }
-	/** Resend this socket fresh copies of the canvases its member may see. */
 	| { readonly kind: 'canvas-sync' };
 
-/** Translates a wire command from an authenticated member into a reducer command. */
 export function mapMemberCommand(command: MemberCommand, memberId: string): MappedCommand {
 	const actorId = memberId;
 	switch (command.type) {
