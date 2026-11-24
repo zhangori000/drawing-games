@@ -40,23 +40,20 @@ export function GuessFeed({
         className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain"
         data-testid="guess-feed"
       >
-        {guesses.length === 0 ? (
-          notice ? null : (
-            <p className={cx('text-black/45', compact ? 'text-xs' : 'text-sm')}>
-              {emptyText}
-            </p>
-          )
-        ) : (
-          <ol
-            aria-live="polite"
-            aria-relevant="additions"
-            className="flex flex-col gap-0.5"
-          >
-            {guesses.map((guess) => (
-              <GuessRow key={guess.id} guess={guess} compact={compact} />
-            ))}
-          </ol>
-        )}
+        <ol
+          aria-live="polite"
+          aria-relevant="additions"
+          className="flex flex-col gap-0.5"
+        >
+          {guesses.map((guess) => (
+            <GuessRow key={guess.id} guess={guess} compact={compact} />
+          ))}
+        </ol>
+        {guesses.length === 0 && !notice ? (
+          <p className={cx('text-black/45', compact ? 'text-xs' : 'text-sm')}>
+            {emptyText}
+          </p>
+        ) : null}
       </div>
     </section>
   )

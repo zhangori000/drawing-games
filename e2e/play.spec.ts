@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
+import { openEveryLobbySettingsSection } from './support/lobby'
+
 const PHASE_TIMEOUT = 90_000
 
 type TeamName = 'Team 1' | 'Team 2'
@@ -189,7 +191,7 @@ test('the host’s custom words stay hidden from everyone else', async ({
     for (const word of words) expect(minaText).not.toContain(word)
 
     await expect(mina.getByTestId('repeat-warning')).toContainText(
-      'from round 2',
+      'from round 6',
     )
     await chooseSetting(ari, 'Rounds', '2')
     await openAdvancedSettings(ari)
@@ -594,17 +596,7 @@ async function joinRoom(page: Page, name: string, team?: TeamName) {
   await page.getByRole('button', { name: 'Continue' }).click()
   if (team) await page.getByRole('button', { name: `Join ${team}` }).click()
   await expect(page.getByTestId('room-code')).toBeVisible({ timeout: 30_000 })
-  await openSettings(page)
-}
-
-async function openSettings(page: Page) {
-  await page
-    .locator('details[data-settings-section]')
-    .evaluateAll((sections) => {
-      for (const section of sections) {
-        ;(section as HTMLDetailsElement).open = true
-      }
-    })
+  await openEveryLobbySettingsSection(page)
 }
 
 async function openAdvancedSettings(page: Page) {

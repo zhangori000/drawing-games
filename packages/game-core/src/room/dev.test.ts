@@ -74,6 +74,36 @@ describe('dev.skip-phase', () => {
     expect(lost.teams[mine].solution).toBeNull()
   })
 
+  it('makes the chosen team strictly win a round whose hint cost exceeds the solve', () => {
+    const driver = startHumanRoom({
+      settings: {
+        rounds: 2,
+        showdown: false,
+        wordLengthMode: 'hidden-vote',
+        hintUnlockSeconds: 0,
+        hintCost: 500,
+      },
+    })
+    driver.pickWords()
+    driver.ok({
+      type: 'hint.vote',
+      actorId: driver.guesser('A'),
+      approve: true,
+    })
+    expect(driver.teamRound('A').hint.revealed).toBe(true)
+    driver.advanceTo(driver.state.phaseDeadlineAtMs! - 1000)
+
+    driver.ok({ type: 'dev.skip-phase', actorId: 'ana', outcome: 'win' })
+    const round = driver.state.match!.round!
+    const breakdown = round.teams.A.solution!.breakdown
+    expect(round.winner).toBe('A')
+    expect(round.teams.A.solution!.points).toBe(1)
+    expect(
+      breakdown.speedScore + breakdown.difficultyBonus - breakdown.hintCost,
+    ).toBe(breakdown.total)
+    expect(driver.state.match!.scores).toEqual({ A: 1, B: 0 })
+  })
+
   it('is the host’s alone, and only while a phase has a deadline', () => {
     const lobby = new RoomDriver()
     lobby.join('ana', 'Ana', { team: 'A' })

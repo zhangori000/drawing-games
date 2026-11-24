@@ -8,7 +8,9 @@ import {
 } from '@drawing-games/game-core'
 import type { ReactNode } from 'react'
 
-import { formatSeconds, plural } from '../../_lib/format'
+import { plural } from '@/lib/plural'
+
+import { formatSeconds } from '../../_lib/format'
 import {
   CLUES_OFF_WITH_CARDS,
   DIFFICULTY_MIX_CHOICES,
@@ -47,7 +49,7 @@ const WORD_CHOICES = numberChoices(WORD_CHOICE_COUNT_CHOICES)
 const REPLACEMENTS = numberChoices(REPLACEMENT_CHOICES)
 const SHOWDOWN_SECONDS = numberChoices(SHOWDOWN_SECONDS_CHOICES, formatSeconds)
 
-const ADVANCED_KEYS = [
+const ADVANCED_SETTING_KEYS = [
   'sharedWord',
   'sharedWordPicker',
   'wordDraftSeconds',
@@ -288,7 +290,7 @@ function AdvancedSettings({
   readonly settings: RoomSettings
   readonly children: ReactNode
 }) {
-  const changed = ADVANCED_KEYS.filter(
+  const changed = ADVANCED_SETTING_KEYS.filter(
     (key) => settings[key] !== DEFAULT_ROOM_SETTINGS[key],
   ).length
   return (

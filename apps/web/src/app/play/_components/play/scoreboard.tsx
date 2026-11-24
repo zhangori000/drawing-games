@@ -4,8 +4,8 @@ import { TEAM_IDS, TEAM_NAMES } from '@drawing-games/game-core'
 
 import { cx } from '@/components/ui/cx'
 import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
+import { plural } from '@/lib/plural'
 
-import { plural } from '../../_lib/format'
 import { useMembers, useRoomSession } from '../room-session'
 
 export function Scoreboard({ className }: { readonly className?: string }) {

@@ -490,6 +490,82 @@ describe('anti-repeat word memory', () => {
     expect(lobby().repeatsFromRound).toBe(5)
   })
 
+  it('forecasts repeats for one shared word from a single hand and a single drawn word per round', () => {
+    const driver = new RoomDriver({ seed: 3, sharedWord: true })
+    driver.join('ana', 'Ana', { team: 'A' })
+    driver.join('ben', 'Ben', { team: 'A' })
+    driver.join('cy', 'Cy', { team: 'B' })
+    driver.join('di', 'Di', { team: 'B' })
+    const lobby = () => driver.view('ben').lobby!
+    driver.settings('ana', {
+      rounds: 6,
+      showdown: false,
+      customWordsMode: 'only',
+      customWords: customWordList(16),
+      packIds: [],
+    })
+    expect(lobby()).toMatchObject({
+      unusedWordCount: 16,
+      repeatsFromRound: null,
+    })
+    driver.settings('ana', { sharedWord: false })
+    expect(lobby().repeatsFromRound).toBe(6)
+    driver.settings('ana', { sharedWord: true, customWords: customWordList(7) })
+    expect(lobby().repeatsFromRound).toBe(5)
+
+    driver.readyAll()
+    driver.ok({ type: 'match.start', actorId: 'ana' })
+    const firstRoundDealingADrawnWord = (): number | null => {
+      while (driver.state.phase !== 'stats') {
+        if (driver.state.phase !== 'word-draft') {
+          driver.advanceTo(driver.state.phaseDeadlineAtMs!)
+          continue
+        }
+        const round = driver.state.match!.round!
+        const picker = round.teams[round.wordPicker!]
+        driver.ok({
+          type: 'draft.replace',
+          actorId: picker.drawerId,
+          wordId: picker.options[0]!.wordId,
+          reason: 'seen-before',
+        })
+        const cards = driver.view(picker.drawerId).round!.mine!.options!
+        if (cards.some((card) => card.drawnBefore)) return round.number
+        driver.ok({
+          type: 'draft.select',
+          actorId: picker.drawerId,
+          wordId: cards[0]!.wordId,
+        })
+      }
+      return null
+    }
+    expect(firstRoundDealingADrawnWord()).toBe(5)
+  })
+
+  it('forecasts a Balanced shortfall for one shared word from a single hand per round', () => {
+    const driver = new RoomDriver({ seed: 3, sharedWord: true })
+    driver.join('ana', 'Ana', { team: 'A' })
+    driver.join('ben', 'Ben', { team: 'B' })
+    const lobby = () => driver.view('ben').lobby!
+    driver.settings('ana', {
+      rounds: 4,
+      customWordsMode: 'only',
+      customWords: [
+        'kite|easy',
+        'sock|easy',
+        ...customWordList(8).map((word, index) =>
+          index % 2 === 0 ? `${word}|medium` : `${word}|hard`,
+        ),
+      ],
+    })
+    expect(lobby().difficultyShortfall).toEqual({
+      difficulty: 'easy',
+      fromRound: 3,
+    })
+    driver.settings('ana', { rounds: 2 })
+    expect(lobby().difficultyShortfall).toBeNull()
+  })
+
   it('counts plural and singular forms as one word for memory and the fresh count', () => {
     const driver = new RoomDriver({ seed: 4 })
     const names = ['Ana', 'Ben', 'Cy', 'Di']

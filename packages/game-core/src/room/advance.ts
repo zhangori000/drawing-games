@@ -1,6 +1,9 @@
 import { runBotItem } from './bot-runner'
 import { takeNextBotItem } from './bots'
-import { ABANDON_MATCH_MS, HOST_TRANSFER_MS } from './constants'
+import {
+  ABANDON_MATCH_WITHOUT_HUMANS_AFTER_MS,
+  HOST_TRANSFER_AFTER_DISCONNECT_MS,
+} from './constants'
 import type { RoomContext } from './context'
 import { patchState } from './context'
 import { autoPickAndStartDrawing } from './draft'
@@ -14,7 +17,7 @@ import { endShowdown } from './showdown'
 import type { RoomState } from './types'
 import { nextVoteResolution, runVoteResolution } from './votes'
 
-const MAX_STEPS_PER_ADVANCE = 100_000
+const RUNAWAY_ADVANCE_STEP_LIMIT = 100_000
 
 function hostTransferDueAtMs(state: RoomState): number | null {
   if (state.hostId === null) return null
@@ -28,7 +31,10 @@ function hostTransferDueAtMs(state: RoomState): number | null {
   const connectedSince = Math.min(
     ...others.map((member) => member.lastSeenAtMs),
   )
-  return Math.max(host.lastSeenAtMs + HOST_TRANSFER_MS, connectedSince)
+  return Math.max(
+    host.lastSeenAtMs + HOST_TRANSFER_AFTER_DISCONNECT_MS,
+    connectedSince,
+  )
 }
 
 function abandonDueAtMs(state: RoomState): number | null {
@@ -38,7 +44,9 @@ function abandonDueAtMs(state: RoomState): number | null {
   if (humans.length === 0) return state.match?.startedAtMs ?? null
   const lastSeen = Math.max(...humans.map((member) => member.lastSeenAtMs))
   const anyoneMayReturn = humans.some((member) => member.left !== true)
-  return anyoneMayReturn ? lastSeen + ABANDON_MATCH_MS : lastSeen
+  return anyoneMayReturn
+    ? lastSeen + ABANDON_MATCH_WITHOUT_HUMANS_AFTER_MS
+    : lastSeen
 }
 
 type DueKind = 'deadline' | 'abandon' | 'host' | 'drawer' | 'votes' | 'bot'
@@ -107,7 +115,7 @@ export function runDueWork(
   floorMs: number = Number.NEGATIVE_INFINITY,
 ): void {
   let floor = floorMs
-  for (let step = 0; step < MAX_STEPS_PER_ADVANCE; step += 1) {
+  for (let step = 0; step < RUNAWAY_ADVANCE_STEP_LIMIT; step += 1) {
     const due = nextDueWork(ctx.state)
     if (due === null || due.atMs > untilMs) return
     ctx.now = Math.max(floor, due.atMs)

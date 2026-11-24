@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { DIFFICULTY_MULTIPLIERS } from '../scoring'
 import type { TeamId } from '../types'
 import { getCanvasAccess, getNextWakeAtMs } from './engine'
+import { MAX_STORED_MEMBERS_INCLUDING_LEFT } from './constants'
 import { customWordList, RoomDriver, startHumanRoom } from './test-driver'
 import type { RoomEffect } from './types'
 
@@ -278,6 +279,76 @@ describe('drawing operations', () => {
     expect(driver.teamRound('A')).toMatchObject({
       strokeCount: 3,
       firstStrokeAtMs: driver.now - 1_000,
+    })
+  })
+
+  it('counts only the strokes and ink that the canvas accepts', () => {
+    const driver = startHumanRoom()
+    driver.pickWords()
+    const drawer = driver.drawer('A')
+    const send = (ops: DrawingAction[]) =>
+      driver.ok({ type: 'drawing.ops', actorId: drawer, ops })
+    const acrossAndBack = [
+      { x: 0, y: 0.5 },
+      { x: 1, y: 0.5 },
+      { x: 0, y: 0.5 },
+    ]
+
+    send([
+      {
+        type: 'stroke.append',
+        strokeId: 'never-begun',
+        startPointIndex: 1,
+        points: acrossAndBack,
+      },
+      { type: 'stroke.end', strokeId: 'never-begun', pointCount: 4 },
+    ])
+    expect(driver.teamRound('A')).toMatchObject({
+      strokeCount: 0,
+      inkLength: 0,
+      firstStrokeAtMs: null,
+    })
+
+    send([
+      {
+        type: 'stroke.begin',
+        strokeId: 'real',
+        point: { x: 0.1, y: 0.5 },
+        style: { color: '#112233', width: 0.01, opacity: 1 },
+      },
+      {
+        type: 'stroke.append',
+        strokeId: 'real',
+        startPointIndex: 5,
+        points: acrossAndBack,
+      },
+      { type: 'stroke.end', strokeId: 'real', pointCount: 9 },
+    ])
+    expect(driver.teamRound('A')).toMatchObject({
+      strokeCount: 0,
+      inkLength: 0,
+      firstStrokeAtMs: driver.now,
+    })
+
+    send([
+      {
+        type: 'stroke.append',
+        strokeId: 'real',
+        startPointIndex: 1,
+        points: [{ x: 0.6, y: 0.5 }],
+      },
+      { type: 'stroke.end', strokeId: 'real', pointCount: 2 },
+      { type: 'stroke.end', strokeId: 'real', pointCount: 2 },
+      {
+        type: 'stroke.append',
+        strokeId: 'real',
+        startPointIndex: 2,
+        points: acrossAndBack,
+      },
+    ])
+    expect(driver.teamRound('A')).toMatchObject({
+      strokeCount: 1,
+      inkLength: 0.5,
     })
   })
 })
@@ -629,6 +700,23 @@ describe('surrender (forfeit)', () => {
     })
   })
 
+  it('gives a solver no personal points for a round forfeited before it was scored', () => {
+    const driver = startHumanRoom({ settings: { showdown: false } })
+    driver.pickWords()
+    const solver = driver.guesser('A')
+    driver.solve('A', solver)
+    expect(driver.teamRound('A').solution?.points).toBeGreaterThan(0)
+    driver.ok({ type: 'surrender.vote', actorId: 'cy', approve: true })
+    driver.ok({ type: 'surrender.vote', actorId: 'di', approve: true })
+    expect(driver.state.phase).toBe('stats')
+    expect(driver.state.match?.scores).toEqual({ A: 0, B: 0 })
+    expect(
+      driver
+        .view(solver)
+        .final?.members.find((member) => member.memberId === solver)?.stats,
+    ).toMatchObject({ correctGuesses: 1, pointsWon: 0 })
+  })
+
   it('keeps a vote through its round’s results and starts fresh next round', () => {
     const driver = startHumanRoom({ settings: { showdown: false } })
     driver.pickWords()
@@ -845,6 +933,59 @@ describe('rematch and membership mid-match', () => {
     )
   })
 
+  it('lets the host lower the round count and the swap allowance after a finished match', () => {
+    const driver = startHumanRoom({
+      settings: { rounds: 4, showdown: false, replacementsPerDrawer: 2 },
+    })
+    for (let swap = 0; swap < 2; swap += 1) {
+      driver.ok({
+        type: 'draft.replace',
+        actorId: driver.drawer('A'),
+        wordId: driver.teamRound('A').options[0]!.wordId,
+        reason: 'seen-before',
+      })
+    }
+    finishQuickMatch(driver)
+    driver.ok({
+      type: 'match.rematch',
+      actorId: 'ana',
+      mode: 'change-settings',
+    })
+    driver.settings('ana', { rounds: 2, replacementsPerDrawer: 0 })
+    expect(driver.state.phase).toBe('lobby')
+    expect(driver.state.match?.completedRounds).toBe(4)
+    expect(driver.state.settings).toMatchObject({
+      rounds: 2,
+      replacementsPerDrawer: 0,
+    })
+  })
+
+  it('lets the host widen the word pool after a match that had to repeat words', () => {
+    const driver = startHumanRoom({
+      settings: {
+        rounds: 4,
+        showdown: false,
+        replacementsPerDrawer: 0,
+        customWordsMode: 'only',
+        customWords: customWordList(6),
+      },
+    })
+    finishQuickMatch(driver)
+    const drawn = driver.state.match!.history.flatMap((round) => [
+      round.teams.A.chosenWordId,
+      round.teams.B.chosenWordId,
+    ])
+    expect(new Set(drawn).size).toBeLessThan(drawn.length)
+    driver.ok({
+      type: 'match.rematch',
+      actorId: 'ana',
+      mode: 'change-settings',
+    })
+    driver.settings('ana', { customWordsMode: 'mix' })
+    expect(driver.state.phase).toBe('lobby')
+    expect(driver.state.settings.customWordsMode).toBe('mix')
+  })
+
   it('keeps leavers in history, lets newcomers play from the next turn, and falls back to the lobby', () => {
     const driver = startHumanRoom({ settings: { rounds: 2, showdown: false } })
     driver.pickWords()
@@ -905,6 +1046,67 @@ describe('rematch and membership mid-match', () => {
     expect(driver.view('ben').lobby?.blockers).toContain(
       'Team 1 needs at least 2 players',
     )
+  })
+
+  it('drops the word memory of a member who leaves mid-match but keeps their account for credit', () => {
+    const driver = new RoomDriver({ seed: 7 })
+    driver.join('ana', 'Ana', { team: 'A' })
+    driver.join('ben', 'Ben', { team: 'A' })
+    driver.join('cy', 'Cy', { team: 'B' })
+    driver.join('di', 'Di', {
+      team: 'B',
+      accountId: 'di-acct',
+      memory: { avoid: ['animals/dolphin'], soft: ['everyday/chair'] },
+    })
+    driver.readyAll()
+    driver.ok({ type: 'match.start', actorId: 'ana' })
+    const seated = () => driver.state.members.find(({ id }) => id === 'di')!
+    expect(seated().memory).toEqual({
+      avoid: ['animals/dolphin'],
+      soft: ['everyday/chair'],
+    })
+
+    driver.ok({ type: 'member.leave', memberId: 'di' })
+    expect(seated()).toMatchObject({
+      left: true,
+      accountId: 'di-acct',
+      memory: { avoid: [], soft: [] },
+    })
+  })
+
+  it('refuses joins once too many members have come and gone in one match, until it ends', () => {
+    const driver = startHumanRoom({ settings: { rounds: 2, showdown: false } })
+    let seat = 0
+    while (driver.state.members.length < MAX_STORED_MEMBERS_INCLUDING_LEFT) {
+      seat += 1
+      driver.join(`tab${seat}`, 'Tab', { team: 'B' })
+      driver.ok({ type: 'member.leave', memberId: `tab${seat}` })
+    }
+    expect(driver.view('ana').members).toHaveLength(4)
+
+    const refusal = driver.fail({
+      type: 'member.join',
+      memberId: 'one-too-many',
+      displayName: 'Tab',
+      accountId: null,
+      memory: { avoid: [], soft: [] },
+    })
+    expect(refusal).toEqual({
+      code: 'ROOM_FULL',
+      message:
+        'Too many players have joined and left during this match. Join again when it ends.',
+    })
+    expect(driver.state.members).toHaveLength(MAX_STORED_MEMBERS_INCLUDING_LEFT)
+
+    finishQuickMatch(driver)
+    driver.ok({
+      type: 'match.rematch',
+      actorId: 'ana',
+      mode: 'change-settings',
+    })
+    expect(driver.state.members).toHaveLength(4)
+    driver.join('latecomer', 'Late', { team: 'B' })
+    expect(driver.view('latecomer').me?.team).toBe('B')
   })
 
   it('tells a rejoined player apart from the seat they left', () => {

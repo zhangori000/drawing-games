@@ -6,9 +6,9 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cx } from '@/components/ui/cx'
 import { Modal } from '@/components/ui/modal'
+import { plural } from '@/lib/plural'
 
 import { mergeCustomWords } from '../../_lib/custom-words'
-import { plural } from '../../_lib/format'
 import {
   readWordLibrary,
   type LibraryCollection,

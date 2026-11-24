@@ -7,7 +7,8 @@ export interface ServerClockOptions {
 export class ServerClock {
   private offsetMs = 0
   private samples = 0
-  private consecutiveOutliers = 0
+  private clockJumpCandidateMs: number | null = null
+  private outliersAgreeingOnJump = 0
   private readonly alpha: number
   private readonly outlierMs: number
   private readonly outliersBeforeReset: number
@@ -30,20 +31,39 @@ export class ServerClock {
       return
     }
 
-    if (Math.abs(sample - this.offsetMs) > this.outlierMs) {
-      this.consecutiveOutliers += 1
-      if (this.consecutiveOutliers >= this.outliersBeforeReset) {
+    if (this.isFarFrom(this.offsetMs, sample)) {
+      this.countTowardsClockJump(sample)
+      if (this.outliersAgreeingOnJump >= this.outliersBeforeReset) {
         this.offsetMs = sample
         this.samples = 1
-        this.consecutiveOutliers = 0
+        this.forgetClockJumpCandidate()
       }
       return
     }
 
-    this.consecutiveOutliers = 0
+    this.forgetClockJumpCandidate()
     const weight = Math.max(this.alpha, 1 / (this.samples + 1))
     this.offsetMs += (sample - this.offsetMs) * weight
     this.samples += 1
+  }
+
+  private isFarFrom(referenceMs: number, sample: number): boolean {
+    return Math.abs(sample - referenceMs) > this.outlierMs
+  }
+
+  private countTowardsClockJump(outlier: number): void {
+    const candidate = this.clockJumpCandidateMs
+    if (candidate === null || this.isFarFrom(candidate, outlier)) {
+      this.clockJumpCandidateMs = outlier
+      this.outliersAgreeingOnJump = 1
+      return
+    }
+    this.outliersAgreeingOnJump += 1
+  }
+
+  private forgetClockJumpCandidate(): void {
+    this.clockJumpCandidateMs = null
+    this.outliersAgreeingOnJump = 0
   }
 
   get hasSamples(): boolean {

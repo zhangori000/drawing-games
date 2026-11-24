@@ -2,8 +2,7 @@ import type { TeamId, TeamScores, WinStreak, WordDifficulty } from './types'
 import { otherTeam } from './types'
 
 export const MAX_SPEED_POINTS = 1000
-const SPEED_HALVINGS = 3
-export const MIN_SPEED_POINTS = MAX_SPEED_POINTS / 2 ** SPEED_HALVINGS
+const SPEED_HALVINGS_PER_ROUND = 3
 
 export const DIFFICULTY_MULTIPLIERS: Readonly<Record<WordDifficulty, number>> =
   Object.freeze({
@@ -12,7 +11,6 @@ export const DIFFICULTY_MULTIPLIERS: Readonly<Record<WordDifficulty, number>> =
     hard: 1.5,
   })
 
-export const WORD_LENGTH_HINT_COST = 100
 export const SHUTDOWN_BOUNTY_PER_WIN = 100
 export const MAX_SHUTDOWN_BOUNTY = 300
 export const SHOWDOWN_POINTS_PER_CARD = 100
@@ -22,7 +20,7 @@ export interface GuessScoreInput {
   readonly secondsRemaining: number
   readonly roundSeconds: number
   readonly difficulty: WordDifficulty
-  readonly usedWordLengthHint?: boolean
+  readonly hintCost?: number
 }
 
 export interface GuessScoreBreakdown {
@@ -44,12 +42,12 @@ export function getGuessScoreBreakdown(
   )
   const elapsed = 1 - secondsRemaining / roundSeconds
   const speedScore = Math.round(
-    MAX_SPEED_POINTS * 2 ** (-SPEED_HALVINGS * elapsed),
+    MAX_SPEED_POINTS * 2 ** (-SPEED_HALVINGS_PER_ROUND * elapsed),
   )
   const difficultyBonus = Math.round(
     speedScore * (DIFFICULTY_MULTIPLIERS[input.difficulty] - 1),
   )
-  const hintCost = input.usedWordLengthHint ? WORD_LENGTH_HINT_COST : 0
+  const hintCost = normalizeNonNegative(input.hintCost ?? 0)
 
   return {
     secondsRemaining,
@@ -59,26 +57,6 @@ export function getGuessScoreBreakdown(
     hintCost,
     total: Math.max(0, speedScore + difficultyBonus - hintCost),
   }
-}
-
-export function calculateGuessScore(input: GuessScoreInput): number {
-  return getGuessScoreBreakdown(input).total
-}
-
-export interface ShowdownScoreInput {
-  readonly cardsGuessed: number
-  readonly firstToClear: boolean
-}
-
-export function calculateShowdownScore(input: ShowdownScoreInput): number {
-  const cardsGuessed = Math.max(
-    0,
-    Math.floor(normalizeFinite(input.cardsGuessed, 0)),
-  )
-  return (
-    cardsGuessed * SHOWDOWN_POINTS_PER_CARD +
-    (input.firstToClear ? SHOWDOWN_FIRST_CLEAR_BONUS : 0)
-  )
 }
 
 export interface ShutdownBountyInput {

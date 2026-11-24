@@ -1,4 +1,5 @@
-export function insertSession(sql: SqlStorage, tokenHash: string, memberId: string, nowMs: number): void {
+export function replaceMemberSession(sql: SqlStorage, tokenHash: string, memberId: string, nowMs: number): void {
+	sql.exec(`DELETE FROM sessions WHERE member_id = ?`, memberId);
 	sql.exec(
 		`INSERT INTO sessions (token_hash, member_id, created_at) VALUES (?, ?, ?)
 		 ON CONFLICT (token_hash) DO UPDATE SET member_id = excluded.member_id`,

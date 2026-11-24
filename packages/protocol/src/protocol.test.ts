@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
+  MAX_CUSTOM_WORD_ENTRY_LENGTH,
   MAX_CUSTOM_WORD_LENGTH,
+  MAX_DISPLAY_NAME_CODE_POINTS,
   PROTOCOL_VERSION,
+  accountDisplayNameSchema,
   commandEnvelopeV1Schema,
+  drawingDocumentSchema,
   drawingOperationSchema,
   parseCommandEnvelopeV1,
   parseServerEventEnvelopeV1,
@@ -12,6 +16,7 @@ import {
   rateLimitDetailsSchema,
   roomSettingsPatchSchema,
   serverEventEnvelopeV1Schema,
+  usernameSchema,
   type ClientCommand,
 } from './index'
 
@@ -91,6 +96,32 @@ describe('commandEnvelopeV1Schema', () => {
     ).toBe(false)
   })
 
+  it('applies one code-point limit to join, rename and account display names', () => {
+    const acceptsName = {
+      join: (displayName: string) =>
+        commandEnvelopeV1Schema.safeParse(
+          envelopeFor({ type: 'room.join', displayName }),
+        ).success,
+      rename: (displayName: string) =>
+        commandEnvelopeV1Schema.safeParse(
+          envelopeFor({ type: 'member.rename', displayName }),
+        ).success,
+      account: (displayName: string) =>
+        accountDisplayNameSchema.safeParse(displayName).success,
+    }
+    const longestEmojiName = '\u{1F3A8}'.repeat(MAX_DISPLAY_NAME_CODE_POINTS)
+    const oneLetterTooLong = 'x'.repeat(MAX_DISPLAY_NAME_CODE_POINTS + 1)
+    const oneEmojiTooLong = '\u{1F3A8}'.repeat(MAX_DISPLAY_NAME_CODE_POINTS + 1)
+
+    for (const accepts of Object.values(acceptsName)) {
+      expect(accepts('x'.repeat(MAX_DISPLAY_NAME_CODE_POINTS))).toBe(true)
+      expect(accepts(longestEmojiName)).toBe(true)
+      expect(accepts(oneLetterTooLong)).toBe(false)
+      expect(accepts(oneEmojiTooLong)).toBe(false)
+      expect(accepts('   ')).toBe(false)
+    }
+  })
+
   it('rejects unknown versions, extra fields, and zero client sequence numbers', () => {
     expect(
       commandEnvelopeV1Schema.safeParse({
@@ -137,6 +168,37 @@ describe('commandEnvelopeV1Schema', () => {
         points: [],
       }).success,
     ).toBe(false)
+  })
+
+  it('refuses a stroke id that would vanish from a parsed document', () => {
+    const begin = (strokeId: string) => ({
+      type: 'stroke.begin',
+      strokeId,
+      point: { x: 0.5, y: 0.5 },
+      style: { color: '#000000', width: 0.01, opacity: 1 },
+    })
+    expect(drawingOperationSchema.safeParse(begin('__proto__')).success).toBe(
+      false,
+    )
+    expect(drawingOperationSchema.safeParse(begin('constructor')).success).toBe(
+      true,
+    )
+
+    const stroke = (id: string) => ({
+      id,
+      style: { color: '#000000', width: 0.01, opacity: 1 },
+      points: [{ x: 0.5, y: 0.5 }],
+    })
+    const poisoned = JSON.parse(
+      `{"strokesById":{"__proto__":${JSON.stringify(stroke('__proto__'))}},"strokeOrder":["__proto__"]}`,
+    ) as unknown
+    expect(drawingDocumentSchema.safeParse(poisoned).success).toBe(false)
+
+    const harmless = drawingDocumentSchema.parse({
+      strokesById: { constructor: stroke('constructor') },
+      strokeOrder: ['constructor'],
+    })
+    expect(Object.keys(harmless.strokesById)).toEqual(['constructor'])
   })
 
   it('accepts a tap as one begin point followed by an end count of one', () => {
@@ -221,6 +283,157 @@ describe('commandEnvelopeV1Schema', () => {
     expect(accepts([`${longest}y|easy`])).toBe(false)
     expect(accepts([`${longest}|huge`])).toBe(false)
   })
+
+  it('rejects a pathological custom word quickly instead of scanning it', () => {
+    const longRunOfSpaces = `a${' '.repeat(64_000)}b`
+    const startedAtMs = performance.now()
+    const result = commandEnvelopeV1Schema.safeParse(
+      envelopeFor({
+        type: 'lobby.settings',
+        patch: { customWords: [longRunOfSpaces] },
+      }),
+    )
+    const elapsedMs = performance.now() - startedAtMs
+
+    expect(result.success).toBe(false)
+    expect(elapsedMs).toBeLessThan(50)
+  })
+
+  it('still accepts the longest custom word with a spaced-out difficulty tag', () => {
+    const longestEntry = `  ${'\u{1F389}'.repeat(MAX_CUSTOM_WORD_LENGTH)}  |  Medium  `
+    expect(longestEntry.length).toBeLessThanOrEqual(
+      MAX_CUSTOM_WORD_ENTRY_LENGTH,
+    )
+    expect(
+      roomSettingsPatchSchema.safeParse({ customWords: [longestEntry] })
+        .success,
+    ).toBe(true)
+  })
+})
+
+describe('string length caps', () => {
+  const resume = envelopeFor({ type: 'room.resume' })
+  const inEnvelope = (command: unknown) => ({ ...resume, command })
+  const stroke = (strokeId: string, color: string) =>
+    inEnvelope({
+      type: 'drawing.batch',
+      operations: [
+        {
+          type: 'stroke.begin',
+          strokeId,
+          point: { x: 0.5, y: 0.5 },
+          style: { color, width: 0.01, opacity: 1 },
+        },
+      ],
+    })
+  const parseEnvelope = (envelope: unknown) =>
+    commandEnvelopeV1Schema.safeParse(envelope).success
+
+  const patternedFields: Record<
+    string,
+    { readonly valid: string; readonly parse: (value: string) => boolean }
+  > = {
+    'command id': {
+      valid: 'command_2',
+      parse: (commandId) => parseEnvelope({ ...resume, commandId }),
+    },
+    'session id': {
+      valid: 'session_2',
+      parse: (sessionId) => parseEnvelope({ ...resume, sessionId }),
+    },
+    'room code': {
+      valid: 'WXYZ99',
+      parse: (roomCode) => parseEnvelope({ ...resume, roomCode }),
+    },
+    'resume token': {
+      valid: 'resume-token-0123456789',
+      parse: (resumeToken) =>
+        parseEnvelope(inEnvelope({ type: 'room.resume', resumeToken })),
+    },
+    'word id': {
+      valid: 'animals/otter',
+      parse: (wordId) =>
+        parseEnvelope(
+          inEnvelope({
+            type: 'room.join',
+            displayName: 'Orien',
+            recentWordIds: [wordId],
+          }),
+        ),
+    },
+    'member id': {
+      valid: 'm_member-7',
+      parse: (memberId) =>
+        parseEnvelope(inEnvelope({ type: 'lobby.member.remove', memberId })),
+    },
+    'option id': {
+      valid: 'food/pizza',
+      parse: (optionId) =>
+        parseEnvelope(inEnvelope({ type: 'draft.select', optionId })),
+    },
+    'pack id': {
+      valid: 'space-science',
+      parse: (packId) =>
+        parseEnvelope(
+          inEnvelope({ type: 'lobby.settings', patch: { packIds: [packId] } }),
+        ),
+    },
+    'canvas id': {
+      valid: 'm1-r3-B',
+      parse: (canvasId) =>
+        parseEnvelope(
+          inEnvelope({
+            type: 'drawing.batch',
+            canvasId,
+            operations: [{ type: 'drawing.clear' }],
+          }),
+        ),
+    },
+    'stroke id': {
+      valid: 'stroke_77',
+      parse: (strokeId) => parseEnvelope(stroke(strokeId, '#00ff00')),
+    },
+    'stroke colour': {
+      valid: '#a1b2c3',
+      parse: (color) => parseEnvelope(stroke('stroke_78', color)),
+    },
+    username: {
+      valid: 'mina_42',
+      parse: (username) => usernameSchema.safeParse(username).success,
+    },
+  }
+
+  function stringsSeenByPatterns(parse: () => boolean): {
+    readonly accepted: boolean
+    readonly seen: readonly string[]
+  } {
+    const test = vi.spyOn(RegExp.prototype, 'test')
+    const exec = vi.spyOn(RegExp.prototype, 'exec')
+    try {
+      const accepted = parse()
+      const seen = [...test.mock.calls, ...exec.mock.calls].map(([input]) =>
+        String(input),
+      )
+      return { accepted, seen }
+    } finally {
+      test.mockRestore()
+      exec.mockRestore()
+    }
+  }
+
+  it.each(Object.entries(patternedFields))(
+    'never runs a pattern over an over-long %s',
+    (_field, { valid, parse }) => {
+      const wellFormed = stringsSeenByPatterns(() => parse(valid))
+      expect(wellFormed.accepted).toBe(true)
+      expect(wellFormed.seen).toContain(valid)
+
+      const overLong = valid.repeat(5_000)
+      const refused = stringsSeenByPatterns(() => parse(overLong))
+      expect(refused.accepted).toBe(false)
+      expect(refused.seen).not.toContain(overLong)
+    },
+  )
 })
 
 describe('serverEventEnvelopeV1Schema', () => {

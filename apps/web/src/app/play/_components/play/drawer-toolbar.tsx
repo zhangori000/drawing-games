@@ -26,9 +26,9 @@ export function DrawerToolbar({
       tool={tools.tool}
       onToolChange={tools.setTool}
       color={tools.color}
-      onColorChange={tools.setColor}
+      onColorChange={tools.selectPenColor}
       width={tools.width}
-      onWidthChange={tools.setWidth}
+      onWidthChange={tools.selectPenWidth}
       canUndo={history.canUndo}
       canRedo={history.canRedo}
       canClear={history.canClear}

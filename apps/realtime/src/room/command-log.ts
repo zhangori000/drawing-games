@@ -1,6 +1,6 @@
 import type { CommandEnvelopeV1 } from '@drawing-games/protocol';
 
-import { COMMAND_LOG_LIMIT } from './constants';
+import { COMMAND_LOG_RECORDS_PER_MEMBER } from './constants';
 import { sha256Hex } from './secrets';
 
 export interface CommandRecord {
@@ -17,15 +17,24 @@ interface StoredAck {
 }
 
 export function commandSignature(envelope: CommandEnvelopeV1): Promise<string> {
-	return sha256Hex(JSON.stringify({ clientSeq: envelope.clientSeq, command: envelope.command }));
+	return sha256Hex(JSON.stringify(whatARetryMustRepeat(envelope)));
+}
+
+function whatARetryMustRepeat(envelope: CommandEnvelopeV1): object {
+	const payload = { clientSeq: envelope.clientSeq, command: envelope.command };
+	return envelope.command.type === 'room.join' ? { ...payload, joiningSessionId: envelope.sessionId } : payload;
+}
+
+export function isExactResend(logged: CommandRecord, memberId: string, signature: string): boolean {
+	return logged.memberId === memberId && logged.signature === signature;
 }
 
 export class CommandLog {
-	private count: number | null = null;
+	private readonly recordCountByMember = new Map<string, number>();
 
 	constructor(
 		private readonly sql: SqlStorage,
-		private readonly limit: number = COMMAND_LOG_LIMIT,
+		private readonly recordsKeptPerMember: number = COMMAND_LOG_RECORDS_PER_MEMBER,
 	) {}
 
 	find(commandId: string): CommandRecord | null {
@@ -50,19 +59,43 @@ export class CommandLog {
 			JSON.stringify(ack),
 			nowMs,
 		);
-		const count = this.count === null ? this.countRows() : this.count + 1;
-		const excess = count - this.limit;
-		if (excess > 0) {
-			this.sql.exec(`DELETE FROM commands WHERE rowid IN (SELECT rowid FROM commands ORDER BY rowid ASC LIMIT ?)`, excess);
+		const countBeforeInsert = this.recordCountByMember.get(record.memberId);
+		const count = countBeforeInsert === undefined ? this.countRecordsOf(record.memberId) : countBeforeInsert + 1;
+		const excess = count - this.recordsKeptPerMember;
+		if (excess > 0) this.deleteOldestRecordsOf(record.memberId, excess);
+		this.recordCountByMember.set(record.memberId, Math.min(count, this.recordsKeptPerMember));
+	}
+
+	forgetMembers(memberIds: readonly string[]): void {
+		for (const memberId of memberIds) {
+			this.sql.exec(`DELETE FROM commands WHERE member_id = ?`, memberId);
+			this.recordCountByMember.delete(memberId);
 		}
-		this.count = Math.min(count, this.limit);
+	}
+
+	forgetEveryoneExcept(memberIds: readonly string[]): void {
+		if (memberIds.length === 0) {
+			this.sql.exec(`DELETE FROM commands`);
+		} else {
+			const placeholders = memberIds.map(() => '?').join(', ');
+			this.sql.exec(`DELETE FROM commands WHERE member_id NOT IN (${placeholders})`, ...memberIds);
+		}
+		this.reset();
 	}
 
 	reset(): void {
-		this.count = null;
+		this.recordCountByMember.clear();
 	}
 
-	private countRows(): number {
-		return this.sql.exec<{ total: number }>(`SELECT COUNT(*) AS total FROM commands`).one().total;
+	private countRecordsOf(memberId: string): number {
+		return this.sql.exec<{ total: number }>(`SELECT COUNT(*) AS total FROM commands WHERE member_id = ?`, memberId).one().total;
+	}
+
+	private deleteOldestRecordsOf(memberId: string, count: number): void {
+		this.sql.exec(
+			`DELETE FROM commands WHERE rowid IN (SELECT rowid FROM commands WHERE member_id = ? ORDER BY rowid ASC LIMIT ?)`,
+			memberId,
+			count,
+		);
 	}
 }

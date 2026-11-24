@@ -1,6 +1,9 @@
 'use client'
 
-import type { AccountProfileView } from '@drawing-games/game-core'
+import {
+  MAX_DISPLAY_NAME_LENGTH,
+  type AccountProfileView,
+} from '@drawing-games/game-core'
 import { accountDisplayNameSchema } from '@drawing-games/protocol'
 import { useId, useState, type FormEvent } from 'react'
 
@@ -23,7 +26,7 @@ export function ProfileHeader({
     event.preventDefault()
     const parsed = accountDisplayNameSchema.safeParse(name)
     if (!parsed.success) {
-      setError('Use 1–24 characters.')
+      setError(`Use 1–${MAX_DISPLAY_NAME_LENGTH} characters.`)
       return
     }
     setSaving(true)
@@ -97,7 +100,7 @@ export function ProfileHeader({
             id={inputId}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            maxLength={24}
+            maxLength={MAX_DISPLAY_NAME_LENGTH}
             autoFocus
             autoComplete="nickname"
             autoCorrect="off"

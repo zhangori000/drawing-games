@@ -87,7 +87,7 @@ export function formatCustomWords(words: readonly string[]): string {
   return words.join('\n')
 }
 
-export function formatWithSkipped(
+export function formatWordsKeepingSkippedInput(
   words: readonly string[],
   skipped: readonly SkippedCustomWord[],
 ): string {

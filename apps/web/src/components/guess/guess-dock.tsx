@@ -1,5 +1,6 @@
 'use client'
 
+import { GUESS_MAX_LENGTH } from '@drawing-games/game-core'
 import {
   useEffect,
   useEffectEvent,
@@ -30,8 +31,6 @@ import {
 
 export type { GuessDockFeedback }
 
-export const MAX_GUESS_LENGTH = 60
-
 export interface GuessDockProps {
   readonly onGuess: (text: string) => Promise<void>
   readonly disabledReason?: string | null
@@ -61,8 +60,8 @@ export function GuessDock({
   className,
 }: GuessDockProps) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const caretRef = useRef<number | null>(null)
-  const selectRestoredRef = useRef(false)
+  const pendingCaretPositionRef = useRef<number | null>(null)
+  const selectRestoredGuessOnNextCommitRef = useRef(false)
   const [value, setValue] = useState('')
   const [lastGuess, setLastGuess] = useState<string | null>(null)
   const [sendError, setSendError] = useState<{
@@ -85,11 +84,11 @@ export function GuessDock({
   }, [feedback])
 
   useLayoutEffect(() => {
-    const caret = caretRef.current
-    const selectAll = selectRestoredRef.current
+    const caret = pendingCaretPositionRef.current
+    const selectAll = selectRestoredGuessOnNextCommitRef.current
     const input = inputRef.current
-    caretRef.current = null
-    selectRestoredRef.current = false
+    pendingCaretPositionRef.current = null
+    selectRestoredGuessOnNextCommitRef.current = false
     if (!input || document.activeElement !== input) return
     if (selectAll) input.setSelectionRange(0, input.value.length)
     else if (caret !== null) input.setSelectionRange(caret, caret)
@@ -113,7 +112,7 @@ export function GuessDock({
           : 'That guess did not send. Try again.'
       const restored = (inputRef.current?.value ?? '') === ''
       if (restored) {
-        selectRestoredRef.current = true
+        selectRestoredGuessOnNextCommitRef.current = true
         setValue(text)
       }
       setSendError({
@@ -134,9 +133,9 @@ export function GuessDock({
     const end = focused ? (input.selectionEnd ?? value.length) : value.length
     const next = (value.slice(0, start) + text + value.slice(end)).slice(
       0,
-      MAX_GUESS_LENGTH,
+      GUESS_MAX_LENGTH,
     )
-    caretRef.current = Math.min(start + text.length, next.length)
+    pendingCaretPositionRef.current = Math.min(start + text.length, next.length)
     setValue(next)
     if (!focused) focusInput()
   }
@@ -150,14 +149,14 @@ export function GuessDock({
     const end = focused ? (input.selectionEnd ?? value.length) : value.length
     if (start === end && start === 0) return
     const from = start === end ? start - 1 : start
-    caretRef.current = from
+    pendingCaretPositionRef.current = from
     setValue(value.slice(0, from) + value.slice(end))
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowUp' && lastGuess) {
       event.preventDefault()
-      caretRef.current = lastGuess.length
+      pendingCaretPositionRef.current = lastGuess.length
       setValue(lastGuess)
     }
   }
@@ -179,8 +178,11 @@ export function GuessDock({
     if (event.key === ' ' && active && active !== document.body) return
     event.preventDefault()
     focusInput()
-    caretRef.current = Math.min(value.length + 1, MAX_GUESS_LENGTH)
-    setValue((current) => (current + event.key).slice(0, MAX_GUESS_LENGTH))
+    pendingCaretPositionRef.current = Math.min(
+      value.length + 1,
+      GUESS_MAX_LENGTH,
+    )
+    setValue((current) => (current + event.key).slice(0, GUESS_MAX_LENGTH))
   })
 
   useEffect(() => {
@@ -232,7 +234,7 @@ export function GuessDock({
           name="guess"
           value={value}
           onChange={(event) =>
-            setValue(event.target.value.slice(0, MAX_GUESS_LENGTH))
+            setValue(event.target.value.slice(0, GUESS_MAX_LENGTH))
           }
           onKeyDown={handleKeyDown}
           onClick={() => setCompactHidden(false)}
@@ -245,7 +247,7 @@ export function GuessDock({
           spellCheck={false}
           enterKeyHint="send"
           inputMode={compact && !disabled ? 'none' : 'text'}
-          maxLength={MAX_GUESS_LENGTH}
+          maxLength={GUESS_MAX_LENGTH}
           className="min-h-11 min-w-0 rounded-xl border border-black/10 bg-white px-4 text-base text-[#181713] outline-none placeholder:text-black/40 focus:ring-4 focus:ring-[#5c4cf2]/25 disabled:bg-white/60"
         />
         {showKeyboardSwitch ? (
@@ -265,7 +267,7 @@ export function GuessDock({
           disabled={disabled || value.trim().length === 0}
           {...sendPress}
           aria-label="Send guess"
-          className="inline-flex min-h-11 min-w-12 items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-[#5c4cf2] px-4 font-bold text-white transition active:translate-x-px active:translate-y-px active:shadow-none disabled:opacity-45"
+          className="inline-flex min-h-11 min-w-12 items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-[#5c4cf2] px-4 font-bold text-white transition active:translate-x-px active:translate-y-px disabled:opacity-45"
         >
           <SendIcon width={18} height={18} />
           <span className="hidden @min-[28rem]:inline">Guess</span>

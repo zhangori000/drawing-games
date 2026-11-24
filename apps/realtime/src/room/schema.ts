@@ -22,6 +22,7 @@ const SCHEMA_STATEMENTS: readonly string[] = [
 		ack TEXT NOT NULL,
 		created_at INTEGER NOT NULL
 	)`,
+	`CREATE INDEX IF NOT EXISTS commands_by_member ON commands (member_id)`,
 ];
 
 export function roomSchemaExists(sql: SqlStorage): boolean {
@@ -30,4 +31,8 @@ export function roomSchemaExists(sql: SqlStorage): boolean {
 
 export function createRoomSchema(sql: SqlStorage): void {
 	for (const statement of SCHEMA_STATEMENTS) sql.exec(statement);
+}
+
+export function upgradeSchemaOfRoomStoredByOlderCode(sql: SqlStorage): void {
+	createRoomSchema(sql);
 }

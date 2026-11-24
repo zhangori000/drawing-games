@@ -1,14 +1,6 @@
-import {
-  DIFFICULTY_MULTIPLIERS,
-  type RoomView,
-  type WordDifficulty,
-} from '@drawing-games/game-core'
+import { DIFFICULTY_MULTIPLIERS, type RoomView } from '@drawing-games/game-core'
 
-const LABELS: Readonly<Record<WordDifficulty, string>> = {
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
-}
+import { DIFFICULTY_LABELS } from '../difficulty-labels'
 
 export function autoPickNotice(
   previous: RoomView | null,
@@ -29,7 +21,7 @@ export function autoPickNotice(
   const multiplier = DIFFICULTY_MULTIPLIERS[word.difficulty]
   const stake =
     multiplier > 1
-      ? `${LABELS[word.difficulty]} ×${multiplier}`
-      : LABELS[word.difficulty]
+      ? `${DIFFICULTY_LABELS[word.difficulty]} ×${multiplier}`
+      : DIFFICULTY_LABELS[word.difficulty]
   return `Time’s up! We picked ${word.term} (${stake}) for you.`
 }

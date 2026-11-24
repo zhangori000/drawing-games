@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { otherTeam, type TeamId } from '../types'
 import type { OpponentDraftVisibility } from '../settings'
+import { HOST_TRANSFER_AFTER_DISCONNECT_MS } from './constants'
 import { customWordList, RoomDriver } from './test-driver'
 import type { WordLengthMode } from './settings'
 import type { RoomCommand, RoomState, RoomView } from './types'
@@ -229,7 +230,6 @@ interface Found {
 function collect(view: RoomView): Found {
   const strings = new Set<string>()
   const definitionPaths: string[] = []
-  const hostView = view.me?.isHost === true
   const walk = (value: unknown, path: string): void => {
     if (typeof value === 'string') {
       strings.add(value.toLowerCase())
@@ -237,7 +237,7 @@ function collect(view: RoomView): Found {
       return
     }
     if (Array.isArray(value)) {
-      if (hostView && path === '.settings.customWords') return
+      if (path === '.settings.customWords') return
       value.forEach((entry, index) => walk(entry, `${path}[${index}]`))
       return
     }
@@ -373,9 +373,11 @@ function checkSecrecy(driver: RoomDriver): void {
     const leaked = (terms: readonly string[]) =>
       terms.filter((term) => strings.has(term))
 
-    if (viewerId === null || state.hostId !== viewerId) {
-      expect(view.settings.customWords).toEqual([])
-    }
+    expect(view.settings.customWords).toEqual(
+      member !== undefined && member.id === state.customWordsOwnerId
+        ? state.settings.customWords
+        : [],
+    )
     expect(view.settings.customWordCount).toBe(
       state.settings.customWords.length,
     )
@@ -552,7 +554,7 @@ describe('projection secrecy (property)', () => {
   })
 })
 
-describe('custom words stay with the host', () => {
+describe('custom words stay with the member who supplied them', () => {
   function customRoom(): RoomDriver {
     const driver = new RoomDriver({ seed: 11 })
     driver.join('ana', 'Ana', { team: 'A' })
@@ -585,7 +587,7 @@ describe('custom words stay with the host', () => {
     )
   }
 
-  it('sends the list only to the host and a count to everyone else, in every phase', () => {
+  it('sends the list only to its supplier and a count to everyone else, in every phase', () => {
     const driver = customRoom()
     const words = customWordList(12)
     const check = () => {
@@ -629,15 +631,90 @@ describe('custom words stay with the host', () => {
     expect(customTermsIn(driver.view('ben'), drawn)).toEqual([])
   })
 
-  it('hands the list to the next host', () => {
+  function expectCountButNoWords(driver: RoomDriver, viewerId: string): void {
+    const view = driver.view(viewerId)
+    expect(view.settings.customWords).toEqual([])
+    expect(view.settings.customWordCount).toBe(12)
+    expect(customTermsIn(view)).toEqual([])
+  }
+
+  it('does not hand the list to the next host when the host leaves the lobby', () => {
     const driver = customRoom()
     driver.ok({ type: 'member.leave', memberId: 'ana' })
     const host = driver.state.hostId!
     expect(host).not.toBe('ana')
-    expect(driver.view(host).settings.customWords).toEqual(customWordList(12))
-    for (const viewer of ['ben', 'cy', 'di'].filter((id) => id !== host)) {
+    expect(driver.view(host).me?.isHost).toBe(true)
+    for (const viewer of ['ben', 'cy', 'di']) {
+      expectCountButNoWords(driver, viewer)
+    }
+  })
+
+  it('does not hand the list to a host who takes over mid-match, by a drop or a leave', () => {
+    const dropped = customRoom()
+    dropped.readyAll()
+    dropped.ok({ type: 'match.start', actorId: 'ana' })
+    dropped.ok({ type: 'member.presence', memberId: 'ana', connected: false })
+    dropped.advanceBy(HOST_TRANSFER_AFTER_DISCONNECT_MS)
+    const nextHost = dropped.state.hostId!
+    expect(nextHost).not.toBe('ana')
+    expectCountButNoWords(dropped, nextHost)
+    dropped.ok({ type: 'member.presence', memberId: 'ana', connected: true })
+    expect(dropped.view('ana').me?.isHost).toBe(false)
+    expect(dropped.view('ana').settings.customWords).toEqual(customWordList(12))
+
+    const left = customRoom()
+    left.readyAll()
+    left.ok({ type: 'match.start', actorId: 'ana' })
+    left.ok({ type: 'member.leave', memberId: 'ana' })
+    expect(left.state.hostId).not.toBe('ana')
+    for (const viewer of ['ben', 'cy', 'di']) {
+      expectCountButNoWords(left, viewer)
+    }
+    expect(left.view('ana').settings.customWords).toEqual([])
+  })
+
+  it('lets a new host replace the list, which then belongs to them', () => {
+    const driver = customRoom()
+    driver.ok({ type: 'member.presence', memberId: 'ana', connected: false })
+    driver.advanceBy(HOST_TRANSFER_AFTER_DISCONNECT_MS)
+    driver.ok({ type: 'member.presence', memberId: 'ana', connected: true })
+    const host = driver.state.hostId!
+    expect(host).not.toBe('ana')
+    driver.settings(host, { rounds: 4 })
+    expectCountButNoWords(driver, host)
+    expect(driver.view('ana').settings.customWords).toEqual(customWordList(12))
+
+    const replacement = customWordList(13)
+    driver.settings(host, { customWords: replacement })
+    expect(driver.view(host).settings.customWords).toEqual(replacement)
+    expect(driver.view('ana').settings.customWords).toEqual([])
+    expect(driver.view('ana').settings.customWordCount).toBe(13)
+  })
+
+  function roomStoredWithoutSupplier(): RoomDriver {
+    const driver = customRoom()
+    const { customWordsOwnerId: _supplier, ...stored } = driver.state
+    driver.state = stored
+    return driver
+  }
+
+  it('shows a list stored without its supplier to nobody, in the lobby or a match', () => {
+    const driver = roomStoredWithoutSupplier()
+    for (const viewer of ['ana', 'ben', 'cy', 'di']) {
+      expectCountButNoWords(driver, viewer)
+    }
+    driver.readyAll()
+    driver.ok({ type: 'match.start', actorId: 'ana' })
+    for (const viewer of ['ana', 'ben', 'cy', 'di']) {
       expect(driver.view(viewer).settings.customWords).toEqual([])
     }
+  })
+
+  it('gives a list stored without its supplier to the host who replaces it', () => {
+    const driver = roomStoredWithoutSupplier()
+    driver.settings('ana', { customWords: customWordList(13) })
+    expect(driver.view('ana').settings.customWords).toEqual(customWordList(13))
+    expect(driver.view('ben').settings.customWords).toEqual([])
   })
 })
 

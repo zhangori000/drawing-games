@@ -9,8 +9,8 @@ import {
   mergeDraft,
   settleBatch,
   shouldRetryAlone,
-  stillCurrent,
-  takePending,
+  editsNotSupersededSinceSend,
+  collectAndMarkPendingEditsSent,
   toPatch,
   type DraftBatch,
   type DraftEntries,
@@ -36,7 +36,7 @@ export function useSettingsDraft(
   const serverRef = useRef(server)
   const timer = useRef<number | null>(null)
   const inFlight = useRef(new Set<Promise<void>>())
-  const nextToken = useRef(1)
+  const nextEditRevision = useRef(1)
 
   useEffect(() => {
     serverRef.current = server
@@ -65,9 +65,10 @@ export function useSettingsDraft(
           },
           (error: unknown) => {
             if (shouldRetryAlone(edits, error)) {
-              const retries = stillCurrent(entriesRef.current, edits).map(
-                (edit) => attempt([edit]),
-              )
+              const retries = editsNotSupersededSinceSend(
+                entriesRef.current,
+                edits,
+              ).map((edit) => attempt([edit]))
               return Promise.all(retries).then(() => undefined)
             }
             commit(
@@ -85,7 +86,10 @@ export function useSettingsDraft(
       window.clearTimeout(timer.current)
       timer.current = null
     }
-    const { next, batch } = takePending(entriesRef.current, serverRef.current)
+    const { next, batch } = collectAndMarkPendingEditsSent(
+      entriesRef.current,
+      serverRef.current,
+    )
     commit(next)
     if (batch.length > 0) {
       const request = sendBatch(batch)
@@ -104,8 +108,8 @@ export function useSettingsDraft(
         next[key] = {
           value,
           phase: 'pending',
-          token: nextToken.current++,
-          ackedFor: null,
+          editRevision: nextEditRevision.current++,
+          settingsSnapshotAtAck: null,
         }
       }
       commit(next)

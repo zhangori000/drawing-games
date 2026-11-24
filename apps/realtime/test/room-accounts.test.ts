@@ -1,8 +1,9 @@
 import type { AccountProfileView } from '@drawing-games/game-core';
-import { env, runDurableObjectAlarm } from 'cloudflare:test';
+import { env, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createRoom, fetchWorker, joinRoom, RoomSocket, run } from './room/harness';
+import { AccountActor } from '../src/accounts/account-actor';
+import { closeAll, createRoom, fetchWorker, joinRoom, resumeRoom, RoomSocket, run } from './room/harness';
 
 const PASSWORD = 'correct horse battery';
 
@@ -22,6 +23,16 @@ async function profile(token: string): Promise<AccountProfileView> {
 	const response = await fetchWorker('/accounts/me', { headers: { Authorization: `Bearer ${token}` } });
 	expect(response.status).toBe(200);
 	return (await response.json()) as AccountProfileView;
+}
+
+const SLOW_VERIFICATION_MS = 300;
+
+function slowAccountVerification() {
+	const verifySession = AccountActor.prototype.verifySession;
+	return vi.spyOn(AccountActor.prototype, 'verifySession').mockImplementation(async function (this: AccountActor, token: string) {
+		await new Promise((resolve) => setTimeout(resolve, SLOW_VERIFICATION_MS));
+		return verifySession.call(this, token);
+	});
 }
 
 describe('quick accounts in rooms', () => {
@@ -59,6 +70,31 @@ describe('quick accounts in rooms', () => {
 			await client.view((view) => view.me?.accountId === null, 'unlinked');
 		} finally {
 			client.close();
+		}
+	});
+
+	it('drops a command whose socket was replaced while its account token was being verified', async () => {
+		const account = await signup('swap');
+		const roomCode = await createRoom();
+		const replaced = await joinRoom(roomCode, 'Sol');
+		const verification = slowAccountVerification();
+		try {
+			const linkId = replaced.send({ type: 'account.link', accountToken: account.token });
+			const replacement = await resumeRoom(roomCode, replaced.resumeToken ?? '');
+			expect((await replaced.closed).code).toBe(4001);
+			await new Promise((resolve) => setTimeout(resolve, SLOW_VERIFICATION_MS * 2));
+			await replacement.barrier();
+
+			expect(verification).toHaveBeenCalledTimes(1);
+			expect((await replacement.latestView()).me?.accountId).toBeNull();
+			const logged = await runInDurableObject(env.GAME_ROOM.getByName(roomCode), (_instance, state) =>
+				state.storage.sql.exec('SELECT command_id FROM commands WHERE command_id = ?', linkId).toArray(),
+			);
+			expect(logged).toEqual([]);
+			replacement.close();
+		} finally {
+			verification.mockRestore();
+			closeAll(replaced);
 		}
 	});
 

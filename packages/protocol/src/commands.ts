@@ -5,58 +5,72 @@ import {
   drawingOperationSchema,
 } from './drawing'
 import {
+  MAX_UTF16_UNITS_PER_CODE_POINT,
   PROTOCOL_VERSION,
   canvasIdSchema,
+  codePointCount,
   commandIdSchema,
+  displayNameSchema,
   roomCodeSchema,
   sequenceSchema,
   sessionIdSchema,
+  stringCappedBeforeAnyPatternRuns,
 } from './shared'
 
-const optionIdSchema = z
-  .string()
+const optionIdSchema = stringCappedBeforeAnyPatternRuns(160)
   .min(1)
-  .max(160)
   .regex(/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)?$/)
 
 export const MAX_CUSTOM_WORD_LENGTH = 32
 
-const CUSTOM_WORD_DIFFICULTY_TAG = /\s*\|\s*(?:easy|medium|hard)\s*$/i
+const DIFFICULTY_TAG_SEPARATOR = '|'
+const DIFFICULTY_TAGS: ReadonlySet<string> = new Set(['easy', 'medium', 'hard'])
+const LONGEST_DIFFICULTY_TAG_LENGTH = `${DIFFICULTY_TAG_SEPARATOR}medium`.length
+const SPACES_TOLERATED_AROUND_A_CUSTOM_WORD_AND_ITS_TAG = 16
 
-const customWordSchema = z
-  .string()
+export const MAX_CUSTOM_WORD_ENTRY_LENGTH =
+  MAX_CUSTOM_WORD_LENGTH * MAX_UTF16_UNITS_PER_CODE_POINT +
+  LONGEST_DIFFICULTY_TAG_LENGTH +
+  SPACES_TOLERATED_AROUND_A_CUSTOM_WORD_AND_ITS_TAG
+
+function withoutDifficultyTag(entry: string): string {
+  const separatorAt = entry.lastIndexOf(DIFFICULTY_TAG_SEPARATOR)
+  if (separatorAt === -1) return entry
+  const tag = entry
+    .slice(separatorAt + 1)
+    .trim()
+    .toLowerCase()
+  return DIFFICULTY_TAGS.has(tag)
+    ? entry.slice(0, separatorAt).trimEnd()
+    : entry
+}
+
+const customWordSchema = stringCappedBeforeAnyPatternRuns(
+  MAX_CUSTOM_WORD_ENTRY_LENGTH,
+)
   .trim()
   .min(1)
   .refine(
-    (word) =>
-      Array.from(word.replace(CUSTOM_WORD_DIFFICULTY_TAG, '')).length <=
-      MAX_CUSTOM_WORD_LENGTH,
+    (entry) =>
+      codePointCount(withoutDifficultyTag(entry)) <= MAX_CUSTOM_WORD_LENGTH,
     {
       message: `Custom words are at most ${MAX_CUSTOM_WORD_LENGTH} characters.`,
     },
   )
 
-const opaqueTokenSchema = z
-  .string()
+const opaqueTokenSchema = stringCappedBeforeAnyPatternRuns(256)
   .min(16)
-  .max(256)
   .regex(/^[A-Za-z0-9_.-]+$/)
 
-const wordIdSchema = z
-  .string()
+const wordIdSchema = stringCappedBeforeAnyPatternRuns(160)
   .min(1)
-  .max(160)
   .regex(/^[a-z0-9-]+\/[a-z0-9-]+$/)
 
-const memberIdSchema = z
-  .string()
+const memberIdSchema = stringCappedBeforeAnyPatternRuns(64)
   .min(1)
-  .max(64)
   .regex(/^[A-Za-z0-9_-]+$/)
 
 export const teamIdSchema = z.enum(['A', 'B'])
-
-export const displayNameSchema = z.string().trim().min(1).max(24)
 
 export const recentWordIdsSchema = z.array(wordIdSchema).max(300)
 
@@ -68,7 +82,7 @@ export const resumeCommandSchema = z.strictObject({
 
 export const joinCommandSchema = z.strictObject({
   type: z.literal('room.join'),
-  displayName: z.string().trim().min(1).max(32),
+  displayName: displayNameSchema,
   accountToken: opaqueTokenSchema.optional(),
   recentWordIds: recentWordIdsSchema.optional(),
   recentAvoidIds: recentWordIdsSchema.optional(),
@@ -122,10 +136,8 @@ export const roomSettingsPatchSchema = z.strictObject({
   difficultyMix: z.enum(['balanced', 'easy', 'mixed', 'hard']).optional(),
   packIds: z
     .array(
-      z
-        .string()
+      stringCappedBeforeAnyPatternRuns(64)
         .min(1)
-        .max(64)
         .regex(/^[a-z0-9-]+$/),
     )
     .max(32)
@@ -266,19 +278,13 @@ export const commandEnvelopeV1Schema = z.strictObject({
 
 export type ResumeCommand = z.infer<typeof resumeCommandSchema>
 export type JoinCommand = z.infer<typeof joinCommandSchema>
-export type LeaveCommand = z.infer<typeof leaveCommandSchema>
 export type AccountLinkCommand = z.infer<typeof accountLinkCommandSchema>
-export type RenameCommand = z.infer<typeof renameCommandSchema>
 export type LobbyTeamCommand = z.infer<typeof lobbyTeamCommandSchema>
-export type LobbyShuffleCommand = z.infer<typeof lobbyShuffleCommandSchema>
-export type LobbyReadyCommand = z.infer<typeof lobbyReadyCommandSchema>
 export type RoomSettingsPatch = z.infer<typeof roomSettingsPatchSchema>
-export type LobbySettingsCommand = z.infer<typeof lobbySettingsCommandSchema>
 export type LobbyAddBotCommand = z.infer<typeof lobbyAddBotCommandSchema>
 export type LobbyRemoveMemberCommand = z.infer<
   typeof lobbyRemoveMemberCommandSchema
 >
-export type MatchStartCommand = z.infer<typeof matchStartCommandSchema>
 export type RoundContinueCommand = z.infer<typeof roundContinueCommandSchema>
 export type DevSkipPhaseCommand = z.infer<typeof devSkipPhaseCommandSchema>
 export type DraftSelectCommand = z.infer<typeof draftSelectCommandSchema>
@@ -291,8 +297,6 @@ export type DraftHighlightCommand = z.infer<typeof draftHighlightCommandSchema>
 export type GuessCommand = z.infer<typeof guessCommandSchema>
 export type HintCommand = z.infer<typeof hintCommandSchema>
 export type DrawingBatchCommand = z.infer<typeof drawingBatchCommandSchema>
-export type CanvasSyncCommand = z.infer<typeof canvasSyncCommandSchema>
-export type SurrenderCommand = z.infer<typeof surrenderCommandSchema>
 export type RematchCommand = z.infer<typeof rematchCommandSchema>
 export type ClientCommand = z.infer<typeof clientCommandSchema>
 export type CommandEnvelopeV1 = z.infer<typeof commandEnvelopeV1Schema>

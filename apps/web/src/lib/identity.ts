@@ -1,3 +1,5 @@
+import { MAX_DISPLAY_NAME_LENGTH } from '@drawing-games/game-core'
+
 import {
   isRecord,
   listKeys,
@@ -136,16 +138,19 @@ function pruneExpiredSeats(nowMs: number): void {
 }
 
 export function getRememberedDisplayName(): string {
-  return readString('local', DISPLAY_NAME_KEY)?.slice(0, 24) ?? ''
+  return (
+    readString('local', DISPLAY_NAME_KEY)?.slice(0, MAX_DISPLAY_NAME_LENGTH) ??
+    ''
+  )
 }
 
 export function rememberDisplayName(displayName: string): void {
-  const trimmed = displayName.trim().slice(0, 24)
+  const trimmed = displayName.trim().slice(0, MAX_DISPLAY_NAME_LENGTH)
   if (trimmed) writeString('local', DISPLAY_NAME_KEY, trimmed)
 }
 
 export function normalizeDisplayName(raw: string): string {
-  return raw.trim().replace(/\s+/g, ' ').slice(0, 24)
+  return raw.trim().replace(/\s+/g, ' ').slice(0, MAX_DISPLAY_NAME_LENGTH)
 }
 
 function joinNameKey(roomCode: string): string {

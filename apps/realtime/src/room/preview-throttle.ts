@@ -1,4 +1,4 @@
-import { PREVIEW_INTERVAL_MS } from './constants';
+import { OPPONENT_PREVIEW_MIN_INTERVAL_MS } from './constants';
 import { describeError } from './log';
 
 export interface TimerApi {
@@ -18,7 +18,7 @@ export class PreviewThrottle {
 	constructor(
 		private readonly send: (canvasId: string) => void,
 		private readonly now: () => number = () => Date.now(),
-		private readonly intervalMs: number = PREVIEW_INTERVAL_MS,
+		private readonly intervalMs: number = OPPONENT_PREVIEW_MIN_INTERVAL_MS,
 		private readonly timers: TimerApi = globalTimers,
 	) {}
 

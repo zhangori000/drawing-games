@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  MAX_STROKE_IDS_EVER_ACCEPTED_PER_CANVAS,
   createDrawingState,
   drawingReducer,
   findTopStrokeAtPoint,
+  refusesNewStrokeBecauseIdsRanOut,
   type DrawingAction,
   type DrawingState,
   type StrokeStyle,
@@ -210,6 +212,37 @@ describe('drawingReducer', () => {
     const state = createDrawingState()
 
     expect(drawingReducer(state, malformed)).toBe(state)
+  })
+
+  it('refuses new strokes once a canvas has used every stroke id, deleted ones included', () => {
+    let state = createDrawingState()
+    let acceptedStrokes = 0
+    for (
+      let index = 0;
+      index < MAX_STROKE_IDS_EVER_ACCEPTED_PER_CANVAS;
+      index += 1
+    ) {
+      state = drawingReducer(state, begin(`s${index}`))
+      acceptedStrokes += state.inProgressOrder.length
+      state = drawingReducer(state, {
+        type: 'stroke.delete',
+        strokeId: `s${index}`,
+      })
+    }
+
+    expect(acceptedStrokes).toBe(MAX_STROKE_IDS_EVER_ACCEPTED_PER_CANVAS)
+    expect(state.inProgressOrder).toEqual([])
+    expect(refusesNewStrokeBecauseIdsRanOut(state, 'one-too-many')).toBe(true)
+    expect(refusesNewStrokeBecauseIdsRanOut(state, 's0')).toBe(false)
+    expect(drawingReducer(state, begin('one-too-many'))).toBe(state)
+  })
+
+  it('refuses a stroke id that a parsed document could not keep as a key', () => {
+    const state = createDrawingState()
+    expect(drawingReducer(state, begin('__proto__'))).toBe(state)
+    expect(drawingReducer(state, begin('constructor')).inProgressOrder).toEqual(
+      ['constructor'],
+    )
   })
 
   it('drops redo history when a new committed edit creates a branch', () => {

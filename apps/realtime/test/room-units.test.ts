@@ -1,10 +1,23 @@
-import { createDrawingState, drawingReducer, type DrawingAction } from '@drawing-games/drawing-model';
-import { applyRoomCommand, createRoomState, EMPTY_WORD_MEMORY, WORD_MEMORY_LIMITS, type RoomState } from '@drawing-games/game-core';
+import {
+	MAX_STROKE_IDS_EVER_ACCEPTED_PER_CANVAS,
+	createDrawingState,
+	drawingReducer,
+	type DrawingAction,
+} from '@drawing-games/drawing-model';
+import {
+	applyRoomCommand,
+	createRoomState,
+	EMPTY_WORD_MEMORY,
+	MAX_DISPLAY_NAME_LENGTH,
+	WORD_MEMORY_LIMITS,
+	type RoomState,
+} from '@drawing-games/game-core';
+import { MAX_DISPLAY_NAME_CODE_POINTS } from '@drawing-games/protocol';
 import { env, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 
-import { CanvasStore, pointCount } from '../src/room/canvas-store';
-import { CommandLog } from '../src/room/command-log';
+import { CanvasStore, pointCount, strokeCount } from '../src/room/canvas-store';
+import { CommandLog, type CommandRecord } from '../src/room/command-log';
 import { mapMemberCommand } from '../src/room/command-map';
 import { MAX_MESSAGE_BYTES } from '../src/room/constants';
 import { decodeClientMessage, MessageTooLargeError, readCommandId } from '../src/room/envelopes';
@@ -59,6 +72,38 @@ describe('CanvasStore limits', () => {
 			const drawing = store.get('m1-r1-A')?.drawing;
 			expect(drawing?.inProgressOrder).toEqual([]);
 			expect(pointCount(drawing ?? createDrawingState())).toBe(0);
+		});
+	});
+
+	it('tells the author to drop strokes the canvas refused or abandoned', async () => {
+		await withSql((sql) => {
+			const dropStroke = (strokeId: string): DrawingAction => ({ type: 'stroke.delete', strokeId });
+			const fullOfStrokes = new CanvasStore(sql, { maxStrokes: 1, maxPoints: 1_000 });
+			const refused = fullOfStrokes.applyOps('m1-r1-A', 'A', [begin('kept'), begin('refused')]);
+			expect(refused.applied).toEqual([begin('kept')]);
+			expect(refused.authorCorrections).toEqual([dropStroke('refused')]);
+
+			const fullOfPoints = new CanvasStore(sql, { maxStrokes: 10, maxPoints: 4 });
+			const abandoned = fullOfPoints.applyOps('m1-r1-B', 'B', [begin('long'), append('long', 1, 3), append('long', 4, 1)]);
+			expect(abandoned.applied.at(-1)).toEqual(dropStroke('long'));
+			expect(abandoned.authorCorrections).toEqual([dropStroke('long')]);
+		});
+	});
+
+	it('refuses new strokes once a canvas has used every stroke id, and tells the author', async () => {
+		await withSql((sql) => {
+			const store = new CanvasStore(sql);
+			for (let index = 0; index < MAX_STROKE_IDS_EVER_ACCEPTED_PER_CANVAS; index += 1) {
+				store.applyOps('m1-r1-A', 'A', [begin(`s${index}`), { type: 'stroke.delete', strokeId: `s${index}` }]);
+			}
+			const result = store.applyOps('m1-r1-A', 'A', [begin('one-too-many'), begin('s0')]);
+			expect(result).toEqual({
+				applied: [],
+				authorCorrections: [{ type: 'stroke.delete', strokeId: 'one-too-many' }],
+				overLimit: true,
+				documentChanged: false,
+			});
+			expect(strokeCount(store.get('m1-r1-A')?.drawing ?? createDrawingState())).toBe(0);
 		});
 	});
 
@@ -240,16 +285,58 @@ describe('state store', () => {
 });
 
 describe('CommandLog', () => {
-	it('keeps only the newest commands', async () => {
+	function record(commandId: string, memberId: string, seq = 1): CommandRecord {
+		return { commandId, memberId, signature: 'sig', clientSeq: seq, roomSeq: seq };
+	}
+
+	function storedCommandCount(sql: SqlStorage, memberId: string): number {
+		return sql.exec<{ total: number }>('SELECT COUNT(*) AS total FROM commands WHERE member_id = ?', memberId).one().total;
+	}
+
+	it('keeps only the newest commands of each member', async () => {
 		await withSql((sql) => {
 			const log = new CommandLog(sql, 3);
-			for (let index = 1; index <= 5; index += 1) {
-				log.insert({ commandId: `c${index}`, memberId: 'm_a', signature: 'sig', clientSeq: index, roomSeq: index }, index);
-			}
+			for (let index = 1; index <= 5; index += 1) log.insert(record(`c${index}`, 'm_a', index), index);
 			expect(log.find('c1')).toBeNull();
 			expect(log.find('c2')).toBeNull();
 			expect(log.find('c5')).toEqual({ commandId: 'c5', memberId: 'm_a', signature: 'sig', clientSeq: 5, roomSeq: 5 });
-			expect(sql.exec<{ total: number }>('SELECT COUNT(*) AS total FROM commands').one().total).toBe(3);
+			expect(storedCommandCount(sql, 'm_a')).toBe(3);
 		});
+	});
+
+	it("keeps a member's commands however many the other members send", async () => {
+		await withSql((sql) => {
+			const log = new CommandLog(sql, 3);
+			log.insert(record('quiet-1', 'm_quiet'), 1);
+			for (let index = 1; index <= 50; index += 1) log.insert(record(`loud-${index}`, 'm_loud', index), index);
+			expect(log.find('quiet-1')).toMatchObject({ memberId: 'm_quiet' });
+			expect(storedCommandCount(sql, 'm_loud')).toBe(3);
+
+			const afterRestart = new CommandLog(sql, 3);
+			afterRestart.insert(record('loud-51', 'm_loud', 51), 51);
+			expect(afterRestart.find('quiet-1')).not.toBeNull();
+			expect(afterRestart.find('loud-48')).toBeNull();
+			expect(storedCommandCount(sql, 'm_loud')).toBe(3);
+		});
+	});
+
+	it('forgets the commands of members who are no longer in the room', async () => {
+		await withSql((sql) => {
+			const log = new CommandLog(sql, 3);
+			for (const memberId of ['m_a', 'm_b', 'm_c']) log.insert(record(`c-${memberId}`, memberId), 1);
+			log.forgetMembers(['m_a']);
+			expect(log.find('c-m_a')).toBeNull();
+			log.forgetEveryoneExcept(['m_c']);
+			expect(log.find('c-m_b')).toBeNull();
+			expect(log.find('c-m_c')).not.toBeNull();
+			log.forgetEveryoneExcept([]);
+			expect(log.find('c-m_c')).toBeNull();
+		});
+	});
+});
+
+describe('display name limit', () => {
+	it('is the same in the protocol schema and the game rules', () => {
+		expect(MAX_DISPLAY_NAME_CODE_POINTS).toBe(MAX_DISPLAY_NAME_LENGTH);
 	});
 });

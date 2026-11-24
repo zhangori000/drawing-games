@@ -296,6 +296,24 @@ describe('practice bots', () => {
     expect(drew).toBeGreaterThanOrEqual(8)
   })
 
+  it('do not answer a human drawer for ink the canvas never accepted', () => {
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const driver = soloRoom(seed)
+      driver.advanceTo(driver.state.phaseDeadlineAtMs!)
+      for (let index = 0; index < 8; index += 1) {
+        driver.advanceBy(1_200)
+        const strokeNeverBegun = humanStroke(`ghost${index}`, 20, 0.04).slice(1)
+        driver.ok({
+          type: 'drawing.ops',
+          actorId: 'solo',
+          ops: strokeNeverBegun,
+        })
+      }
+      playOutRound(driver)
+      expect(driver.state.match!.history[0]!.teams.A.solution).toBeNull()
+    }
+  })
+
   it('give both teams the same clock, whoever draws', () => {
     const human: number[] = []
     const bot: number[] = []

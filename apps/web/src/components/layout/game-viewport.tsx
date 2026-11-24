@@ -22,14 +22,14 @@ export interface GameViewportState {
   readonly keyboardShown: boolean
   readonly height: number
   readonly width: number
-  readonly layoutHeight: number
+  readonly keyboardIndependentLayoutHeight: number
 }
 
 interface MeasuredViewport {
   readonly keyboardOpen: boolean
   readonly height: number
   readonly width: number
-  readonly layoutHeight: number
+  readonly keyboardIndependentLayoutHeight: number
 }
 
 const GameViewportContext = createContext<GameViewportState>({
@@ -38,7 +38,7 @@ const GameViewportContext = createContext<GameViewportState>({
   keyboardShown: false,
   height: 0,
   width: 0,
-  layoutHeight: 0,
+  keyboardIndependentLayoutHeight: 0,
 })
 
 const InAppKeyboardContext = createContext<() => () => void>(() => () => {})
@@ -55,7 +55,7 @@ export function useInAppKeyboard(shown: boolean): void {
   }, [shown, register])
 }
 
-const KEYBOARD_HEIGHT_RATIO = 0.8
+const KEYBOARD_OPEN_BELOW_HEIGHT_SHARE = 0.8
 const DOUBLE_TAP_MS = 300
 const INTERACTIVE_SELECTOR =
   'button, a, input, textarea, select, label, summary, canvas, [role="button"], [contenteditable="true"]'
@@ -65,7 +65,7 @@ export interface GameViewportProps {
   readonly className?: string
 }
 
-const ZOOMED_SCALE = 1.01
+const PAGE_ZOOMED_ABOVE_SCALE = 1.01
 
 export function GameViewport({ children, className }: GameViewportProps) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -73,7 +73,7 @@ export function GameViewport({ children, className }: GameViewportProps) {
     keyboardOpen: false,
     height: 0,
     width: 0,
-    layoutHeight: 0,
+    keyboardIndependentLayoutHeight: 0,
   })
   const [inAppKeyboards, setInAppKeyboards] = useState(0)
   const registerInAppKeyboard = useCallback(() => {
@@ -87,7 +87,7 @@ export function GameViewport({ children, className }: GameViewportProps) {
       keyboardShown: measured.keyboardOpen || inAppKeyboards > 0,
       height: measured.height,
       width: measured.width,
-      layoutHeight: measured.layoutHeight,
+      keyboardIndependentLayoutHeight: measured.keyboardIndependentLayoutHeight,
     }),
     [measured, inAppKeyboards],
   )
@@ -133,12 +133,12 @@ function useVisualViewportPin(
     if (!root) return
     const viewport = window.visualViewport
     let baselineWidth = window.innerWidth
-    let baselineHeight = 0
+    let keyboardClosedHeight = 0
     let frame = 0
 
     const measure = () => {
       frame = 0
-      if ((viewport?.scale ?? 1) > ZOOMED_SCALE) return
+      if ((viewport?.scale ?? 1) > PAGE_ZOOMED_ABOVE_SCALE) return
       const height = Math.round(viewport?.height ?? window.innerHeight)
       const offsetTop = Math.round(viewport?.offsetTop ?? 0)
       root.style.height = `${height}px`
@@ -150,23 +150,27 @@ function useVisualViewportPin(
       const width = window.innerWidth
       if (width !== baselineWidth) {
         baselineWidth = width
-        baselineHeight = height
+        keyboardClosedHeight = height
       } else if (!editable) {
-        baselineHeight = height
+        keyboardClosedHeight = height
       } else {
-        baselineHeight = Math.max(baselineHeight, height)
+        keyboardClosedHeight = Math.max(keyboardClosedHeight, height)
       }
       const keyboardOpen =
-        editable && height < baselineHeight * KEYBOARD_HEIGHT_RATIO
-      const layoutHeight = keyboardOpen ? baselineHeight : height
+        editable &&
+        height < keyboardClosedHeight * KEYBOARD_OPEN_BELOW_HEIGHT_SHARE
+      const keyboardIndependentLayoutHeight = keyboardOpen
+        ? keyboardClosedHeight
+        : height
 
       setState((previous) =>
         previous.height === height &&
         previous.keyboardOpen === keyboardOpen &&
         previous.width === width &&
-        previous.layoutHeight === layoutHeight
+        previous.keyboardIndependentLayoutHeight ===
+          keyboardIndependentLayoutHeight
           ? previous
-          : { height, keyboardOpen, width, layoutHeight },
+          : { height, keyboardOpen, width, keyboardIndependentLayoutHeight },
       )
     }
     const schedule = () => {

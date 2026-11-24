@@ -7,6 +7,8 @@ import {
   type Page,
 } from '@playwright/test'
 
+import { openEveryLobbySettingsSection } from './support/lobby'
+
 const PHASE_TIMEOUT = 90_000
 
 test.describe.configure({ timeout: 180_000 })
@@ -601,17 +603,7 @@ async function join(page: Page, name: string) {
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByRole('button', { name: 'Join Team 1' }).click()
   await expect(page.getByTestId('room-code')).toBeVisible({ timeout: 30_000 })
-  await openSettings(page)
-}
-
-async function openSettings(page: Page) {
-  await page
-    .locator('details[data-settings-section]')
-    .evaluateAll((sections) => {
-      for (const section of sections) {
-        ;(section as HTMLDetailsElement).open = true
-      }
-    })
+  await openEveryLobbySettingsSection(page)
 }
 
 async function documentScroll(page: Page): Promise<number> {

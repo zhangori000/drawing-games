@@ -18,20 +18,38 @@ export function readString(kind: StorageArea, key: string): string | null {
   }
 }
 
+type StorageChange = 'saved' | 'storage-unavailable'
+
+function changeStorageIfAvailable(
+  kind: StorageArea,
+  change: (storage: Storage) => void,
+): StorageChange {
+  const storage = area(kind)
+  if (!storage) return 'storage-unavailable'
+  try {
+    change(storage)
+    return 'saved'
+  } catch {
+    return 'storage-unavailable'
+  }
+}
+
 export function writeString(
   kind: StorageArea,
   key: string,
   value: string,
-): void {
-  try {
-    area(kind)?.setItem(key, value)
-  } catch {}
+): boolean {
+  const change = changeStorageIfAvailable(kind, (storage) =>
+    storage.setItem(key, value),
+  )
+  return change === 'saved'
 }
 
-export function removeKey(kind: StorageArea, key: string): void {
-  try {
-    area(kind)?.removeItem(key)
-  } catch {}
+export function removeKey(kind: StorageArea, key: string): boolean {
+  const change = changeStorageIfAvailable(kind, (storage) =>
+    storage.removeItem(key),
+  )
+  return change === 'saved'
 }
 
 export function readJson(kind: StorageArea, key: string): unknown {
@@ -48,8 +66,8 @@ export function writeJson(
   kind: StorageArea,
   key: string,
   value: unknown,
-): void {
-  writeString(kind, key, JSON.stringify(value))
+): boolean {
+  return writeString(kind, key, JSON.stringify(value))
 }
 
 export function listKeys(kind: StorageArea): string[] {

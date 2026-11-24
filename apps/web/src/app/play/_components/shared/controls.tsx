@@ -229,7 +229,7 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-11 place-items-center rounded-xl border border-black/10 bg-white text-xl font-bold transition active:translate-x-px active:translate-y-px active:shadow-none disabled:opacity-35 disabled:shadow-none"
+      className="grid size-11 place-items-center rounded-xl border border-black/10 bg-white text-xl font-bold transition active:translate-x-px active:translate-y-px disabled:opacity-35"
     >
       {children}
     </button>

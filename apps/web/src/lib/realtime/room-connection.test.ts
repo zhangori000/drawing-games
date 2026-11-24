@@ -415,6 +415,18 @@ test('leave forgets the seat and offers a fresh join', async () => {
   expect(ctx.sockets).toHaveLength(2)
 })
 
+test('disposing while leave waits for the room does not reopen the connection', async () => {
+  const ctx = setup({ seats: savedSeat() })
+  ctx.connection.connect()
+  bindByResume(ctx)
+  const leaving = ctx.connection.leave()
+  ctx.connection.dispose()
+  await leaving
+  expect(ctx.connection.status).toBe('closed')
+  expect(ctx.sockets).toHaveLength(1)
+  expect(ctx.timers.pending).toBe(0)
+})
+
 test('dispose rejects pending commands and stops reconnecting', async () => {
   const ctx = setup({ seats: savedSeat() })
   ctx.connection.connect()
@@ -696,6 +708,89 @@ function bigAppends(count: number, points: number) {
     })),
   }))
 }
+
+function rateLimited(commandId: string, retryAfterMs: number) {
+  return {
+    type: 'protocol.error' as const,
+    code: 'RATE_LIMITED' as const,
+    message: 'Too many actions at once. Wait a moment and try again.',
+    retryable: true,
+    commandId,
+    details: { retryAfterMs },
+  }
+}
+
+test('a drawing batch the room rate-limits is resent with its command id after the wait the room asked for', async () => {
+  const ctx = setup({ seats: savedSeat() })
+  ctx.connection.connect()
+  bindByResume(ctx)
+  const batch = ctx.connection.send(
+    { type: 'drawing.batch', operations: bigAppends(1, 2) },
+    { timeoutMs: null, resendWhenRateLimited: true },
+  )
+  const refused = ctx.socket().lastEnvelope()
+  ctx.socket().receive(rateLimited(refused.commandId, 40))
+  expect(ctx.connection.canSendDrawing()).toBe(false)
+
+  ctx.timers.advance(39)
+  expect(ctx.socket().envelopes()).toHaveLength(2)
+  ctx.timers.advance(1)
+  expect(ctx.socket().envelopes()).toHaveLength(3)
+  const resent = ctx.socket().lastEnvelope()
+  expect(resent).toMatchObject({
+    commandId: refused.commandId,
+    clientSeq: refused.clientSeq,
+    command: refused.command,
+  })
+
+  ctx.socket().receive(ack(resent.commandId, resent.clientSeq))
+  await expect(batch).resolves.toBe('applied')
+  expect(ctx.connection.canSendDrawing()).toBe(true)
+})
+
+test('rate-limited drawing batches are resent one at a time in the order they were drawn', () => {
+  const ctx = setup({ seats: savedSeat() })
+  ctx.connection.connect()
+  bindByResume(ctx)
+  const sendBatch = () => {
+    void ctx.connection.send(
+      { type: 'drawing.batch', operations: bigAppends(1, 2) },
+      { timeoutMs: null, resendWhenRateLimited: true },
+    )
+    return ctx.socket().lastEnvelope()
+  }
+  const [first, second, third] = [sendBatch(), sendBatch(), sendBatch()]
+  const sentBeforeRefusals = ctx.socket().envelopes().length
+  const resentIds = () =>
+    ctx
+      .socket()
+      .envelopes()
+      .slice(sentBeforeRefusals)
+      .map((envelope) => envelope.commandId)
+
+  ctx.socket().receive(ack(first.commandId, first.clientSeq))
+  ctx.socket().receive(rateLimited(second.commandId, 30))
+  ctx.socket().receive(rateLimited(third.commandId, 30))
+  void ctx.connection.send(
+    { type: 'drawing.batch', operations: bigAppends(1, 2) },
+    { timeoutMs: null, resendWhenRateLimited: true },
+  )
+  expect(resentIds()).toEqual([])
+
+  ctx.timers.advance(30)
+  expect(resentIds()).toEqual([second.commandId])
+  ctx.socket().receive(ack(second.commandId, second.clientSeq))
+  expect(resentIds()).toEqual([second.commandId, third.commandId])
+  ctx.socket().receive(ack(third.commandId, third.clientSeq))
+  expect(resentIds()).toHaveLength(3)
+  expect(ctx.connection.canSendDrawing()).toBe(false)
+
+  const drawnWhileWaiting = ctx.socket().lastEnvelope()
+  ctx
+    .socket()
+    .receive(ack(drawnWhileWaiting.commandId, drawnWhileWaiting.clientSeq))
+  expect(ctx.connection.canSendDrawing()).toBe(true)
+})
 
 test('after a resume, freshness-checked commands wait for the first view, then send or drop as STALE', async () => {
   const ctx = setup({ seats: savedSeat() })

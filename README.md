@@ -84,7 +84,6 @@ Focused feedback loops are also available:
 
 ```bash
 pnpm test:unit
-pnpm test:simulation
 pnpm test:integration
 pnpm check:all
 ```

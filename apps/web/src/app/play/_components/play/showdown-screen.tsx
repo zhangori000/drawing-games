@@ -17,7 +17,7 @@ import { GuessFeed, LatestTeamGuess, PresenceNote } from './guess-feed'
 import { OpponentChip, OpponentTile } from './opponent-tile'
 import { PlayLayout } from './play-layout'
 import { Scoreboard } from './scoreboard'
-import { useFreshFeedback } from './use-fresh-feedback'
+import { useFeedbackForCanvas } from './use-feedback-for-canvas'
 
 export function ShowdownScreen({
   showdown,
@@ -26,7 +26,7 @@ export function ShowdownScreen({
 }) {
   const { me, view, actions } = useRoomSession()
   const [watching, setWatching] = useState(false)
-  const feedback = useFreshFeedback()
+  const feedback = useFeedbackForCanvas(showdown.mine?.canvasId ?? null)
   const tools = useDrawingTools()
   const mine = showdown.mine
   const opponent = showdown.opponent

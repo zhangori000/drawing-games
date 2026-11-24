@@ -55,10 +55,6 @@ function openCard(ctx: RoomContext, team: TeamId): void {
   const card = teamState.cards[teamState.cardIndex]
   if (card === undefined || teamState.drawerId === null) return
   emit(ctx, { type: 'canvas.reset', canvasId: teamState.canvasId, team })
-  updateStats(ctx, teamState.drawerId, (stats) => ({
-    ...stats,
-    showdownCardsDrawn: stats.showdownCardsDrawn + 1,
-  }))
   planBotsForCanvas(ctx, {
     team,
     canvasId: teamState.canvasId,
@@ -136,6 +132,13 @@ function addShowdownPoints(
   })
 }
 
+function creditShowdownCardDrawn(ctx: RoomContext, drawerId: string): void {
+  updateStats(ctx, drawerId, (stats) => ({
+    ...stats,
+    showdownCardsDrawn: stats.showdownCardsDrawn + 1,
+  }))
+}
+
 function finishActiveCard(
   ctx: RoomContext,
   team: TeamId,
@@ -162,6 +165,7 @@ function finishActiveCard(
     ...teamState,
     results: [...(teamState.results ?? []), result],
   }))
+  if (!drawerAbsent) creditShowdownCardDrawn(ctx, active.drawerId)
   const logged = requireShowdown(ctx.state).teams[team]
   emitWordEvents(ctx, showdownResultEvents(ctx.state, logged, result))
   return true

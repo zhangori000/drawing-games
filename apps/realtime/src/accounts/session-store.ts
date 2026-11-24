@@ -30,23 +30,45 @@ function deleteExpiredSessions(sql: SqlStorage, nowMs: number): void {
 	sql.exec(`DELETE FROM sessions WHERE last_used_at_ms < ?`, nowMs - ACCOUNT_LIMITS.sessionIdleMs);
 }
 
-export function lockoutRemainingMs(sql: SqlStorage, nowMs: number): number | null {
-	const windowStart = nowMs - ACCOUNT_LIMITS.failedLoginWindowMs;
-	sql.exec(`DELETE FROM failed_logins WHERE at_ms <= ?`, windowStart);
+export function lockoutRemainingMs(sql: SqlStorage, clientKey: string, nowMs: number): number | null {
+	forgetExpiredFailedLogins(sql, nowMs);
+	const failureThatLocksThisClientAtMs = nthNewestFailureOfClientAtMs(sql, clientKey, ACCOUNT_LIMITS.maxFailedLogins);
+	const failureThatLocksTheAccountAtMs = nthNewestFailureOfAnyClientAtMs(sql, ACCOUNT_LIMITS.maxFailedLoginsAcrossAddresses);
+	if (failureThatLocksThisClientAtMs === null && failureThatLocksTheAccountAtMs === null) return null;
+	const lockingFailureAtMs = Math.max(failureThatLocksThisClientAtMs ?? 0, failureThatLocksTheAccountAtMs ?? 0);
+	return Math.max(1, lockingFailureAtMs + ACCOUNT_LIMITS.failedLoginWindowMs - nowMs);
+}
+
+function nthNewestFailureOfClientAtMs(sql: SqlStorage, clientKey: string, n: number): number | null {
 	const [row] = sql
 		.exec<{ at_ms: number }>(
-			`SELECT at_ms FROM failed_logins ORDER BY at_ms DESC, id DESC LIMIT 1 OFFSET ?`,
-			ACCOUNT_LIMITS.maxFailedLogins - 1,
+			`SELECT at_ms FROM failed_logins WHERE client_key = ? ORDER BY at_ms DESC, id DESC LIMIT 1 OFFSET ?`,
+			clientKey,
+			n - 1,
 		)
 		.toArray();
-	if (row === undefined) return null;
-	return Math.max(1, row.at_ms + ACCOUNT_LIMITS.failedLoginWindowMs - nowMs);
+	return row?.at_ms ?? null;
 }
 
-export function recordFailedLogin(sql: SqlStorage, nowMs: number): void {
-	sql.exec(`INSERT INTO failed_logins (at_ms) VALUES (?)`, nowMs);
+function nthNewestFailureOfAnyClientAtMs(sql: SqlStorage, n: number): number | null {
+	const [row] = sql
+		.exec<{ at_ms: number }>(`SELECT at_ms FROM failed_logins ORDER BY at_ms DESC, id DESC LIMIT 1 OFFSET ?`, n - 1)
+		.toArray();
+	return row?.at_ms ?? null;
 }
 
-export function clearFailedLogins(sql: SqlStorage): void {
-	sql.exec(`DELETE FROM failed_logins`);
+export function recordFailedLogin(sql: SqlStorage, clientKey: string, nowMs: number): void {
+	sql.exec(`INSERT INTO failed_logins (at_ms, client_key) VALUES (?, ?)`, nowMs, clientKey);
+}
+
+export function clearFailedLoginsOfClient(sql: SqlStorage, clientKey: string): void {
+	sql.exec(`DELETE FROM failed_logins WHERE client_key = ?`, clientKey);
+}
+
+export function forgetExpiredFailedLogins(sql: SqlStorage, nowMs: number): void {
+	sql.exec(`DELETE FROM failed_logins WHERE at_ms <= ?`, nowMs - ACCOUNT_LIMITS.failedLoginWindowMs);
+}
+
+export function newestFailedLoginAtMs(sql: SqlStorage): number | null {
+	return sql.exec<{ newest: number | null }>(`SELECT MAX(at_ms) AS newest FROM failed_logins`).one().newest;
 }

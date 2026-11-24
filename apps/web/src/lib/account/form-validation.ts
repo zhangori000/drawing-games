@@ -1,3 +1,4 @@
+import { MAX_DISPLAY_NAME_LENGTH } from '@drawing-games/game-core'
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -6,7 +7,6 @@ import {
 
 export const USERNAME_MIN_LENGTH = 3
 export const USERNAME_MAX_LENGTH = 20
-export const DISPLAY_NAME_MAX_LENGTH = 24
 
 export const USERNAME_HINT = '3–20 letters, numbers, or underscores'
 export const NEW_PASSWORD_HINT = `At least ${MIN_PASSWORD_LENGTH} characters. There is no reset by email, so keep it somewhere safe.`
@@ -54,5 +54,5 @@ export function displayNameIssue(value: string): string | undefined {
   if (value.trim().length === 0) return undefined
   return accountDisplayNameSchema.safeParse(value).success
     ? undefined
-    : `Shorten it to ${DISPLAY_NAME_MAX_LENGTH} characters or fewer.`
+    : `Shorten it to ${MAX_DISPLAY_NAME_LENGTH} characters or fewer.`
 }

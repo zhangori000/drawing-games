@@ -5,12 +5,11 @@ import {
   commandIdSchema,
   roomCodeSchema,
   sequenceSchema,
+  stringCappedBeforeAnyPatternRuns,
 } from './shared'
 
-const domainEventNameSchema = z
-  .string()
+const domainEventNameSchema = stringCappedBeforeAnyPatternRuns(128)
   .min(1)
-  .max(128)
   .regex(/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/)
 
 export const ackServerEventSchema = z.strictObject({

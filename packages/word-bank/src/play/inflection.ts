@@ -20,7 +20,7 @@ const IRREGULAR_PLURALS: readonly IrregularPlural[] = [
   { singular: 'fungus', plural: 'fungi', compound: false },
 ]
 
-const MIN_COMPOUND_HEAD = 3
+const MIN_COMPOUND_HEAD_LENGTH = 3
 const MIN_SINGULAR_LENGTH = 3
 
 const SINGULAR_S_ENDINGS = /(?:ss|us|is|as|os)$/
@@ -39,7 +39,7 @@ function swapIrregular(
     } else if (
       entry.compound &&
       key.endsWith(source) &&
-      key.length - source.length >= MIN_COMPOUND_HEAD
+      key.length - source.length >= MIN_COMPOUND_HEAD_LENGTH
     ) {
       results.push(key.slice(0, -source.length) + entry[to])
     }
@@ -119,7 +119,7 @@ export function singularStem(token: string): string {
   return token
 }
 
-export const MIN_VERB_STEM = 3
+export const MIN_VERB_STEM_LENGTH = 3
 
 const NON_VERB_ING_WORDS: ReadonlySet<string> = new Set([
   'awning',
@@ -184,7 +184,7 @@ export function ingForms(
   token: string,
   options: VerbFormOptions = {},
 ): string[] {
-  if (!LATIN_WORD.test(token) || token.length < MIN_VERB_STEM) return []
+  if (!LATIN_WORD.test(token) || token.length < MIN_VERB_STEM_LENGTH) return []
   if (!HAS_VOWEL.test(token) || isIngForm(token)) return []
   if (singularForms(token).length > 0) return []
   const forms = new Set<string>()
@@ -238,7 +238,7 @@ export function baseVerbForms(
   if (!LATIN_WORD.test(token) || !isIngForm(token)) return []
   if (options.knownVerb !== true && NON_VERB_ING_WORDS.has(token)) return []
   return stemCandidates(token.slice(0, -3)).filter(
-    (form) => form.length >= MIN_VERB_STEM && HAS_VOWEL.test(form),
+    (form) => form.length >= MIN_VERB_STEM_LENGTH && HAS_VOWEL.test(form),
   )
 }
 

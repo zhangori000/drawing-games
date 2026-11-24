@@ -1,19 +1,14 @@
+import type { TeamId } from '../types'
 import { otherTeam } from '../types'
 import { runPhaseDeadline } from './advance'
 import type { RoomContext } from './context'
-import { reject, requireRound } from './context'
+import { reject, requireRound, updateTeamRound } from './context'
 import { solveRound } from './guess'
 import { findActiveMember, teamRoster } from './members'
-import type { RoomCommand, RoomPhase } from './types'
+import { isRunningMatchPhase } from './phases'
+import type { RoomCommand } from './types'
 
 type Command<T extends RoomCommand['type']> = Extract<RoomCommand, { type: T }>
-
-const SKIPPABLE_PHASES: readonly RoomPhase[] = [
-  'word-draft',
-  'drawing',
-  'round-results',
-  'showdown',
-]
 
 export function handleDevSkipPhase(
   ctx: RoomContext,
@@ -22,7 +17,7 @@ export function handleDevSkipPhase(
   if (ctx.state.hostId !== command.actorId) {
     reject('NOT_ALLOWED', 'Only the host can skip ahead.')
   }
-  if (!SKIPPABLE_PHASES.includes(ctx.state.phase)) {
+  if (!isRunningMatchPhase(ctx.state.phase)) {
     reject('NOT_ALLOWED', 'There is nothing to skip right now.')
   }
   if (command.outcome === undefined) {
@@ -30,6 +25,37 @@ export function handleDevSkipPhase(
     return
   }
   decideRound(ctx, command.actorId, command.outcome)
+}
+
+const FEWEST_POINTS_THAT_WIN_A_ROUND = 1
+
+function keepEnoughOfTheSolveToWinTheRound(
+  ctx: RoomContext,
+  winner: TeamId,
+): void {
+  updateTeamRound(ctx, winner, (teamRound) => {
+    const solution = teamRound.solution
+    if (
+      solution === null ||
+      solution.points >= FEWEST_POINTS_THAT_WIN_A_ROUND
+    ) {
+      return teamRound
+    }
+    const { speedScore, difficultyBonus } = solution.breakdown
+    return {
+      ...teamRound,
+      solution: {
+        ...solution,
+        points: FEWEST_POINTS_THAT_WIN_A_ROUND,
+        breakdown: {
+          ...solution.breakdown,
+          hintCost:
+            speedScore + difficultyBonus - FEWEST_POINTS_THAT_WIN_A_ROUND,
+          total: FEWEST_POINTS_THAT_WIN_A_ROUND,
+        },
+      },
+    }
+  })
 }
 
 function decideRound(
@@ -60,5 +86,6 @@ function decideRound(
     }
     solveRound(ctx, winner, guesser.id)
   }
+  keepEnoughOfTheSolveToWinTheRound(ctx, winner)
   if (ctx.state.phase === 'drawing') runPhaseDeadline(ctx)
 }

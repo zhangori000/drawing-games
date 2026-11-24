@@ -1,6 +1,6 @@
 export type PlayLayoutMode = 'stacked' | 'wide' | 'wide-short'
 
-export const SHORT_LAYOUT_MAX_HEIGHT = 559
+export const LANDSCAPE_PHONE_MAX_HEIGHT_PX = 559
 
 export function playLayoutMode(
   width: number,
@@ -10,5 +10,5 @@ export function playLayoutMode(
   const wide =
     width >= 1024 || (coarsePointer && width >= 560 && width * 3 >= height * 4)
   if (!wide) return 'stacked'
-  return height <= SHORT_LAYOUT_MAX_HEIGHT ? 'wide-short' : 'wide'
+  return height <= LANDSCAPE_PHONE_MAX_HEIGHT_PX ? 'wide-short' : 'wide'
 }

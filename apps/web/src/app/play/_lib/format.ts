@@ -7,11 +7,7 @@ import {
   type WordDifficulty,
 } from '@drawing-games/game-core'
 
-export const DIFFICULTY_LABELS: Readonly<Record<WordDifficulty, string>> = {
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
-}
+import { DIFFICULTY_LABELS } from '@/lib/difficulty-labels'
 
 export const UNRATED_LABEL = 'Custom'
 
@@ -190,15 +186,7 @@ export function phaseAnnouncement(view: RoomView): string {
   }
 }
 
-export function votesLabel(votesFor: number, votesNeeded: number): string {
-  return `${votesFor}/${votesNeeded}`
-}
-
-export function plural(count: number, one: string, many = `${one}s`): string {
-  return `${count} ${count === 1 ? one : many}`
-}
-
-export const CLOSE_FINISH_POINTS = 300
+export const CLOSE_FINISH_MARGIN_POINTS = 300
 
 export function finalResultLine(
   outcome: 'won' | 'lost',
@@ -206,11 +194,11 @@ export function finalResultLine(
 ): string {
   const gap = Math.abs(margin)
   if (outcome === 'won') {
-    return gap <= CLOSE_FINISH_POINTS
+    return gap <= CLOSE_FINISH_MARGIN_POINTS
       ? 'Down to the wire. Nicely drawn.'
       : 'Your team took it. Nicely drawn.'
   }
-  if (gap <= CLOSE_FINISH_POINTS) return 'So close. Run it back?'
+  if (gap <= CLOSE_FINISH_MARGIN_POINTS) return 'So close. Run it back?'
   if (gap <= 1000) return 'Not this time. Run it back?'
   return 'Their match. Shake it off and run it back?'
 }

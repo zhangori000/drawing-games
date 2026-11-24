@@ -4,6 +4,8 @@ import type {
   WordHistoryRole,
 } from '@drawing-games/game-core'
 
+import { plural } from '../plural'
+
 export interface StatCard {
   readonly id: string
   readonly label: string
@@ -28,10 +30,6 @@ function average(total: number, count: number): number | null {
   return count > 0 ? total / count : null
 }
 
-function countOf(count: number, one: string, many = `${one}s`): string {
-  return `${count} ${count === 1 ? one : many}`
-}
-
 export function lifetimeStatCards(stats: AccountStats): StatCard[] {
   return [
     {
@@ -44,7 +42,7 @@ export function lifetimeStatCards(stats: AccountStats): StatCard[] {
       id: 'win-rate',
       label: 'Win rate',
       value: formatPercent(stats.wins, stats.matchesPlayed),
-      detail: countOf(stats.wins, 'win'),
+      detail: plural(stats.wins, 'win'),
     },
     {
       id: 'points-won',
@@ -76,13 +74,13 @@ export function lifetimeStatCards(stats: AccountStats): StatCard[] {
       id: 'correct-guesses',
       label: 'Correct guesses',
       value: String(stats.correctGuesses),
-      detail: countOf(stats.closeGuesses, 'so-close call'),
+      detail: plural(stats.closeGuesses, 'so-close call'),
     },
     {
       id: 'accuracy',
       label: 'Guess accuracy',
       value: formatPercent(stats.correctGuesses, stats.guessesSubmitted),
-      detail: `${countOf(stats.guessesSubmitted, 'guess', 'guesses')} sent`,
+      detail: `${plural(stats.guessesSubmitted, 'guess', 'guesses')} sent`,
     },
     {
       id: 'time-to-correct',

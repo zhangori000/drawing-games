@@ -11,6 +11,10 @@ export function findActiveHuman(state: RoomState, memberId: string): RoomMember 
 	return state.members.find((member) => member.id === memberId && member.kind === 'human' && member.left !== true);
 }
 
+export function activeHumanIds(state: RoomState): string[] {
+	return state.members.filter((member) => member.kind === 'human' && member.left !== true).map((member) => member.id);
+}
+
 export function activeMemberCount(state: RoomState): number {
 	return state.members.filter((member) => member.left !== true).length;
 }

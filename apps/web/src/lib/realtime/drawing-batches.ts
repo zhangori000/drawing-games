@@ -7,12 +7,9 @@ import {
   MAX_POINTS_PER_APPEND,
 } from '@drawing-games/protocol'
 
-import { MAX_CLIENT_MESSAGE_BYTES, utf8ByteLength } from './message-size'
+import { utf8ByteLength } from './message-size'
 
 export const MAX_DRAWING_BATCH_BYTES = 48 * 1024
-
-export const DRAWING_ENVELOPE_HEADROOM_BYTES =
-  MAX_CLIENT_MESSAGE_BYTES - MAX_DRAWING_BATCH_BYTES
 
 export interface BatchLimits {
   readonly maxOps?: number

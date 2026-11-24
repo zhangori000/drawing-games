@@ -86,14 +86,26 @@ export type DrawingAction =
   | RedoDrawingAction
 
 export const DEFAULT_HISTORY_LIMIT = 100
+export const MAX_STROKES_PER_CANVAS = 400
+const TIMES_A_FULL_CANVAS_CAN_BE_ERASED_AND_REDRAWN = 10
+export const MAX_STROKE_IDS_EVER_ACCEPTED_PER_CANVAS =
+  MAX_STROKES_PER_CANVAS * TIMES_A_FULL_CANVAS_CAN_BE_ERASED_AND_REDRAWN
 export const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/
 export const MIN_STROKE_WIDTH = 0.0001
 export const MAX_STROKE_WIDTH = 1
 
 const STROKE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
+const MAX_STROKE_ID_LENGTH = 128
+
+export const KEY_THAT_PARSED_JSON_RECORDS_CANNOT_HOLD = '__proto__'
 
 export function isStrokeId(value: unknown): value is StrokeId {
-  return typeof value === 'string' && STROKE_ID_PATTERN.test(value)
+  return (
+    typeof value === 'string' &&
+    value.length <= MAX_STROKE_ID_LENGTH &&
+    value !== KEY_THAT_PARSED_JSON_RECORDS_CANNOT_HOLD &&
+    STROKE_ID_PATTERN.test(value)
+  )
 }
 
 export function isNormalizedPoint(value: unknown): value is NormalizedPoint {

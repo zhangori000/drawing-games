@@ -38,3 +38,12 @@ test('server clock resets after repeated outliers (device clock jumped)', () => 
   clock.observe(10_000, 70_000)
   expect(clock.offset).toBe(-60_000)
 })
+
+test('server clock keeps its estimate when the outliers do not agree with each other', () => {
+  const clock = new ServerClock()
+  clock.observe(10_000, 10_000)
+  clock.observe(10_000, 12_000)
+  clock.observe(10_000, 16_000)
+  clock.observe(10_000, 13_000)
+  expect(clock.offset).toBe(0)
+})

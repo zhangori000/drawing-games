@@ -18,7 +18,16 @@ import { avoidedWordIds, insertMatch, insertWordEvents, recentMatches, recentWor
 import { ACCOUNT_LIMITS } from './limits';
 import { ACCOUNT_MESSAGES, accountFailure, rateLimitedMessage, type AccountProfileResult, type AccountSessionResult } from './results';
 import { accountSchemaExists, createAccountSchema, migrateAccountSchema } from './schema';
-import { clearFailedLogins, deleteSession, insertSession, lockoutRemainingMs, recordFailedLogin, touchSession } from './session-store';
+import {
+	clearFailedLoginsOfClient,
+	deleteSession,
+	forgetExpiredFailedLogins,
+	insertSession,
+	lockoutRemainingMs,
+	newestFailedLoginAtMs,
+	recordFailedLogin,
+	touchSession,
+} from './session-store';
 import { deriveWordMemory, foldMatchIntoStats } from './stats';
 import { sanitizeDisplayName, sanitizeMatchSummary, sanitizeWordEvent } from './validate';
 
@@ -33,8 +42,21 @@ export interface LoginInput {
 	readonly password: string;
 }
 
+const KEY_FOR_CLIENTS_THE_CALLER_DID_NOT_IDENTIFY = 'unidentified';
+
+function failedLoginClientKey(clientKey: unknown): string {
+	if (typeof clientKey !== 'string' || clientKey.length === 0) return KEY_FOR_CLIENTS_THE_CALLER_DID_NOT_IDENTIFY;
+	return clientKey.slice(0, ACCOUNT_LIMITS.maxClientKeyLength);
+}
+
 export class AccountActor extends DurableObject<Env> {
 	private schemaReady = false;
+
+	async alarm(): Promise<void> {
+		if (this.account() === null) return;
+		forgetExpiredFailedLogins(this.sql, Date.now());
+		await this.wakeToForgetFailedLoginsWhenTheyExpire();
+	}
 
 	async signup(input: SignupInput): Promise<AccountSessionResult> {
 		const parsed = signupRequestSchema.safeParse(input);
@@ -68,7 +90,7 @@ export class AccountActor extends DurableObject<Env> {
 		return { ok: true, token, profile: this.buildProfile(record) };
 	}
 
-	async login(input: LoginInput): Promise<AccountSessionResult> {
+	async login(input: LoginInput, clientKey: string): Promise<AccountSessionResult> {
 		const parsed = loginRequestSchema.safeParse(input);
 		if (!parsed.success) return accountFailure('INVALID_INPUT', 'Check the username and password and try again.');
 		const account = this.account();
@@ -76,17 +98,19 @@ export class AccountActor extends DurableObject<Env> {
 			return accountFailure('INVALID_CREDENTIALS', ACCOUNT_MESSAGES.invalidCredentials);
 		}
 
+		const client = failedLoginClientKey(clientKey);
 		const attemptAtMs = Date.now();
-		const lockedForMs = lockoutRemainingMs(this.sql, attemptAtMs);
+		const lockedForMs = lockoutRemainingMs(this.sql, client, attemptAtMs);
 		if (lockedForMs !== null) return accountFailure('RATE_LIMITED', rateLimitedMessage(lockedForMs), lockedForMs);
-		recordFailedLogin(this.sql, attemptAtMs);
+		recordFailedLogin(this.sql, client, attemptAtMs);
+		await this.wakeToForgetFailedLoginsWhenTheyExpire();
 		if (!(await verifyPassword(parsed.data.password, account.password))) {
 			return accountFailure('INVALID_CREDENTIALS', ACCOUNT_MESSAGES.invalidCredentials);
 		}
 
 		const token = createSessionToken(account.username);
 		const tokenHash = await hashSessionToken(token);
-		clearFailedLogins(this.sql);
+		clearFailedLoginsOfClient(this.sql, client);
 		insertSession(this.sql, tokenHash, Date.now());
 		return { ok: true, token, profile: this.buildProfile(this.account() ?? account) };
 	}
@@ -150,6 +174,13 @@ export class AccountActor extends DurableObject<Env> {
 
 	private get sql(): SqlStorage {
 		return this.ctx.storage.sql;
+	}
+
+	private async wakeToForgetFailedLoginsWhenTheyExpire(): Promise<void> {
+		const newestAtMs = newestFailedLoginAtMs(this.sql);
+		if (newestAtMs === null) return;
+		const firstMomentEveryFailureHasExpiredMs = newestAtMs + ACCOUNT_LIMITS.failedLoginWindowMs;
+		await this.ctx.storage.setAlarm(firstMomentEveryFailureHasExpiredMs);
 	}
 
 	private account(): AccountRecord | null {

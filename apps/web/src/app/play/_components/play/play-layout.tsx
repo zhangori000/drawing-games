@@ -12,7 +12,7 @@ import { cx } from '@/components/ui/cx'
 
 import {
   playLayoutMode,
-  SHORT_LAYOUT_MAX_HEIGHT,
+  LANDSCAPE_PHONE_MAX_HEIGHT_PX,
   type PlayLayoutMode,
 } from '../../_lib/layout-mode'
 import { useMediaQuery, useWideLayout } from '../../_lib/use-media-query'
@@ -43,16 +43,16 @@ export function usePlayChrome(): PlayChrome {
   return useContext(PlayLayoutContext)
 }
 
-const SHORT_QUERY = `(max-height: ${SHORT_LAYOUT_MAX_HEIGHT}px)`
+const SHORT_QUERY = `(max-height: ${LANDSCAPE_PHONE_MAX_HEIGHT_PX}px)`
 const COARSE_QUERY = '(pointer: coarse)'
 
 export function usePlayLayoutMode(): PlayLayoutMode {
-  const { width, layoutHeight } = useGameViewport()
+  const { width, keyboardIndependentLayoutHeight } = useGameViewport()
   const coarse = useMediaQuery(COARSE_QUERY)
   const wideQuery = useWideLayout()
   const shortQuery = useMediaQuery(SHORT_QUERY)
-  if (width > 0 && layoutHeight > 0) {
-    return playLayoutMode(width, layoutHeight, coarse)
+  if (width > 0 && keyboardIndependentLayoutHeight > 0) {
+    return playLayoutMode(width, keyboardIndependentLayoutHeight, coarse)
   }
   return !wideQuery ? 'stacked' : shortQuery ? 'wide-short' : 'wide'
 }
@@ -72,27 +72,27 @@ export interface PlayLayoutProps {
   readonly aside?: ReactNode
 }
 
-const GUESSER_SIDEBAR =
+const GUESSER_SIDEBAR_WIDTH =
   'clamp(19rem, calc(100cqw - (100cqh - 5.5rem) * 4 / 3 - 1rem), 26rem)'
 
-const TYPING_SIDEBAR =
+const TYPING_SIDEBAR_WIDTH =
   'clamp(16rem, calc(100cqw - (100cqh - 1rem) * 4 / 3 - 1rem), 26rem)'
 
-const DRAWER_SIDEBAR = '17rem'
+const DRAWER_SIDEBAR_WIDTH = '17rem'
 
 const STACKED_PAPER_HEIGHT = 'calc((100cqw - 1rem) * 3 / 4 + 0.75rem)'
 
 function gridFor(
   mode: PlayLayoutMode,
   guessing: boolean,
-  typing: boolean,
-  hug: boolean,
+  nativeKeyboardOnShortLandscape: boolean,
+  fitPaneToPaperHeight: boolean,
 ): CSSProperties {
   switch (mode) {
     case 'stacked':
       return {
         gridTemplateColumns: 'minmax(0, 1fr)',
-        gridTemplateRows: hug
+        gridTemplateRows: fitPaneToPaperHeight
           ? 'minmax(0, max-content) auto minmax(5.25rem, 1fr) auto'
           : 'minmax(0, 1fr) auto auto auto',
         gridTemplateAreas: '"pane" "tools" "side" "dock"',
@@ -104,14 +104,14 @@ function gridFor(
         gridTemplateAreas: '"pane side" "tools side" "dock side"',
       }
     case 'wide-short':
-      return typing
+      return nativeKeyboardOnShortLandscape
         ? {
-            gridTemplateColumns: `minmax(0, 1fr) ${TYPING_SIDEBAR}`,
+            gridTemplateColumns: `minmax(0, 1fr) ${TYPING_SIDEBAR_WIDTH}`,
             gridTemplateRows: 'auto minmax(0, 1fr)',
             gridTemplateAreas: '"pane dock" "pane side"',
           }
         : {
-            gridTemplateColumns: `minmax(0, 1fr) ${guessing ? GUESSER_SIDEBAR : DRAWER_SIDEBAR}`,
+            gridTemplateColumns: `minmax(0, 1fr) ${guessing ? GUESSER_SIDEBAR_WIDTH : DRAWER_SIDEBAR_WIDTH}`,
             gridTemplateRows: 'auto minmax(0, 1fr) auto',
             gridTemplateAreas: '"pane tools" "pane side" "pane dock"',
           }
@@ -123,28 +123,37 @@ export function PlayLayout(props: PlayLayoutProps) {
   const mode = usePlayLayoutMode()
   const { keyboardOpen, keyboardShown } = useGameViewport()
   const guessing = Boolean(dock)
-  const typing = guessing && keyboardOpen && mode === 'wide-short'
+  const nativeKeyboardOnShortLandscape =
+    guessing && keyboardOpen && mode === 'wide-short'
   const chrome: PlayChrome = {
     mode,
     compactBanner:
       guessing && (mode === 'stacked' ? keyboardShown : keyboardOpen),
     opponentInDock: guessing && keyboardShown && mode !== 'wide',
-    feedInDock: mode === 'stacked' ? guessing && keyboardShown : typing,
-    timerInBanner: typing,
+    feedInDock:
+      mode === 'stacked'
+        ? guessing && keyboardShown
+        : nativeKeyboardOnShortLandscape,
+    timerInBanner: nativeKeyboardOnShortLandscape,
   }
   const bannerInSide = mode === 'wide-short' && chrome.compactBanner
   const showFeed = !chrome.feedInDock
   const showOpponent = !chrome.opponentInDock
   const showSide =
     mode === 'stacked' ? showFeed : bannerInSide || showFeed || showOpponent
-  const hug = mode === 'stacked' && showSide
+  const fitPaneToPaperHeight = mode === 'stacked' && showSide
 
   return (
     <PlayLayoutContext value={chrome}>
       <div className="flex min-h-0 flex-1 [container-type:size]">
         <div
           className="grid min-h-0 w-full [--play-sidebar:19rem] xl:[--play-sidebar:23rem]"
-          style={gridFor(mode, guessing, typing, hug)}
+          style={gridFor(
+            mode,
+            guessing,
+            nativeKeyboardOnShortLandscape,
+            fitPaneToPaperHeight,
+          )}
           data-testid="play-layout"
           data-layout={mode}
           data-typing={chrome.feedInDock || chrome.opponentInDock || undefined}
@@ -157,14 +166,18 @@ export function PlayLayout(props: PlayLayoutProps) {
             <div
               className={cx(
                 'relative min-h-0',
-                hug ? 'shrink' : 'flex-1',
+                fitPaneToPaperHeight ? 'shrink' : 'flex-1',
                 mode === 'stacked'
                   ? cx('px-2', chrome.compactBanner ? 'py-1' : 'pt-2 pb-1')
                   : mode === 'wide'
                     ? 'p-3'
                     : 'p-2',
               )}
-              style={hug ? { height: STACKED_PAPER_HEIGHT } : undefined}
+              style={
+                fitPaneToPaperHeight
+                  ? { height: STACKED_PAPER_HEIGHT }
+                  : undefined
+              }
             >
               {canvas}
             </div>
@@ -235,7 +248,12 @@ export function PlayLayout(props: PlayLayoutProps) {
               className={cx(
                 'min-w-0 shrink-0 border-[#181713]',
                 mode === 'wide-short'
-                  ? cx('border-l-2', typing ? 'border-b-2' : 'border-t-2')
+                  ? cx(
+                      'border-l-2',
+                      nativeKeyboardOnShortLandscape
+                        ? 'border-b-2'
+                        : 'border-t-2',
+                    )
                   : 'border-t-2',
                 mode === 'wide' && 'pb-2',
               )}

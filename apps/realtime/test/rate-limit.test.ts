@@ -7,43 +7,64 @@ import { commandLane } from '../src/room/command-limiter';
 describe('TokenBucket', () => {
 	it('allows a full burst, then refills at the sustained rate', () => {
 		const bucket = new TokenBucket({ capacity: 3, refillPerSecond: 2 }, 1_000);
-		expect([bucket.take(1_000), bucket.take(1_000), bucket.take(1_000)]).toEqual([0, 0, 0]);
-		expect(bucket.take(1_000)).toBe(500);
-		expect(bucket.take(1_250)).toBe(250);
-		expect(bucket.take(1_500)).toBe(0);
+		expect([bucket.takeOrRetryAfterMs(1_000), bucket.takeOrRetryAfterMs(1_000), bucket.takeOrRetryAfterMs(1_000)]).toEqual([0, 0, 0]);
+		expect(bucket.takeOrRetryAfterMs(1_000)).toBe(500);
+		expect(bucket.takeOrRetryAfterMs(1_250)).toBe(250);
+		expect(bucket.takeOrRetryAfterMs(1_500)).toBe(0);
 		const later = 60_000;
-		expect([bucket.take(later), bucket.take(later), bucket.take(later)]).toEqual([0, 0, 0]);
-		expect(bucket.take(later)).toBeGreaterThan(0);
+		expect([bucket.takeOrRetryAfterMs(later), bucket.takeOrRetryAfterMs(later), bucket.takeOrRetryAfterMs(later)]).toEqual([0, 0, 0]);
+		expect(bucket.takeOrRetryAfterMs(later)).toBeGreaterThan(0);
 	});
 
 	it('does not refill when the clock moves backwards', () => {
 		const bucket = new TokenBucket({ capacity: 1, refillPerSecond: 1 }, 10_000);
-		expect(bucket.take(10_000)).toBe(0);
-		expect(bucket.take(5_000)).toBe(1_000);
-		expect(bucket.take(5_500)).toBe(500);
-		expect(bucket.take(6_000)).toBe(0);
+		expect(bucket.takeOrRetryAfterMs(10_000)).toBe(0);
+		expect(bucket.takeOrRetryAfterMs(5_000)).toBe(1_000);
+		expect(bucket.takeOrRetryAfterMs(5_500)).toBe(500);
+		expect(bucket.takeOrRetryAfterMs(6_000)).toBe(0);
 	});
 });
 
 describe('KeyedRateLimiter', () => {
 	it('keeps one bucket per key', () => {
 		const limiter = new KeyedRateLimiter({ capacity: 1, refillPerSecond: 1 });
-		expect(limiter.take('a', 0)).toBe(0);
-		expect(limiter.take('a', 0)).toBe(1_000);
-		expect(limiter.take('b', 0)).toBe(0);
+		expect(limiter.takeOrRetryAfterMs('a', 0)).toBe(0);
+		expect(limiter.takeOrRetryAfterMs('a', 0)).toBe(1_000);
+		expect(limiter.takeOrRetryAfterMs('b', 0)).toBe(0);
 		limiter.forget('a');
-		expect(limiter.take('a', 0)).toBe(0);
+		expect(limiter.takeOrRetryAfterMs('a', 0)).toBe(0);
 	});
 
-	it('forgets the least recently used key when full (failing open)', () => {
+	it('makes room for a new key by forgetting the least recently used key whose bucket is full again', () => {
 		const limiter = new KeyedRateLimiter({ capacity: 1, refillPerSecond: 1 }, 2);
-		limiter.take('a', 0);
-		limiter.take('b', 0);
-		expect(limiter.take('a', 0)).toBeGreaterThan(0);
-		limiter.take('c', 0);
+		limiter.takeOrRetryAfterMs('idle', 0);
+		limiter.takeOrRetryAfterMs('busy', 900);
+		expect(limiter.takeOrRetryAfterMs('newcomer', 1_000)).toBe(0);
 		expect(limiter.size).toBe(2);
-		expect(limiter.take('a', 0)).toBeGreaterThan(0);
-		expect(limiter.take('b', 0)).toBe(0);
+		expect(limiter.takeOrRetryAfterMs('busy', 1_000)).toBeGreaterThan(0);
+		expect(limiter.takeOrRetryAfterMs('newcomer', 1_000)).toBeGreaterThan(0);
+	});
+
+	it('never refills an emptied bucket because other keys crowded it out', () => {
+		const limiter = new KeyedRateLimiter({ capacity: 1, refillPerSecond: 1 }, 2);
+		limiter.takeOrRetryAfterMs('emptied', 0);
+		limiter.takeOrRetryAfterMs('other', 0);
+		const rotatingKeys = Array.from({ length: 50 }, (_, index) => `rotating-${index}`);
+		const allowedWhileRotating = rotatingKeys.filter((key) => limiter.takeOrRetryAfterMs(key, 0) === 0);
+
+		expect(allowedWhileRotating).toEqual(['rotating-0']);
+		expect(limiter.size).toBe(2);
+		expect(limiter.takeOrRetryAfterMs('emptied', 0)).toBeGreaterThan(0);
+		expect(limiter.takeOrRetryAfterMs('emptied', 1_000)).toBe(0);
+	});
+
+	it('reports the wait for a key without spending a token or remembering the key', () => {
+		const limiter = new KeyedRateLimiter({ capacity: 1, refillPerSecond: 1 });
+		expect(limiter.retryAfterMsWithoutTaking('a', 0)).toBe(0);
+		expect(limiter.size).toBe(0);
+		expect(limiter.takeOrRetryAfterMs('a', 0)).toBe(0);
+		expect(limiter.retryAfterMsWithoutTaking('a', 250)).toBe(750);
+		expect(limiter.takeOrRetryAfterMs('a', 1_000)).toBe(0);
 	});
 
 	it('formats Retry-After as whole seconds, at least one', () => {

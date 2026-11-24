@@ -19,7 +19,6 @@
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:mobile": "PLAYWRIGHT_MOBILE=1 playwright test --project=mobile-chromium --project=mobile-webkit",
     "test:integration": "pnpm --filter @drawing-games/realtime test",
-    "test:simulation": "pnpm --filter @drawing-games/game-core exec vitest run src/simulation.test.ts",
     "test:unit": "pnpm --filter './packages/*' test",
     "typecheck": "turbo run typecheck",
     "typecheck:e2e": "tsc -p e2e/tsconfig.json --noEmit"

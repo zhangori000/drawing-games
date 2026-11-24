@@ -6,16 +6,17 @@ export type ButtonVariant =
   'primary' | 'secondary' | 'accent' | 'lime' | 'success' | 'dark' | 'ghost'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
-const FILLED = 'border-transparent hover:brightness-95 active:brightness-90'
+const FILLED_BUTTON_CLASS =
+  'border-transparent hover:brightness-95 active:brightness-90'
 
 const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
-  primary: `${FILLED} bg-[#5c4cf2] text-white`,
+  primary: `${FILLED_BUTTON_CLASS} bg-[#5c4cf2] text-white`,
   secondary:
     'border-black/15 bg-white text-[#181713] hover:bg-black/[0.03] active:bg-black/5',
-  accent: `${FILLED} bg-[#ff6b4a] text-[#181713]`,
-  lime: `${FILLED} bg-[#fbf3cf] text-[#181713]`,
-  success: `${FILLED} bg-[#1f9d72] text-white`,
-  dark: `${FILLED} bg-[#181713] text-white`,
+  accent: `${FILLED_BUTTON_CLASS} bg-[#ff6b4a] text-[#181713]`,
+  lime: `${FILLED_BUTTON_CLASS} bg-[#fbf3cf] text-[#181713]`,
+  success: `${FILLED_BUTTON_CLASS} bg-[#1f9d72] text-white`,
+  dark: `${FILLED_BUTTON_CLASS} bg-[#181713] text-white`,
   ghost: 'border-transparent bg-transparent text-[#181713] hover:bg-black/5',
 }
 

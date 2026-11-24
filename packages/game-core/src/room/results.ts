@@ -12,6 +12,7 @@ import {
   continueHeldBy,
   currentSurrenderVote,
   resultsDeadlineAtMs,
+  startedTheMatch,
   surrenderEligible,
   surrenderRoundNumber,
   surrenderVotePasses,
@@ -74,6 +75,12 @@ export function handleSurrenderVote(
   }
   if (!surrenderEligible(ctx.state, actor.team)) {
     reject('NOT_ALLOWED', 'You can forfeit only while a match is running.')
+  }
+  if (!startedTheMatch(ctx.state, actor)) {
+    reject(
+      'NOT_ALLOWED',
+      'Only players who started this match can vote to forfeit it.',
+    )
   }
   if (typeof command.approve !== 'boolean') {
     reject('BAD_COMMAND', 'Vote yes or no.')

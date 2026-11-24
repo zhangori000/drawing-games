@@ -1,6 +1,7 @@
 import { EMPTY_ACCOUNT_STATS } from '@drawing-games/game-core'
 import { expect, test } from 'vitest'
 
+import { installMemoryStorage } from '../testing/memory-storage'
 import { parseProfile } from './profile'
 import {
   WORD_ROLE_LABELS,
@@ -10,6 +11,46 @@ import {
   matchesRoleFilter,
   wordEventContext,
 } from './stats'
+import {
+  clearAccountToken,
+  clearAccountTokenIfStillCurrent,
+  readAccountToken,
+  writeAccountToken,
+} from './token-store'
+
+const TOKEN_ANA = `ana.${'a'.repeat(32)}`
+const TOKEN_BEN = `ben.${'b'.repeat(32)}`
+
+function refuseStorageChanges(storage: Storage): void {
+  const refuse = () => {
+    throw new Error('QuotaExceededError')
+  }
+  storage.setItem = refuse
+  storage.removeItem = refuse
+}
+
+test('a sign-in that storage cannot save still becomes the current session', () => {
+  const { local } = installMemoryStorage()
+  writeAccountToken(TOKEN_ANA)
+  refuseStorageChanges(local)
+
+  writeAccountToken(TOKEN_BEN)
+  expect(readAccountToken()).toBe(TOKEN_BEN)
+
+  clearAccountToken()
+  expect(readAccountToken()).toBeNull()
+})
+
+test('a rejected old session does not sign out the newer one', () => {
+  installMemoryStorage()
+  writeAccountToken(TOKEN_BEN)
+
+  expect(clearAccountTokenIfStillCurrent(TOKEN_ANA)).toBe(false)
+  expect(readAccountToken()).toBe(TOKEN_BEN)
+
+  expect(clearAccountTokenIfStillCurrent(TOKEN_BEN)).toBe(true)
+  expect(readAccountToken()).toBeNull()
+})
 
 test('profiles need identity fields and get safe defaults for the rest', () => {
   expect(parseProfile(null)).toBeNull()

@@ -1,6 +1,5 @@
 import {
   ROOM_SETTINGS_LIMITS,
-  type CustomWordsMode,
   type DifficultyMix,
   type OpponentDraftVisibility,
   type RoomSettings,
@@ -122,11 +121,6 @@ export const VISIBILITY_CHOICES: readonly Choice<OpponentDraftVisibility>[] = [
 export const CLUES_OFF_WITH_CARDS =
   'Hints are off because the other team can see the words on offer: one hint plus that list would give the word away.'
 
-export const CUSTOM_MODE_LABELS: Readonly<Record<CustomWordsMode, string>> = {
-  mix: 'Mixed into the packs',
-  only: 'Only my words',
-}
-
 export function stepValue(
   value: number,
   spec: StepperSpec,
@@ -156,7 +150,16 @@ export function togglePackIds(
 type PackSettings = Pick<
   RoomSettings,
   'packIds' | 'customWords' | 'customWordsMode' | 'wordChoiceCount'
->
+> & {
+  readonly customWordCountWhenListIsHidden?: number
+}
+
+function knownCustomWordCount(settings: PackSettings): number {
+  return Math.max(
+    settings.customWords.length,
+    settings.customWordCountWhenListIsHidden ?? 0,
+  )
+}
 
 export function setPacksEnabled(
   settings: PackSettings,
@@ -170,7 +173,8 @@ export function setPacksEnabled(
   const remaining = settings.packIds.filter((id) => !packIds.includes(id))
   const needed = minimumCustomWordsForOnly(settings.wordChoiceCount)
   const customOnlyIsEnough =
-    settings.customWordsMode === 'only' && settings.customWords.length >= needed
+    settings.customWordsMode === 'only' &&
+    knownCustomWordCount(settings) >= needed
   if (remaining.length === 0 && !customOnlyIsEnough) {
     return {
       refused: `Keep at least one word pack on, or use only your own words (at least ${needed}).`,

@@ -4,16 +4,16 @@ import { useId, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { cx } from '@/components/ui/cx'
+import { plural } from '@/lib/plural'
 
 import {
   CUSTOM_WORD_LIMITS,
   formatCustomWords,
-  formatWithSkipped,
+  formatWordsKeepingSkippedInput,
   parseCustomWords,
   sameWordList,
   type SkippedCustomWord,
 } from '../../_lib/custom-words'
-import { plural } from '../../_lib/format'
 import {
   minimumCustomWordsForOnly,
   setPacksEnabled,
@@ -42,31 +42,40 @@ export function WordSources({
   const lobby = view.lobby
   const onlyCustom = settings.customWordsMode === 'only'
 
-  const [refusal, setRefusal] = useState<{
+  const [rejectedPackToggle, setRejectedPackToggle] = useState<{
     readonly message: string
     readonly packIds: readonly string[]
   } | null>(null)
   const packRefusal =
-    refusal !== null && sameList(refusal.packIds, settings.packIds)
-      ? refusal.message
+    rejectedPackToggle !== null &&
+    sameList(rejectedPackToggle.packIds, settings.packIds)
+      ? rejectedPackToggle.message
       : null
   const packsHintId = useId()
 
   const applyPacks = (result: PackToggle) => {
     if ('refused' in result) {
-      setRefusal({ message: result.refused, packIds: settings.packIds })
+      setRejectedPackToggle({
+        message: result.refused,
+        packIds: settings.packIds,
+      })
       return
     }
-    setRefusal(null)
+    setRejectedPackToggle(null)
     draft.update({ packIds: result.packIds })
   }
+  const packSettings = {
+    ...settings,
+    customWordCountWhenListIsHidden: view.settings.customWordCount,
+  }
   const togglePack = (packId: string) =>
-    applyPacks(togglePackIds(settings, packId))
+    applyPacks(togglePackIds(packSettings, packId))
   const setCategory = (packIds: readonly string[], on: boolean) =>
-    applyPacks(setPacksEnabled(settings, packIds, on))
+    applyPacks(setPacksEnabled(packSettings, packIds, on))
 
   const repeats = lobby !== null && lobby.repeatsFromRound !== null
-  const seenCount = lobby === null ? 0 : lobby.poolSize - lobby.freshWordCount
+  const previouslyEncounteredPoolWordCount =
+    lobby === null ? 0 : lobby.poolSize - lobby.freshWordCount
   const runningLow =
     lobby !== null &&
     lobby.freshWordCount < settings.rounds * settings.wordChoiceCount * 2
@@ -89,12 +98,12 @@ export function WordSources({
             ) : (
               <>
                 {plural(lobby.poolSize, 'word')}
-                {seenCount > 0 ? (
+                {previouslyEncounteredPoolWordCount > 0 ? (
                   <>
                     {' · '}
                     <span className="whitespace-nowrap font-semibold text-[#9a5b00]">
                       <span aria-hidden="true">⚠ </span>
-                      {seenCount} already seen
+                      {previouslyEncounteredPoolWordCount} already seen
                     </span>
                   </>
                 ) : null}
@@ -108,8 +117,8 @@ export function WordSources({
     >
       {lobby && !repeats ? (
         <p className="text-sm leading-6 text-black/60">
-          {seenCount > 0
-            ? `Already seen: drawn, guessed or skipped by someone here. Those ${plural(seenCount, 'word')} come up last. `
+          {previouslyEncounteredPoolWordCount > 0
+            ? `Already seen: drawn, guessed or skipped by someone here. Those ${plural(previouslyEncounteredPoolWordCount, 'word')} come up last. `
             : null}
           A word drawn in this room is not used again.
         </p>
@@ -191,21 +200,37 @@ function CustomWords({
   const { view } = useRoomSession()
   const settings = draft.settings
   const saved = settings.customWords
-  const [text, setText] = useState<string | null>(null)
+  const [rawCustomWordInput, setRawCustomWordInput] = useState<string | null>(
+    null,
+  )
   const [focused, setFocused] = useState(false)
   const [importing, setImporting] = useState(false)
-  const typed = text === null ? null : parseCustomWords(text)
-  const keepText =
+  const typed =
+    rawCustomWordInput === null ? null : parseCustomWords(rawCustomWordInput)
+  const shouldPreserveRawCustomWordInput =
     typed !== null && (focused || sameWordList(typed.words, saved))
-  if (text !== null && !keepText) setText(null)
-  const shown = keepText && text !== null ? text : formatCustomWords(saved)
-  const parsed = keepText && typed !== null ? typed : parseCustomWords(shown)
-  const count = keepText ? parsed.words.length : saved.length
+  if (rawCustomWordInput !== null && !shouldPreserveRawCustomWordInput) {
+    setRawCustomWordInput(null)
+  }
+  const shown =
+    shouldPreserveRawCustomWordInput && rawCustomWordInput !== null
+      ? rawCustomWordInput
+      : formatCustomWords(saved)
+  const parsed =
+    shouldPreserveRawCustomWordInput && typed !== null
+      ? typed
+      : parseCustomWords(shown)
+  const count = shouldPreserveRawCustomWordInput
+    ? parsed.words.length
+    : saved.length
   const needed = minimumCustomWordsForOnly(settings.wordChoiceCount)
   const onlyCustom = settings.customWordsMode === 'only'
+  const roomCustomWordCount = view.settings.customWordCount
+  const wordsFromAnotherHostAreHidden =
+    editable && saved.length === 0 && roomCustomWordCount > 0 && !draft.saving
 
   if (!editable) {
-    const hidden = view.settings.customWordCount
+    const hidden = roomCustomWordCount
     return (
       <div className="grid gap-1 rounded-xl bg-black/[0.04] px-4 py-3 text-sm">
         <p className="font-bold" data-testid="custom-word-count">
@@ -252,12 +277,22 @@ function CustomWords({
           Import from Word Library
         </Button>
       </div>
+      {wordsFromAnotherHostAreHidden ? (
+        <p
+          data-testid="custom-words-hidden-from-new-host"
+          className="rounded-xl bg-[#fbf3cf] px-3 py-2 text-sm leading-6"
+        >
+          {plural(roomCustomWordCount, 'custom word')} from the previous host{' '}
+          {roomCustomWordCount === 1 ? 'is' : 'are'} in use and stay hidden.
+          Adding words here replaces them.
+        </p>
+      ) : null}
       <textarea
         id={`${id}-words`}
         value={shown}
         rows={4}
         onChange={(event) => {
-          setText(event.target.value)
+          setRawCustomWordInput(event.target.value)
           draft.update({
             customWords: parseCustomWords(event.target.value).words,
           })
@@ -315,9 +350,9 @@ function CustomWords({
         onClose={() => setImporting(false)}
         existing={settings.customWords}
         onImport={(words) => {
-          setText(
+          setRawCustomWordInput(
             parsed.skipped.length > 0
-              ? formatWithSkipped(words, parsed.skipped)
+              ? formatWordsKeepingSkippedInput(words, parsed.skipped)
               : null,
           )
           draft.update({ customWords: words })

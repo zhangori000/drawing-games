@@ -8,7 +8,7 @@ import {
 } from '@drawing-games/drawing-model'
 import { z } from 'zod'
 
-import { strokeIdSchema } from './shared'
+import { strokeIdSchema, stringCappedBeforeAnyPatternRuns } from './shared'
 
 export const MAX_POINTS_PER_APPEND = 128
 export const MAX_DRAWING_OPERATIONS_PER_BATCH = 32
@@ -21,8 +21,13 @@ export const normalizedPointSchema: z.ZodType<NormalizedPoint> = z.strictObject(
   },
 )
 
+const HEX_COLOR_LENGTH = '#rrggbb'.length
+
+export const hexColorSchema =
+  stringCappedBeforeAnyPatternRuns(HEX_COLOR_LENGTH).regex(HEX_COLOR_PATTERN)
+
 export const strokeStyleSchema: z.ZodType<StrokeStyle> = z.strictObject({
-  color: z.string().regex(HEX_COLOR_PATTERN),
+  color: hexColorSchema,
   width: z.number().finite().min(MIN_STROKE_WIDTH).max(MAX_STROKE_WIDTH),
   opacity: z.number().finite().min(0).max(1),
 })

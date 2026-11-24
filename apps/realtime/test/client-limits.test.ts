@@ -2,7 +2,7 @@ import type { AccountErrorBody } from '@drawing-games/protocol';
 import { exports as workerExports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CLIENT_RATE_LIMITS } from '../src/client-limits';
+import { CLIENT_RATE_LIMITS, ipv6SiteAllowance, takeClientToken } from '../src/client-limits';
 import { PASSWORD, uniqueUsername } from './accounts/helpers';
 
 function request(path: string, address: string | null, init: RequestInit = {}): Promise<Response> {
@@ -23,6 +23,18 @@ async function statuses(count: number, send: () => Promise<Response>): Promise<n
 		await response.body?.cancel();
 	}
 	return result;
+}
+
+function lookupFrom(address: string): Request {
+	return new Request('https://example.com/rooms/ABCDE', { headers: { 'CF-Connecting-IP': address } });
+}
+
+function allowedLookups(address: string, attempts: number, nowMs: number): number {
+	let allowed = 0;
+	for (let attempt = 0; attempt < attempts; attempt += 1) {
+		if (takeClientToken(lookupFrom(address), 'roomLookup', nowMs) === 0) allowed += 1;
+	}
+	return allowed;
 }
 
 beforeEach(() => {
@@ -70,6 +82,43 @@ describe('per-client HTTP limits', { timeout: 30_000 }, () => {
 			memberCount: 0,
 			teams: { A: [], B: [] },
 		});
+	});
+
+	it('throttles a client that rotates through the /64 networks of one IPv6 /48', () => {
+		const nowMs = Date.now();
+		const perAddress = CLIENT_RATE_LIMITS.roomLookup.capacity;
+		const perSite = ipv6SiteAllowance(CLIENT_RATE_LIMITS.roomLookup);
+		const networksThatUseUpTheSite = perSite.capacity / perAddress;
+		expect(networksThatUseUpTheSite).toBeGreaterThan(1);
+
+		for (let network = 0; network < networksThatUseUpTheSite; network += 1) {
+			expect(allowedLookups(`2001:db8:48a:${network.toString(16)}::1`, perAddress, nowMs)).toBe(perAddress);
+		}
+		const nextNetworkInTheSameSite = '2001:db8:48a:ffff::1';
+		expect(takeClientToken(lookupFrom(nextNetworkInTheSameSite), 'roomLookup', nowMs)).toBeGreaterThan(0);
+		expect(allowedLookups('2001:db8:48a:fffe::1', perAddress, nowMs)).toBe(0);
+
+		expect(allowedLookups('2001:db8:48b::1', perAddress, nowMs)).toBe(perAddress);
+
+		const oneSecondLater = nowMs + 1_000;
+		expect(allowedLookups(nextNetworkInTheSameSite, perAddress, oneSecondLater)).toBe(perSite.refillPerSecond);
+	});
+
+	it('does not let one flooding /64 use up the allowance of its /48 neighbours', () => {
+		const nowMs = Date.now();
+		const perAddress = CLIENT_RATE_LIMITS.roomLookup.capacity;
+		expect(allowedLookups('2001:db8:48c:1::1', perAddress * 40, nowMs)).toBe(perAddress);
+		expect(allowedLookups('2001:db8:48c:2::1', perAddress, nowMs)).toBe(perAddress);
+	});
+
+	it('keeps giving every IPv4 address its own allowance and nothing shared', () => {
+		const nowMs = Date.now();
+		const perAddress = CLIENT_RATE_LIMITS.roomLookup.capacity;
+		const addresses = Array.from({ length: 24 }, (_, host) => `192.0.2.${host + 1}`);
+		expect(addresses.length * perAddress).toBeGreaterThan(ipv6SiteAllowance(CLIENT_RATE_LIMITS.roomLookup).capacity);
+
+		for (const address of addresses) expect(allowedLookups(address, perAddress + 1, nowMs)).toBe(perAddress);
+		for (const address of addresses) expect(allowedLookups(`::ffff:${address}`, 1, nowMs)).toBe(0);
 	});
 
 	it('never limits loopback or requests without an address (local dev, tests)', async () => {

@@ -126,13 +126,21 @@ function guessViews(
 
 const NO_CUSTOM_WORDS: readonly string[] = Object.freeze([])
 
+function suppliedTheCustomWords(
+  state: RoomState,
+  member: RoomMember | null,
+): boolean {
+  return member !== null && state.customWordsOwnerId === member.id
+}
+
 function settingsView(viewer: Viewer): RoomSettingsView {
   const { state, member } = viewer
   const settings = state.settings
-  const isHost = member !== null && state.hostId === member.id
   return {
     ...settings,
-    customWords: isHost ? settings.customWords : NO_CUSTOM_WORDS,
+    customWords: suppliedTheCustomWords(state, member)
+      ? settings.customWords
+      : NO_CUSTOM_WORDS,
     customWordCount: countCustomWords(settings.customWords),
   }
 }
@@ -373,6 +381,16 @@ function myTeamRoundView(
   }
 }
 
+function joinedAfterDraftCardsWereDealt(
+  round: RoundState,
+  member: RoomMember,
+): boolean {
+  return (
+    member.joinedAtMs > round.startedAtMs ||
+    round.teams[member.team].lateJoinerIds?.includes(member.id) === true
+  )
+}
+
 function opponentRoundView(
   viewer: Viewer,
   round: RoundState,
@@ -386,7 +404,7 @@ function opponentRoundView(
     seesDraft &&
     opponentCardsVisible(state.settings) &&
     round.wordPicker === undefined &&
-    member.joinedAtMs <= round.startedAtMs
+    !joinedAfterDraftCardsWereDealt(round, member)
   const watchesSharedPick =
     seesDraft &&
     round.wordPicker === team &&

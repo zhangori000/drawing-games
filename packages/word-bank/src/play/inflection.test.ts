@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  MIN_VERB_STEM,
+  MIN_VERB_STEM_LENGTH,
   baseVerbForms,
   ingForms,
   isIngForm,
@@ -204,7 +204,7 @@ describe('baseVerbForms', () => {
       for (const answer of [term, ...aliases]) {
         for (const token of answerTokens(answer)) {
           for (const form of baseVerbForms(token, { knownVerb: true })) {
-            expect(form.length).toBeGreaterThanOrEqual(MIN_VERB_STEM)
+            expect(form.length).toBeGreaterThanOrEqual(MIN_VERB_STEM_LENGTH)
             expect(form).toMatch(/[aeiouy]/)
             expect(token.startsWith(form.slice(0, -1))).toBe(true)
           }

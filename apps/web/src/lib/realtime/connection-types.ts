@@ -121,4 +121,5 @@ export interface WakeInfo {
 export interface SendOptions {
   readonly timeoutMs?: number | null
   readonly isCurrent?: () => boolean
+  readonly resendWhenRateLimited?: boolean
 }

@@ -26,6 +26,7 @@ import type {
   RoomConnectionOptions,
   RoomConnectionStatus,
   SavedSeatSummary,
+  SendOptions,
 } from './room-connection'
 import { SeenWordsTracker } from './seen-words'
 
@@ -39,6 +40,7 @@ export interface GuessFeedback {
   readonly id: number
   readonly text: string
   readonly verdict: GuessVerdict
+  readonly canvasId: string | null
 }
 
 export interface RoomClientSnapshot {
@@ -54,7 +56,6 @@ export interface RoomActions {
   join(params: JoinParams): Promise<void>
   resumeSavedSeat(): void
   leave(): Promise<void>
-  rename(displayName: string): Promise<void>
   setTeam(team: TeamId, memberId?: string): Promise<void>
   shuffle(): Promise<void>
   setReady(ready: boolean): Promise<void>
@@ -120,7 +121,7 @@ export class RoomClient {
   >
   private readonly accountTokens: AccountTokenSource
   private accountLink: AccountLinkRequest | null = null
-  private accountSyncKey: string | null = null
+  private accountMismatchBeingSyncedOrRefused: string | null = null
 
   static readonly initialSnapshot: RoomClientSnapshot = Object.freeze({
     status: 'connecting',
@@ -153,6 +154,7 @@ export class RoomClient {
           { type: 'drawing.batch', canvasId, operations: [...ops] },
           {
             timeoutMs: null,
+            resendWhenRateLimited: true,
             isCurrent: () =>
               drawableCanvasId(connection.getState().view) === canvasId,
           },
@@ -160,7 +162,10 @@ export class RoomClient {
       },
     })
     this.guessPacer = new GuessPacer({
-      send: (text) => this.run({ type: 'guess.submit', text }, false),
+      send: (text, isForActiveCanvas) =>
+        this.run({ type: 'guess.submit', text }, false, {
+          isCurrent: isForActiveCanvas,
+        }).catch(settleQuietlyWhenCanvasMovedOn),
       timers: connectionOptions.timers,
       now: connectionOptions.now,
     })
@@ -208,7 +213,7 @@ export class RoomClient {
       new RoomCommandError('CLOSED', 'Not connected to the room.'),
     )
     this.accountLink = null
-    this.accountSyncKey = null
+    this.accountMismatchBeingSyncedOrRefused = null
     this.canvasStore.dispose()
     connection.dispose()
   }
@@ -253,13 +258,25 @@ export class RoomClient {
     const deviceAccount = token === null ? null : accountIdFromToken(token)
     const seatAccount = view.me.accountId
     if (seatAccount === deviceAccount) {
-      this.accountSyncKey = null
+      this.accountMismatchBeingSyncedOrRefused = null
       return
     }
-    const key = `${seatAccount ?? ''}|${token ?? ''}`
-    if (this.accountSyncKey === key) return
-    this.accountSyncKey = key
-    void this.linkAccount(deviceAccount === null ? null : token).catch(() => {})
+    const mismatch = `${seatAccount ?? ''}|${token ?? ''}`
+    if (this.accountMismatchBeingSyncedOrRefused === mismatch) return
+    this.accountMismatchBeingSyncedOrRefused = mismatch
+    const retryOnNextSyncUnlessRefused = (error: unknown) => {
+      if (isDefinitiveRefusal(error)) return
+      if (this.accountMismatchBeingSyncedOrRefused === mismatch) {
+        this.accountMismatchBeingSyncedOrRefused = null
+      }
+    }
+    this.linkAccount(deviceAccount === null ? null : token).catch(
+      retryOnNextSyncUnlessRefused,
+    )
+  }
+
+  private activeTeamCanvasId(): string | null {
+    return teamCanvasId(this.connection?.getState().view ?? null)
   }
 
   private linkAccount(token: string | null): Promise<void> {
@@ -301,6 +318,7 @@ export class RoomClient {
             id: this.nextFeedbackId++,
             text: event.payload.text,
             verdict: event.payload.verdict,
+            canvasId: this.activeTeamCanvasId(),
           },
         })
         return
@@ -348,10 +366,14 @@ export class RoomClient {
     for (const listener of [...this.listeners]) listener()
   }
 
-  private run(command: RoomCommand, toast = true): Promise<void> {
+  private run(
+    command: RoomCommand,
+    toast = true,
+    sendOptions: SendOptions = {},
+  ): Promise<void> {
     const connection = this.connection
     const promise = connection
-      ? connection.send(command).then(() => undefined)
+      ? connection.send(command, sendOptions).then(() => undefined)
       : Promise.reject(
           new RoomCommandError('CLOSED', 'Still connecting to the room.'),
         )
@@ -383,10 +405,6 @@ export class RoomClient {
       leave: async () => {
         await this.connection?.leave()
       },
-      rename: (displayName) => {
-        rememberDisplayName(displayName)
-        return this.run({ type: 'member.rename', displayName })
-      },
       setTeam: (team, memberId) =>
         this.run({
           type: 'lobby.team',
@@ -414,7 +432,11 @@ export class RoomClient {
         return promise
       },
       guess: (text) => {
-        const promise = this.guessPacer.submit(text)
+        const typedForCanvasId = this.activeTeamCanvasId()
+        const promise = this.guessPacer.submit(
+          text,
+          () => this.activeTeamCanvasId() === typedForCanvasId,
+        )
         promise.catch(() => {})
         return promise
       },
@@ -468,6 +490,30 @@ export function drawableCanvasId(view: RoomView | null): string | null {
     return view.showdown.mine.canvasId
   }
   return null
+}
+
+export function teamCanvasId(view: RoomView | null): string | null {
+  if (view?.phase === 'drawing') return view.round?.mine?.canvasId ?? null
+  if (view?.phase === 'showdown') return view.showdown?.mine?.canvasId ?? null
+  return null
+}
+
+export function feedbackForCanvas(
+  feedback: GuessFeedback | null,
+  canvasId: string | null,
+): GuessFeedback | null {
+  return feedback !== null && feedback.canvasId === canvasId ? feedback : null
+}
+
+function isDefinitiveRefusal(error: unknown): boolean {
+  return (
+    isRoomCommandError(error) && !error.retryable && error.code !== 'CLOSED'
+  )
+}
+
+function settleQuietlyWhenCanvasMovedOn(error: unknown): void {
+  if (isRoomCommandError(error) && error.code === 'STALE') return
+  throw error
 }
 
 export function unattributedErrorToast(error: RoomCommandError): string | null {

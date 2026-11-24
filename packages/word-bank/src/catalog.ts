@@ -836,18 +836,24 @@ function parsePlainText(
   return value
 }
 
+function canonicalLocaleIfValid(languageTag: string): string | null {
+  try {
+    const locales = Intl.getCanonicalLocales(languageTag)
+    return locales.length === 1 ? (locales[0] ?? null) : null
+  } catch {
+    return null
+  }
+}
+
 function parseLocale(
   input: unknown,
   path: string,
   issues: WordCatalogIssue[],
 ): string | null {
   if (input === undefined) return 'en-US'
-  if (typeof input === 'string') {
-    try {
-      const locales = Intl.getCanonicalLocales(input)
-      if (locales.length === 1) return locales[0] ?? null
-    } catch {}
-  }
+  const locale =
+    typeof input === 'string' ? canonicalLocaleIfValid(input) : null
+  if (locale !== null) return locale
   issues.push({
     code: 'input.invalid',
     path,

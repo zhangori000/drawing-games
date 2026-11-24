@@ -103,6 +103,7 @@ export interface InkTail {
   readonly strokeId: string
   readonly x: number
   readonly y: number
+  readonly pointCount?: number
 }
 
 export interface RoundState {
@@ -167,6 +168,7 @@ export interface SurrenderVoteState {
 export interface MatchState {
   readonly number: number
   readonly startedAtMs: number
+  readonly startingMemberIds?: readonly string[]
   readonly scores: TeamScores
   readonly completedRounds: number
   readonly winStreak: WinStreak | null
@@ -246,6 +248,7 @@ export interface RoomState {
   readonly phaseDeadlineAtMs: number | null
   readonly hostId: string | null
   readonly settings: RoomSettings
+  readonly customWordsOwnerId?: string
   readonly members: readonly RoomMember[]
   readonly nextBotNumber: number
   readonly match: MatchState | null
@@ -357,8 +360,6 @@ export type RoomCommand =
       readonly actorId: string
       readonly mode: 'same-settings' | 'change-settings'
     }
-
-export type RoomCommandType = RoomCommand['type']
 
 export type RoomEffect =
   | {

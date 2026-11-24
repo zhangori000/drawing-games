@@ -27,10 +27,10 @@ import { devToolsEnabled, type Env } from '../env';
 import { isWebSocketUpgrade, jsonResponse, methodNotAllowed, upgradeRequired } from '../http';
 import { applyCanvasEffects } from './canvas-effects';
 import { CanvasStore } from './canvas-store';
-import { CommandLimiter, commandLane } from './command-limiter';
-import { CommandLog, commandSignature, type CommandRecord } from './command-log';
+import { CommandLimiter, commandLane, type CommandLane } from './command-limiter';
+import { CommandLog, commandSignature, isExactResend, type CommandRecord } from './command-log';
 import { mapMemberCommand, type MemberCommand } from './command-map';
-import { CLOSE_CODES, HANDSHAKE_TIMEOUT_MS, IDLE_ROOM_TTL_MS } from './constants';
+import { CLOSE_CODES, IDLE_ROOM_TTL_MS, UNBOUND_SOCKET_TIMEOUT_MS } from './constants';
 import {
 	MessageTooLargeError,
 	decodeClientMessage,
@@ -47,6 +47,7 @@ import { RoomOutbox } from './outbox';
 import { PreviewThrottle } from './preview-throttle';
 import {
 	EMPTY_ROOM_INFO_TEAMS,
+	activeHumanIds,
 	activeMemberCount,
 	applyServerCommands,
 	findActiveHuman,
@@ -54,9 +55,9 @@ import {
 	roomInfoTeams,
 	type RoomInfoTeams,
 } from './room-state';
-import { createRoomSchema, roomSchemaExists } from './schema';
+import { createRoomSchema, roomSchemaExists, upgradeSchemaOfRoomStoredByOlderCode } from './schema';
 import { createMemberId, createResumeToken, randomUint32, sha256Hex } from './secrets';
-import { deleteMemberSessions, findSessionMember, insertSession } from './session-store';
+import { deleteMemberSessions, findSessionMember, replaceMemberSession } from './session-store';
 import { SocketRegistry, safeClose, safeSend } from './sockets';
 import { loadRoomState, saveRoomState } from './state-store';
 import { startingWordMemory } from './word-memory';
@@ -74,11 +75,16 @@ interface CommitInput {
 	readonly command?: CommandRecord;
 	readonly session?: { readonly tokenHash: string; readonly memberId: string };
 	readonly sender?: WebSocket;
-	readonly onCommitted?: (state: RoomState) => void;
+	readonly afterPersistBeforeFanout?: (state: RoomState) => void;
+}
+
+interface CommandBudget {
+	readonly lane: CommandLane;
+	readonly alreadyCharged: boolean;
 }
 
 const SEAT_EXPIRED = 'This seat is no longer in the room. Join again.';
-const ALARM_RETRY_MS = 5_000;
+const ALARM_RETRY_DELAY_MS = 5_000;
 
 export class GameRoom extends DurableObject<Env> {
 	private state: RoomState | null = null;
@@ -89,7 +95,7 @@ export class GameRoom extends DurableObject<Env> {
 	private readonly previews: PreviewThrottle;
 	private readonly limiter = new CommandLimiter();
 	private readonly handshakeClosed = new WeakSet<WebSocket>();
-	private alarmAtMs: number | null = null;
+	private lastRequestedAlarmAtMs: number | null = null;
 
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
@@ -173,26 +179,25 @@ export class GameRoom extends DurableObject<Env> {
 			return;
 		}
 		const commandId = readCommandId(raw);
-		if (commandId === undefined || this.commandLog.find(commandId) === null) {
-			const retryAfterMs = this.limiter.take(ws, entry.memberId, commandLane(raw), Date.now());
-			if (retryAfterMs > 0) {
-				this.outbox.send(ws, state, rateLimitedEvent(commandId, retryAfterMs));
-				return;
-			}
-		}
+		const lane = commandLane(raw);
+		const logged = commandId === undefined ? null : this.commandLog.find(commandId);
+		const mayBeFreeResend = logged !== null && logged.memberId === entry.memberId;
+		if (!mayBeFreeResend && this.refuseWhenOverBudget(ws, lane, commandId)) return;
+
 		const parsed = commandEnvelopeV1Schema.safeParse(raw);
-		if (!parsed.success) {
-			this.outbox.send(ws, state, errorEvent('BAD_COMMAND', 'Command is not a valid protocol v1 envelope.', readCommandId(raw)));
-			return;
-		}
-		const envelope = parsed.data;
-		if (envelope.roomCode !== state.roomCode || envelope.sessionId !== entry.sessionId) {
-			this.reject(ws, envelope, 'UNAUTHORIZED', 'Command identity does not match this connection.');
+		const envelope = parsed.success ? parsed.data : null;
+		const speaksForThisConnection = envelope !== null && envelope.roomCode === state.roomCode && envelope.sessionId === entry.sessionId;
+		if (envelope === null || !speaksForThisConnection) {
+			if (mayBeFreeResend && this.refuseWhenOverBudget(ws, lane, commandId)) return;
+			if (envelope === null)
+				this.outbox.send(ws, state, errorEvent('BAD_COMMAND', 'Command is not a valid protocol v1 envelope.', commandId));
+			else this.reject(ws, envelope, 'UNAUTHORIZED', 'Command identity does not match this connection.');
 			return;
 		}
 
 		try {
-			await this.dispatch(ws, entry.memberId, envelope);
+			await this.dispatch(ws, envelope, { lane, alreadyCharged: !mayBeFreeResend });
+			await this.armAlarm();
 		} catch (error) {
 			console.error('room: command failed', { command: envelope.command.type, ...describeError(error) });
 			this.reloadFromStorage();
@@ -211,7 +216,7 @@ export class GameRoom extends DurableObject<Env> {
 	}
 
 	async alarm(): Promise<void> {
-		this.alarmAtMs = null;
+		this.lastRequestedAlarmAtMs = null;
 		const state = this.state;
 		if (state === null) return;
 		const nowMs = Date.now();
@@ -224,34 +229,70 @@ export class GameRoom extends DurableObject<Env> {
 			await this.destroy();
 			return;
 		}
-		await this.armAlarm(ok ? undefined : nowMs + ALARM_RETRY_MS);
+		await this.armAlarm(ok ? undefined : nowMs + ALARM_RETRY_DELAY_MS);
 	}
 
-	private async dispatch(ws: WebSocket, memberId: string | null, envelope: CommandEnvelopeV1): Promise<void> {
+	private async dispatch(ws: WebSocket, envelope: CommandEnvelopeV1, budget: CommandBudget): Promise<void> {
+		const signature = await commandSignature(envelope);
+
+		if (this.state === null || !this.sockets.isOpen(ws)) return;
+		const memberId = this.sockets.entry(ws)?.memberId ?? null;
 		const { command } = envelope;
+		const isHandshake = command.type === 'room.join' || command.type === 'room.resume';
+		const logged = this.commandLog.find(envelope.commandId);
+		if (!isHandshake && memberId !== null && logged !== null && isExactResend(logged, memberId, signature)) {
+			this.sendAck(ws, this.requireState().roomCode, logged.roomSeq, envelope, 'duplicate');
+			return;
+		}
+		if (!budget.alreadyCharged && this.refuseWhenOverBudget(ws, budget.lane, envelope.commandId)) return;
+
 		if (command.type === 'room.join' || command.type === 'room.resume') {
 			if (memberId !== null) this.reject(ws, envelope, 'BAD_COMMAND', 'This connection has already joined the room.');
-			else if (command.type === 'room.join') await this.join(ws, envelope, command);
+			else if (command.type === 'room.join') await this.join(ws, envelope, command, signature, logged);
+			else if (logged !== null) this.rejectReusedCommandId(ws, envelope);
 			else await this.resume(ws, envelope, command);
 		} else if (memberId === null) {
 			this.reject(ws, envelope, 'UNAUTHORIZED', 'Join or resume the room first.');
+		} else if (logged !== null) {
+			this.rejectReusedCommandId(ws, envelope);
 		} else {
-			await this.runMemberCommand(ws, memberId, envelope, command);
+			await this.runMemberCommand(ws, memberId, envelope, command, signature);
 		}
-		await this.armAlarm();
 	}
 
-	private async join(ws: WebSocket, envelope: CommandEnvelopeV1, command: JoinCommand): Promise<void> {
+	private refuseWhenOverBudget(ws: WebSocket, lane: CommandLane, commandId: string | undefined): boolean {
+		const state = this.state;
+		if (state === null) return true;
+		const memberId = this.sockets.entry(ws)?.memberId ?? null;
+		const retryAfterMs = this.limiter.takeOrRetryAfterMs(ws, memberId, lane, Date.now());
+		if (retryAfterMs === 0) return false;
+		this.outbox.send(ws, state, rateLimitedEvent(commandId, retryAfterMs));
+		return true;
+	}
+
+	private async join(
+		ws: WebSocket,
+		envelope: CommandEnvelopeV1,
+		command: JoinCommand,
+		signature: string,
+		logged: CommandRecord | null,
+	): Promise<void> {
+		if (logged === null) await this.joinAsNewMember(ws, envelope, command, signature);
+		else if (logged.signature !== signature) this.rejectReusedCommandId(ws, envelope);
+		else await this.reseatRetriedJoin(ws, envelope, signature);
+	}
+
+	private async joinAsNewMember(ws: WebSocket, envelope: CommandEnvelopeV1, command: JoinCommand, signature: string): Promise<void> {
 		const account = command.accountToken === undefined ? null : await verifyAccountToken(this.env, command.accountToken);
 		const memberId = createMemberId();
 		const resumeToken = createResumeToken();
-		const [tokenHash, signature] = await Promise.all([sha256Hex(resumeToken), commandSignature(envelope)]);
+		const tokenHash = await sha256Hex(resumeToken);
 
 		if (!this.sockets.canHandshake(ws)) return;
-		const existing = this.commandLog.find(envelope.commandId);
-		if (existing !== null) {
-			if (existing.signature !== signature) this.rejectReusedCommandId(ws, envelope);
-			else this.seat(ws, envelope, existing.memberId, account, { resumeToken, tokenHash, ack: 'duplicate' });
+		const joinedMeanwhile = this.commandLog.find(envelope.commandId);
+		if (joinedMeanwhile !== null) {
+			if (joinedMeanwhile.signature !== signature) this.rejectReusedCommandId(ws, envelope);
+			else this.seat(ws, envelope, joinedMeanwhile.memberId, account, { resumeToken, tokenHash, ack: 'duplicate' });
 			return;
 		}
 		const result = applyRoomCommand(
@@ -279,8 +320,17 @@ export class GameRoom extends DurableObject<Env> {
 			command: { commandId: envelope.commandId, memberId, signature, clientSeq: envelope.clientSeq, roomSeq: result.state.seq },
 			session: { tokenHash, memberId },
 			sender: ws,
-			onCommitted: (state) => this.completeHandshake(ws, state, envelope, memberId, resumeToken, 'applied'),
+			afterPersistBeforeFanout: (state) => this.completeHandshake(ws, state, envelope, memberId, resumeToken, 'applied'),
 		});
+	}
+
+	private async reseatRetriedJoin(ws: WebSocket, envelope: CommandEnvelopeV1, signature: string): Promise<void> {
+		const resumeToken = createResumeToken();
+		const tokenHash = await sha256Hex(resumeToken);
+
+		const logged = this.commandLog.find(envelope.commandId);
+		const memberId = logged !== null && logged.signature === signature ? logged.memberId : null;
+		this.seat(ws, envelope, memberId, null, { resumeToken, tokenHash, ack: 'duplicate' });
 	}
 
 	private async resume(ws: WebSocket, envelope: CommandEnvelopeV1, command: ResumeCommand): Promise<void> {
@@ -333,7 +383,7 @@ export class GameRoom extends DurableObject<Env> {
 			effects,
 			...(issue.tokenHash === undefined ? {} : { session: { tokenHash: issue.tokenHash, memberId: member.id } }),
 			sender: ws,
-			onCommitted: (state) => this.completeHandshake(ws, state, envelope, member.id, issue.resumeToken, issue.ack),
+			afterPersistBeforeFanout: (state) => this.completeHandshake(ws, state, envelope, member.id, issue.resumeToken, issue.ack),
 		});
 	}
 
@@ -350,37 +400,37 @@ export class GameRoom extends DurableObject<Env> {
 		this.sendAck(ws, state.roomCode, state.seq, envelope, status);
 	}
 
-	private async runMemberCommand(ws: WebSocket, memberId: string, envelope: CommandEnvelopeV1, command: MemberCommand): Promise<void> {
+	private async runMemberCommand(
+		ws: WebSocket,
+		memberId: string,
+		envelope: CommandEnvelopeV1,
+		command: MemberCommand,
+		signature: string,
+	): Promise<void> {
 		if (command.type === 'dev.skip-phase' && !devToolsEnabled(this.env)) {
 			this.reject(ws, envelope, 'NOT_ALLOWED', 'Dev tools are off on this server.');
 			return;
 		}
 		const mapped = mapMemberCommand(command, memberId);
-		const signature = await commandSignature(envelope);
-		let roomCommand: RoomCommand | null = null;
-		if (mapped.kind === 'room') {
-			roomCommand = mapped.command;
-		} else if (mapped.kind === 'link-account') {
-			const token = mapped.accountToken;
-			const account = token === null ? null : await verifyAccountToken(this.env, token);
-			if (token !== null && account === null) {
-				this.reject(ws, envelope, 'UNAUTHORIZED', 'That account session has expired. Log in again.');
-				return;
-			}
-			roomCommand = {
-				type: 'member.link-account',
-				memberId,
-				accountId: account?.accountId ?? null,
-				memory: account === null ? EMPTY_WORD_MEMORY : startingWordMemory(account.memory),
-			};
-		}
+		const tokenToLink = mapped.kind === 'link-account' ? mapped.accountToken : null;
+		const account = tokenToLink === null ? null : await verifyAccountToken(this.env, tokenToLink);
 
-		const existing = this.commandLog.find(envelope.commandId);
-		if (existing !== null) {
-			if (existing.memberId !== memberId || existing.signature !== signature) this.rejectReusedCommandId(ws, envelope);
-			else this.sendAck(ws, this.requireState().roomCode, existing.roomSeq, envelope, 'duplicate');
+		if (!this.sockets.isStillBoundTo(ws, memberId)) return;
+		if (tokenToLink !== null && account === null) {
+			this.reject(ws, envelope, 'UNAUTHORIZED', 'That account session has expired. Log in again.');
 			return;
 		}
+		const loggedMeanwhile = this.commandLog.find(envelope.commandId);
+		if (loggedMeanwhile !== null) {
+			if (isExactResend(loggedMeanwhile, memberId, signature)) {
+				this.sendAck(ws, this.requireState().roomCode, loggedMeanwhile.roomSeq, envelope, 'duplicate');
+			} else {
+				this.rejectReusedCommandId(ws, envelope);
+			}
+			return;
+		}
+		const roomCommand: RoomCommand | null =
+			mapped.kind === 'room' ? mapped.command : mapped.kind === 'link-account' ? linkAccountCommand(memberId, account) : null;
 		const prev = this.requireState();
 		const result: RoomCommandResult =
 			roomCommand === null ? { ok: true, state: prev, effects: [] } : applyRoomCommand(prev, roomCommand, Date.now());
@@ -393,7 +443,7 @@ export class GameRoom extends DurableObject<Env> {
 			effects: result.effects,
 			command: { commandId: envelope.commandId, memberId, signature, clientSeq: envelope.clientSeq, roomSeq: result.state.seq },
 			sender: ws,
-			onCommitted: (state) => {
+			afterPersistBeforeFanout: (state) => {
 				if (mapped.kind === 'canvas-sync') this.outbox.resyncCanvases(state, ws);
 				this.sendAck(ws, state.roomCode, state.seq, envelope, 'applied');
 			},
@@ -405,7 +455,7 @@ export class GameRoom extends DurableObject<Env> {
 		this.commit({
 			next: result.state,
 			effects: result.effects,
-			onCommitted: () => this.reject(ws, envelope, code, result.error.message),
+			afterPersistBeforeFanout: () => this.reject(ws, envelope, code, result.error.message),
 		});
 	}
 
@@ -419,14 +469,17 @@ export class GameRoom extends DurableObject<Env> {
 			if (next !== prev) saveRoomState(this.sql, prev, next);
 			this.canvases.flush(nowMs);
 			if (input.command !== undefined) this.commandLog.insert(input.command, nowMs);
-			if (input.session !== undefined) insertSession(this.sql, input.session.tokenHash, input.session.memberId, nowMs);
-			if (removed.length > 0) deleteMemberSessions(this.sql, removed);
+			if (input.session !== undefined) replaceMemberSession(this.sql, input.session.tokenHash, input.session.memberId, nowMs);
+			if (removed.length > 0) {
+				deleteMemberSessions(this.sql, removed);
+				this.commandLog.forgetMembers(removed);
+			}
 		});
 		this.state = next;
 		if (startedMatch) this.previews.clear();
 
 		this.runEffects(next, effects);
-		input.onCommitted?.(next);
+		input.afterPersistBeforeFanout?.(next);
 		for (const memberId of removed) {
 			this.limiter.forgetMember(memberId);
 			for (const ws of this.sockets.socketsOf(memberId)) {
@@ -436,7 +489,7 @@ export class GameRoom extends DurableObject<Env> {
 		}
 		this.outbox.views(next, nowMs);
 		this.outbox.canvasesFor(next, changes);
-		for (const canvasId of changes.drawnIds) this.previews.request(canvasId);
+		for (const canvasId of changes.previewDirtyCanvasIds) this.previews.request(canvasId);
 	}
 
 	private runEffects(state: RoomState, effects: readonly RoomEffect[]): void {
@@ -489,7 +542,13 @@ export class GameRoom extends DurableObject<Env> {
 	}
 
 	private load(): void {
-		this.state = roomSchemaExists(this.sql) ? loadRoomState(this.sql) : null;
+		if (!roomSchemaExists(this.sql)) {
+			this.state = null;
+			return;
+		}
+		upgradeSchemaOfRoomStoredByOlderCode(this.sql);
+		this.state = loadRoomState(this.sql);
+		if (this.state !== null) this.commandLog.forgetEveryoneExcept(activeHumanIds(this.state));
 	}
 
 	private reloadFromStorage(): void {
@@ -497,13 +556,13 @@ export class GameRoom extends DurableObject<Env> {
 		this.canvases.dropCache();
 		this.commandLog.reset();
 		this.sockets.forgetDeliveries();
-		this.alarmAtMs = null;
+		this.lastRequestedAlarmAtMs = null;
 		this.load();
 	}
 
 	private closeExpiredHandshakes(nowMs: number): void {
 		for (const { ws, unboundSinceMs } of this.sockets.unbound()) {
-			if (nowMs - unboundSinceMs < HANDSHAKE_TIMEOUT_MS || this.handshakeClosed.has(ws)) continue;
+			if (nowMs - unboundSinceMs < UNBOUND_SOCKET_TIMEOUT_MS || this.handshakeClosed.has(ws)) continue;
 			this.handshakeClosed.add(ws);
 			safeClose(ws, CLOSE_CODES.handshakeTimeout, 'Join or resume the room first');
 		}
@@ -513,7 +572,7 @@ export class GameRoom extends DurableObject<Env> {
 		let earliest: number | null = null;
 		for (const { ws, unboundSinceMs } of this.sockets.unbound()) {
 			if (this.handshakeClosed.has(ws)) continue;
-			const deadline = unboundSinceMs + HANDSHAKE_TIMEOUT_MS;
+			const deadline = unboundSinceMs + UNBOUND_SOCKET_TIMEOUT_MS;
 			if (earliest === null || deadline < earliest) earliest = deadline;
 		}
 		return earliest;
@@ -531,7 +590,7 @@ export class GameRoom extends DurableObject<Env> {
 		this.previews.clear();
 		this.canvases.dropCache();
 		this.commandLog.reset();
-		this.alarmAtMs = null;
+		this.lastRequestedAlarmAtMs = null;
 		await this.ctx.storage.deleteAlarm();
 		await this.ctx.storage.deleteAll();
 	}
@@ -539,17 +598,20 @@ export class GameRoom extends DurableObject<Env> {
 	private armAlarm(notBeforeMs?: number): Promise<void> {
 		const state = this.state;
 		if (state === null) return Promise.resolve();
-		const nowMs = Date.now();
-		let cleanupAt = state.lastActivityAtMs + IDLE_ROOM_TTL_MS;
-		if (cleanupAt <= nowMs) cleanupAt = nowMs + IDLE_ROOM_TTL_MS;
-		let atMs = cleanupAt;
+		let atMs = this.idleCleanupAtMs(state, Date.now());
 		for (const candidate of [getNextWakeAtMs(state), this.nextHandshakeDeadlineMs()]) {
 			if (candidate !== null) atMs = Math.min(atMs, candidate);
 		}
 		if (notBeforeMs !== undefined) atMs = Math.max(atMs, notBeforeMs);
-		if (atMs === this.alarmAtMs) return Promise.resolve();
-		this.alarmAtMs = atMs;
+		if (atMs === this.lastRequestedAlarmAtMs) return Promise.resolve();
+		this.lastRequestedAlarmAtMs = atMs;
 		return this.ctx.storage.setAlarm(atMs);
+	}
+
+	private idleCleanupAtMs(state: RoomState, nowMs: number): number {
+		const dueAtMs = state.lastActivityAtMs + IDLE_ROOM_TTL_MS;
+		const overdueWhileMembersAreConnected = dueAtMs <= nowMs && this.sockets.hasBoundSockets();
+		return overdueWhileMembersAreConnected ? nowMs + IDLE_ROOM_TTL_MS : dueAtMs;
 	}
 
 	private get sql(): SqlStorage {
@@ -591,6 +653,15 @@ export class GameRoom extends DurableObject<Env> {
 	private rejectReusedCommandId(ws: WebSocket, envelope: CommandEnvelopeV1): void {
 		this.reject(ws, envelope, 'BAD_COMMAND', 'That commandId was already used for a different command.');
 	}
+}
+
+function linkAccountCommand(memberId: string, account: VerifiedAccount | null): RoomCommand {
+	return {
+		type: 'member.link-account',
+		memberId,
+		accountId: account?.accountId ?? null,
+		memory: account === null ? EMPTY_WORD_MEMORY : startingWordMemory(account.memory),
+	};
 }
 
 function isSendableCloseCode(code: number): boolean {

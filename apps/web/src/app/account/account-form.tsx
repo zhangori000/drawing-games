@@ -1,15 +1,16 @@
 'use client'
 
+import { MAX_DISPLAY_NAME_LENGTH } from '@drawing-games/game-core'
 import { MAX_PASSWORD_LENGTH } from '@drawing-games/protocol'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
 import { Button, buttonClassName } from '@/components/ui/button'
+import { usePressKeepingFocus } from '@/components/ui/use-press-keeping-focus'
 import { cx } from '@/components/ui/cx'
 import { useAccount } from '@/lib/account/account-provider'
 import {
-  DISPLAY_NAME_MAX_LENGTH,
   NEW_PASSWORD_HINT,
   USERNAME_HINT,
   USERNAME_MAX_LENGTH,
@@ -49,6 +50,10 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
   const usernameRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
   const displayNameRef = useRef<HTMLInputElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const submitWithoutBlurringTheField = usePressKeepingFocus(() =>
+    formRef.current?.requestSubmit(),
+  )
 
   const passwordIssueFor = (value: string) =>
     mode === 'signup' ? newPasswordIssue(value) : currentPasswordIssue(value)
@@ -182,6 +187,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
       </div>
 
       <form
+        ref={formRef}
         id={`${baseId}-panel`}
         role="tabpanel"
         aria-labelledby={`${baseId}-tab-${mode}`}
@@ -284,7 +290,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
               autoComplete="nickname"
               autoCorrect="off"
               spellCheck={false}
-              maxLength={DISPLAY_NAME_MAX_LENGTH}
+              maxLength={MAX_DISPLAY_NAME_LENGTH}
               aria-invalid={errors.displayName ? true : undefined}
               aria-describedby={describedBy(
                 `${baseId}-display`,
@@ -305,7 +311,13 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
           </p>
         ) : null}
 
-        <Button type="submit" size="lg" block loading={submitting}>
+        <Button
+          type="submit"
+          size="lg"
+          block
+          loading={submitting}
+          {...submitWithoutBlurringTheField}
+        >
           {mode === 'signup' ? 'Create account' : 'Log in'}
         </Button>
         <p className="text-center text-sm text-black/55">

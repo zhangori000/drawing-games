@@ -64,7 +64,9 @@ export function ClueBanner({
             >
               <span className="flex flex-wrap gap-x-2 font-mono text-base font-bold tracking-[0.2em]">
                 {patternWords(pattern).map((word, index) => (
-                  <span key={index}>{word}</span>
+                  <span key={index} className="[overflow-wrap:anywhere]">
+                    {word}
+                  </span>
                 ))}
               </span>
               <span className="shrink-0 text-[11px] font-bold text-black/50">
@@ -110,7 +112,7 @@ export function ClueBanner({
                 .trim()
                 .split(/\s{2,}/)
                 .map((word, index) => (
-                  <span key={index} className="whitespace-pre">
+                  <span key={index} className="whitespace-pre-wrap">
                     {word}
                   </span>
                 ))}
@@ -204,8 +206,7 @@ function RevealButton({
           ? 'min-h-10 gap-1 px-1.5 text-[11px]'
           : 'min-h-11 gap-1.5 px-2.5 text-xs',
         voted ? 'bg-[#fbf3cf]' : 'bg-white',
-        !disabled &&
-          'active:translate-x-px active:translate-y-px active:shadow-none',
+        !disabled && 'active:translate-x-px active:translate-y-px',
         disabled && 'opacity-60',
       )}
     >

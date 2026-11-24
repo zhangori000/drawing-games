@@ -402,12 +402,19 @@ function SizePicker({
 }: SizeProps & { readonly popoverClassName: string }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const popoverId = useId()
   const index = Math.max(
     0,
     STROKE_SIZES.findIndex((size) => size.value === sizeProps.width),
   )
   const current = STROKE_SIZES[index]
+
+  const focusTrigger = () => triggerRef.current?.focus({ preventScroll: true })
+  const closeAfterPickingSize = () => {
+    setOpen(false)
+    focusTrigger()
+  }
 
   useEffect(() => {
     if (!open) return
@@ -420,7 +427,12 @@ function SizePicker({
       setOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key !== 'Escape') return
+      const focusWasInsidePicker = rootRef.current?.contains(
+        document.activeElement,
+      )
+      setOpen(false)
+      if (focusWasInsidePicker) focusTrigger()
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -433,6 +445,7 @@ function SizePicker({
   return (
     <div ref={rootRef} className="contents">
       <IconButton
+        ref={triggerRef}
         label={`Stroke size: ${current?.name ?? 'Medium'}`}
         aria-expanded={open}
         aria-controls={popoverId}
@@ -449,7 +462,7 @@ function SizePicker({
             popoverClassName,
           )}
         >
-          <SizeButtons {...sizeProps} onPicked={() => setOpen(false)} />
+          <SizeButtons {...sizeProps} onPicked={closeAfterPickingSize} />
         </div>
       ) : null}
     </div>

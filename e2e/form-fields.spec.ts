@@ -1,5 +1,7 @@
 import { devices, expect, test, type Page } from '@playwright/test'
 
+import { openEveryLobbySettingsSection } from './support/lobby'
+
 const { defaultBrowserType: _browserType, ...iPhone } = devices['iPhone 13']
 test.use({ ...iPhone })
 
@@ -64,13 +66,7 @@ test('every text field is at least 16px on a phone', async ({ page }) => {
   await page.getByLabel('Your name').fill('Mina')
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByRole('button', { name: 'Join Team 1' }).click()
-  const settings = page.locator('details[data-settings-section]')
-  await expect(settings.first()).toBeVisible({ timeout: 30_000 })
-  await settings.evaluateAll((sections) => {
-    for (const section of sections) {
-      ;(section as HTMLDetailsElement).open = true
-    }
-  })
+  await openEveryLobbySettingsSection(page)
   await expect(page.getByLabel('Custom words')).toBeVisible({
     timeout: 30_000,
   })

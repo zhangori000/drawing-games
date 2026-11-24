@@ -19,7 +19,7 @@ interface ActiveStroke {
   readonly strokeId: string
   readonly style: StrokeStyle
   readonly startPoint: NormalizedPoint
-  pending: NormalizedPoint[]
+  samplesAwaitingDragThreshold: NormalizedPoint[]
   points: NormalizedPoint[]
   dragStarted: boolean
 }
@@ -54,7 +54,7 @@ export class StrokeGesture {
       strokeId,
       style,
       startPoint: point,
-      pending: [],
+      samplesAwaitingDragThreshold: [],
       points: [point],
       dragStarted: false,
     }
@@ -71,13 +71,13 @@ export class StrokeGesture {
 
     const previous = active.dragStarted
       ? (active.points.at(-1) ?? active.startPoint)
-      : (active.pending.at(-1) ?? active.startPoint)
+      : (active.samplesAwaitingDragThreshold.at(-1) ?? active.startPoint)
     const fresh = distinctPoints(previous, samples)
     if (fresh.length === 0) return []
 
     if (!active.dragStarted) {
-      active.pending.push(...fresh)
-      const movedBeyondTap = active.pending.some(
+      active.samplesAwaitingDragThreshold.push(...fresh)
+      const movedBeyondTap = active.samplesAwaitingDragThreshold.some(
         (point) =>
           distanceInPixels(active.startPoint, point, paper) >
           TAP_MOVEMENT_THRESHOLD_PX,
@@ -86,7 +86,10 @@ export class StrokeGesture {
       active.dragStarted = true
     }
 
-    const points = active.pending.length > 0 ? active.pending.splice(0) : fresh
+    const points =
+      active.samplesAwaitingDragThreshold.length > 0
+        ? active.samplesAwaitingDragThreshold.splice(0)
+        : fresh
     const startPointIndex = active.points.length
     active.points = [...active.points, ...points]
     return [

@@ -2,16 +2,19 @@ import type { MatchCreditView } from '@drawing-games/game-core'
 import { expect, test } from 'vitest'
 
 import { ManualTimers } from '../testing/manual-timers'
-import { FakeSocket, ack, makeView } from '../testing/fake-socket'
+import { FakeSocket, ack, domainEvent, makeView } from '../testing/fake-socket'
 import { installMemoryStorage } from '../testing/memory-storage'
 import { getWordHistory } from '../word-history'
 import type { SeatStore } from './connection-types'
+import { GUESS_SPACING_MS } from './guess-pacer'
 import {
   RoomClient,
   accountLinkNotice,
   drawableCanvasId,
+  feedbackForCanvas,
   type AccountTokenSource,
 } from './room-client'
+import { DEFAULT_COMMAND_TIMEOUT_MS } from './room-connection'
 
 test('drawing batches only target the canvas the view says this member may draw on', () => {
   expect(drawableCanvasId(null)).toBeNull()
@@ -154,7 +157,7 @@ function accountClient(token: string | null) {
       .envelopes()
       .filter((envelope) => envelope.command.type === 'account.link')
   const toasts = () => client.getSnapshot().toasts.map((toast) => toast.message)
-  return { client, tokens, socket, bind, links, toasts }
+  return { client, tokens, timers, socket, bind, links, toasts }
 }
 
 test('unreadable-message errors from the room are not shown as toasts', () => {
@@ -286,6 +289,45 @@ test('a refused link is not retried until the seat or the sign-in changes', asyn
   })
 })
 
+test('an unlink the room never answered is tried again at the next view', async () => {
+  const ctx = accountClient(MINA)
+  ctx.bind('mina_42')
+  ctx.tokens.set(null)
+  expect(ctx.links()).toHaveLength(1)
+
+  ctx.timers.advance(DEFAULT_COMMAND_TIMEOUT_MS)
+  await flushPromises()
+  ctx.socket().receive({ type: 'room.snapshot', state: seatedView('mina_42') })
+  expect(ctx.links().map((envelope) => envelope.command)).toEqual([
+    { type: 'account.link', accountToken: null },
+    { type: 'account.link', accountToken: null },
+  ])
+})
+
+test('an unlink the room could not process is tried again after reconnecting', async () => {
+  const ctx = accountClient(MINA)
+  ctx.bind('mina_42')
+  ctx.tokens.set(null)
+  const [unlink] = ctx.links()
+  ctx.socket().receive({
+    type: 'protocol.error',
+    code: 'INTERNAL',
+    message: 'The room could not process this command. Try again.',
+    retryable: true,
+    commandId: unlink!.commandId,
+  })
+  await flushPromises()
+
+  ctx.socket().serverClose(1006)
+  ctx.timers.advance(60_000)
+  ctx.socket().open()
+  const resume = ctx.socket().lastEnvelope()
+  ctx.socket().receive(ack(resume.commandId, resume.clientSeq))
+  expect(ctx.links().map((envelope) => envelope.command)).toEqual([
+    { type: 'account.link', accountToken: null },
+  ])
+})
+
 test('switching accounts relinks the seat to the account now signed in', () => {
   const ctx = accountClient(MINA)
   ctx.bind('mina_42')
@@ -396,6 +438,159 @@ test('drawing batches name their canvas, and a stale refusal is dropped quietly'
       .envelopes()
       .filter((envelope) => envelope.command.type === 'drawing.batch'),
   ).toHaveLength(1)
+})
+
+test('a guess still waiting when a teammate clears the card is not sent against the next card', async () => {
+  const ctx = accountClient(null)
+  ctx.client.start()
+  ctx.socket().open()
+  const resume = ctx.socket().lastEnvelope()
+  ctx.socket().receive(ack(resume.commandId, resume.clientSeq))
+  const showdownCard = (canvasId: string) => {
+    const view = seatedView(null, 'showdown')
+    view.me.role = 'guesser'
+    view.showdown = { mine: { canvasId, canGuess: true, canDraw: false } }
+    return view
+  }
+  const guesses = () =>
+    ctx
+      .socket()
+      .envelopes()
+      .filter((envelope) => envelope.command.type === 'guess.submit')
+  ctx.socket().receive({
+    type: 'room.snapshot',
+    state: showdownCard('m1-sd-A-1'),
+  })
+
+  void ctx.client.actions.guess('apple')
+  const waiting = ctx.client.actions.guess('banana')
+  expect(guesses()).toHaveLength(1)
+
+  ctx.socket().receive({
+    type: 'room.snapshot',
+    state: showdownCard('m1-sd-A-2'),
+  })
+  ctx.socket().receive(ack(guesses()[0]!.commandId, guesses()[0]!.clientSeq))
+  await flushPromises()
+  ctx.timers.advance(GUESS_SPACING_MS)
+  await expect(waiting).resolves.toBeUndefined()
+
+  void ctx.client.actions.guess('cherry')
+  expect(guesses().map((envelope) => envelope.command)).toEqual([
+    { type: 'guess.submit', text: 'apple' },
+    { type: 'guess.submit', text: 'cherry' },
+  ])
+})
+
+test('a verdict belongs to the card it was given for, not the next one', () => {
+  const ctx = accountClient(null)
+  ctx.client.start()
+  ctx.socket().open()
+  const resume = ctx.socket().lastEnvelope()
+  ctx.socket().receive(ack(resume.commandId, resume.clientSeq))
+  const showdownCard = (canvasId: string) => {
+    const view = seatedView(null, 'showdown')
+    view.showdown = { mine: { canvasId, canGuess: true, canDraw: false } }
+    return view
+  }
+  ctx.socket().receive({
+    type: 'room.snapshot',
+    state: showdownCard('m1-sd-A-1'),
+  })
+  ctx
+    .socket()
+    .receive(
+      domainEvent('guess.feedback', { text: 'apple', verdict: 'correct' }),
+    )
+  ctx.socket().receive({
+    type: 'room.snapshot',
+    state: showdownCard('m1-sd-A-2'),
+  })
+
+  const verdict = ctx.client.getSnapshot().lastFeedback
+  expect(feedbackForCanvas(verdict, 'm1-sd-A-1')).toMatchObject({
+    text: 'apple',
+    verdict: 'correct',
+  })
+  expect(feedbackForCanvas(verdict, 'm1-sd-A-2')).toBeNull()
+})
+
+test('a guess resent after reconnecting is dropped when its card has gone', async () => {
+  const ctx = accountClient(null)
+  ctx.client.start()
+  ctx.socket().open()
+  const resume = ctx.socket().lastEnvelope()
+  ctx.socket().receive(ack(resume.commandId, resume.clientSeq))
+  const showdownCard = (canvasId: string) => {
+    const view = seatedView(null, 'showdown')
+    view.me.role = 'guesser'
+    view.showdown = { mine: { canvasId, canGuess: true, canDraw: false } }
+    return view
+  }
+  ctx.socket().receive({
+    type: 'room.snapshot',
+    state: showdownCard('m1-sd-A-1'),
+  })
+  const unanswered = ctx.client.actions.guess('apple')
+
+  ctx.socket().serverClose(1006)
+  ctx.timers.advance(1_000)
+  ctx.socket().open()
+  const secondResume = ctx.socket().lastEnvelope()
+  ctx.socket().receive(ack(secondResume.commandId, secondResume.clientSeq))
+  ctx.socket().receive({
+    type: 'room.snapshot',
+    state: showdownCard('m1-sd-A-2'),
+  })
+
+  await expect(unanswered).resolves.toBeUndefined()
+  expect(
+    ctx
+      .socket()
+      .envelopes()
+      .map((envelope) => envelope.command.type),
+  ).toEqual(['room.resume'])
+})
+
+test('ink the rate limit refused stays unsent until the room takes the same batch', async () => {
+  const ctx = accountClient(null)
+  ctx.client.start()
+  ctx.socket().open()
+  const resume = ctx.socket().lastEnvelope()
+  ctx.socket().receive(ack(resume.commandId, resume.clientSeq))
+  const drawing = seatedView(null, 'drawing')
+  drawing.me.role = 'drawer'
+  drawing.round = { number: 1, mine: { canvasId: 'm1-r1-A', canDraw: true } }
+  ctx.socket().receive({ type: 'room.snapshot', state: drawing })
+
+  ctx.client.actions.sendDrawing('m1-r1-A', [
+    {
+      type: 'stroke.begin',
+      strokeId: 's1',
+      point: { x: 0.2, y: 0.2 },
+      style: { color: '#181713', width: 0.01, opacity: 1 },
+    },
+  ])
+  ctx.client.canvasStore.flush()
+  const refused = ctx.socket().lastEnvelope()
+  ctx.socket().receive({
+    type: 'protocol.error',
+    code: 'RATE_LIMITED',
+    message: 'Too many actions at once. Wait a moment and try again.',
+    retryable: true,
+    commandId: refused.commandId,
+    details: { retryAfterMs: 34 },
+  })
+  await flushPromises()
+  expect(ctx.client.canvasStore.hasUnsentOps('m1-r1-A')).toBe(true)
+
+  ctx.timers.advance(34)
+  const resent = ctx.socket().lastEnvelope()
+  expect(resent.commandId).toBe(refused.commandId)
+  expect(resent.command).toEqual(refused.command)
+  ctx.socket().receive(ack(resent.commandId, resent.clientSeq))
+  await flushPromises()
+  expect(ctx.client.canvasStore.hasUnsentOps('m1-r1-A')).toBe(false)
 })
 
 test('a "seen it" swap the room accepts makes the word strict guest memory', async () => {

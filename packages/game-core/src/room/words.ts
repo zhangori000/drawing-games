@@ -15,7 +15,7 @@ import {
 import type { WordDifficulty } from '../types'
 import { RECENT_PACKS_CAP, USED_WORDS_CAP } from './constants'
 import type { RoomContext } from './context'
-import type { RoomSettings } from './settings'
+import { sharedWordOn, type RoomSettings } from './settings'
 import type { DraftOption, RoomMember, RoomWordMemory } from './types'
 
 const POOL_CACHE = new WeakMap<RoomSettings, readonly PlayableWord[]>()
@@ -90,16 +90,27 @@ export function lookupWord(
   }
 }
 
-const RECENT_OFFER_WINDOW = 6
+const RECENT_OFFER_WINDOW_IN_DRAFTS = 6
 const RECENT_OFFER_PENALTY = 0.05
 const EARLIER_OFFER_PENALTY = 0.35
 const DRAWER_SOFT_PENALTY = 0.2
 const TEAMMATE_MEMORY_PENALTY = 0.3
 const RECENT_PACK_PENALTY = 0.6
-const MIN_PENALTY = 0.01
+const LOWEST_COMBINED_PENALTY = 0.01
+
+function handsDealtPerRound(settings: RoomSettings): number {
+  return sharedWordOn(settings) ? 1 : 2
+}
+
+function wordsDrawnPerRound(settings: RoomSettings): number {
+  return handsDealtPerRound(settings)
+}
 
 export function roundWordDemand(settings: RoomSettings): number {
-  return 2 * (settings.wordChoiceCount + settings.replacementsPerDrawer)
+  return (
+    handsDealtPerRound(settings) *
+    (settings.wordChoiceCount + settings.replacementsPerDrawer)
+  )
 }
 
 const POOL_BY_ID_CACHE = new WeakMap<
@@ -213,8 +224,9 @@ export function firstRepeatRound(
   unused: number,
 ): number | null {
   const demand = roundWordDemand(settings)
+  const drawnPerRound = wordsDrawnPerRound(settings)
   for (let round = 1; round <= settings.rounds; round += 1) {
-    if (unused - 2 * (round - 1) < demand) return round
+    if (unused - drawnPerRound * (round - 1) < demand) return round
   }
   return null
 }
@@ -254,10 +266,12 @@ export function firstShortDifficulty(
   const perHand = Math.floor(settings.wordChoiceCount / 3)
   if (settings.difficultyMix !== 'balanced' || perHand === 0) return null
   const supply = freshByDifficulty(pool, usedWordIds)
+  const neededPerRound = handsDealtPerRound(settings) * perHand
+  const drawnPerRound = wordsDrawnPerRound(settings)
   let best: DifficultyShortfall | null = null
   for (const difficulty of ['easy', 'medium', 'hard'] as const) {
     for (let round = 1; round <= settings.rounds; round += 1) {
-      if (supply[difficulty] - 2 * (round - 1) < 2 * perHand) {
+      if (supply[difficulty] - drawnPerRound * (round - 1) < neededPerRound) {
         if (best === null || round < best.fromRound) {
           best = { difficulty, fromRound: round }
         }
@@ -302,7 +316,7 @@ function draftPenalties(request: DraftRequest): Map<string, number> {
   for (const [wordId, offeredDraft] of Object.entries(offeredAt)) {
     multiply(
       wordId,
-      draftCounter - offeredDraft < RECENT_OFFER_WINDOW
+      draftCounter - offeredDraft < RECENT_OFFER_WINDOW_IN_DRAFTS
         ? RECENT_OFFER_PENALTY
         : EARLIER_OFFER_PENALTY,
     )
@@ -318,7 +332,7 @@ function draftPenalties(request: DraftRequest): Map<string, number> {
     for (const wordId of remembered) multiply(wordId, TEAMMATE_MEMORY_PENALTY)
   }
   for (const [wordId, factor] of penalties) {
-    penalties.set(wordId, Math.max(MIN_PENALTY, factor))
+    penalties.set(wordId, Math.max(LOWEST_COMBINED_PENALTY, factor))
   }
   return penalties
 }

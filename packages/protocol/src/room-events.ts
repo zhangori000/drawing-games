@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import {
   drawingOperationSchema,
+  hexColorSchema,
   normalizedPointSchema,
   strokeStyleSchema,
 } from './drawing'
@@ -51,14 +52,7 @@ export const canvasPreviewPayloadSchema = z.strictObject({
   team: teamSchema,
   cols: z.number().int().min(1).max(64),
   rows: z.number().int().min(1).max(64),
-  cells: z
-    .array(
-      z
-        .string()
-        .regex(/^#[0-9a-fA-F]{6}$/)
-        .nullable(),
-    )
-    .max(4096),
+  cells: z.array(hexColorSchema.nullable()).max(4096),
 })
 
 export const guessFeedbackPayloadSchema = z.strictObject({

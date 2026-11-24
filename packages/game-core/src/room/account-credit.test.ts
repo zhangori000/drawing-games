@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ABANDON_MATCH_MS } from './constants'
+import { ABANDON_MATCH_WITHOUT_HUMANS_AFTER_MS } from './constants'
 import { getNextWakeAtMs } from './engine'
 import { EMPTY_WORD_MEMORY } from './records'
 import type { MatchSummaryRecord, WordHistoryEvent } from './records'
@@ -415,7 +415,7 @@ describe('play nobody was there for', () => {
     expect(driver.state.phase).toBe('lobby')
     expect(driver.state.match).toMatchObject({
       abandoned: true,
-      endedAtMs: droppedAt + ABANDON_MATCH_MS,
+      endedAtMs: droppedAt + ABANDON_MATCH_WITHOUT_HUMANS_AFTER_MS,
       completedRounds: 0,
     })
     expect(driver.state.bots.schedule).toEqual([])
@@ -432,7 +432,7 @@ describe('play nobody was there for', () => {
   it('keeps the practice match going for a human who comes back in time', () => {
     const driver = practice()
     driver.ok({ type: 'member.presence', memberId: 'pat', connected: false })
-    driver.advanceBy(ABANDON_MATCH_MS - 1_000)
+    driver.advanceBy(ABANDON_MATCH_WITHOUT_HUMANS_AFTER_MS - 1_000)
     driver.ok({ type: 'member.presence', memberId: 'pat', connected: true })
     runUntilIdle(driver, driver.now + 10 * 60_000)
     expect(driver.state.phase).toBe('stats')
@@ -480,6 +480,29 @@ describe('play nobody was there for', () => {
     expect(
       accountEffects(driver.history, ACCOUNT).words.map((event) => event.role),
     ).toEqual(['missed'])
+  })
+
+  it('counts no showdown card as drawn by a drawer who was away for all of it', () => {
+    const driver = setup(ACCOUNT)
+    for (let round = 1; round <= 2; round += 1) {
+      driver.pickWords()
+      driver.advanceTo(driver.state.phaseDeadlineAtMs!)
+      if (round === 2) {
+        driver.ok({ type: 'member.presence', memberId: 'cy', connected: false })
+      }
+      driver.advanceTo(driver.state.phaseDeadlineAtMs!)
+    }
+    expect(driver.state.phase).toBe('showdown')
+    const presentDrawer = driver.state.match!.showdown!.teams.A.drawerId!
+    expect(driver.state.match!.showdown!.teams.B.drawerId).toBe('cy')
+
+    driver.advanceTo(driver.state.match!.showdown!.deadlineAtMs)
+    expect(driver.state.phase).toBe('stats')
+    expect(driver.state.match!.showdown!.teams.B.results).toMatchObject([
+      { drawerId: 'cy', guesserId: null, drawerAbsent: true },
+    ])
+    expect(driver.state.match!.stats.cy!.showdownCardsDrawn).toBe(0)
+    expect(driver.state.match!.stats[presentDrawer]!.showdownCardsDrawn).toBe(1)
   })
 
   it('sends no match summary to someone who was away for the whole match', () => {

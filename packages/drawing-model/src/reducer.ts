@@ -1,5 +1,6 @@
 import {
   DEFAULT_HISTORY_LIMIT,
+  MAX_STROKE_IDS_EVER_ACCEPTED_PER_CANVAS,
   type AppendStrokeAction,
   type BeginStrokeAction,
   type DeleteStrokeAction,
@@ -9,6 +10,7 @@ import {
   type EndStrokeAction,
   type NormalizedPoint,
   type Stroke,
+  type StrokeId,
   type StrokeRecord,
   isNormalizedPoint,
   isStrokeId,
@@ -74,6 +76,20 @@ export function drawingReducer(
   }
 }
 
+export function hasUsedEveryStrokeId(state: DrawingState): boolean {
+  return (
+    Object.keys(state.knownStrokeIds).length >=
+    MAX_STROKE_IDS_EVER_ACCEPTED_PER_CANVAS
+  )
+}
+
+export function refusesNewStrokeBecauseIdsRanOut(
+  state: DrawingState,
+  strokeId: StrokeId,
+): boolean {
+  return !hasOwn(state.knownStrokeIds, strokeId) && hasUsedEveryStrokeId(state)
+}
+
 function beginStroke(
   state: DrawingState,
   action: BeginStrokeAction,
@@ -81,6 +97,7 @@ function beginStroke(
   if (
     !isStrokeId(action.strokeId) ||
     hasOwn(state.knownStrokeIds, action.strokeId) ||
+    hasUsedEveryStrokeId(state) ||
     !isNormalizedPoint(action.point) ||
     !isStrokeStyle(action.style)
   ) {

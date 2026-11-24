@@ -6,10 +6,10 @@ import { getRoomInfo, type RoomInfo } from './rooms-api'
 
 export const ROOM_INFO_POLL_MS = 3_000
 
-export const ROOM_INFO_BACKOFF_MS = 10_000
+export const ROOM_INFO_POLL_AFTER_FAILURE_MS = 10_000
 
 export function roomInfoPollDelayMs(failed: boolean): number {
-  return failed ? ROOM_INFO_BACKOFF_MS : ROOM_INFO_POLL_MS
+  return failed ? ROOM_INFO_POLL_AFTER_FAILURE_MS : ROOM_INFO_POLL_MS
 }
 
 export function useRoomInfo(roomCode: string): RoomInfo | null {

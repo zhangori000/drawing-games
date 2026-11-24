@@ -16,6 +16,8 @@ import {
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 
+import { isRecord, readString, writeString } from '@/lib/browser-storage'
+
 const STORAGE_KEY = 'drawing-games.word-catalog.v1'
 const SNAPSHOT_VERSION = 1 as const
 
@@ -902,7 +904,7 @@ async function openCatalog(): Promise<{
 }> {
   const repository = new InMemoryWordCatalogRepository()
   const service = new WordCatalogService(repository)
-  const raw = window.localStorage.getItem(STORAGE_KEY)
+  const raw = readString('local', STORAGE_KEY)
 
   if (raw !== null) {
     const snapshot = parseSnapshot(raw)
@@ -922,14 +924,20 @@ async function openCatalog(): Promise<{
     if (!result.ok) throw new Error(describeIssues(result.issues))
   }
   const runtime = { repository, service }
-  await persistCatalog(runtime)
-  return {
-    runtime,
-    warning:
-      raw === null
-        ? null
-        : 'The saved browser catalog was invalid, so a safe starter catalog was restored.',
+  const persisted = await persistCatalog(runtime)
+  return { runtime, warning: starterCatalogWarning(raw !== null, persisted) }
+}
+
+function starterCatalogWarning(
+  replacedInvalidSave: boolean,
+  persisted: boolean,
+): string | null {
+  if (replacedInvalidSave) {
+    return 'The saved browser catalog was invalid, so a safe starter catalog was restored.'
   }
+  return persisted
+    ? null
+    : 'Browser storage is unavailable, so changes stay in this tab only.'
 }
 
 async function makeSnapshot(runtime: CatalogRuntime): Promise<CatalogSnapshot> {
@@ -941,15 +949,11 @@ async function makeSnapshot(runtime: CatalogRuntime): Promise<CatalogSnapshot> {
 }
 
 async function persistCatalog(runtime: CatalogRuntime): Promise<boolean> {
-  try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(await makeSnapshot(runtime)),
-    )
-    return true
-  } catch {
-    return false
-  }
+  return writeString(
+    'local',
+    STORAGE_KEY,
+    JSON.stringify(await makeSnapshot(runtime)),
+  )
 }
 
 function parseSnapshot(raw: string): CatalogSnapshot | null {
@@ -1054,8 +1058,4 @@ function parseTags(value: string): readonly string[] {
     .split(',')
     .map((tag) => tag.trim())
     .filter(Boolean)
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

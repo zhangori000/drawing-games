@@ -18,6 +18,7 @@ import {
   reject,
   requireMatch,
   requireRound,
+  requireShowdown,
   updateMatch,
   updateMember,
   updateShowdownTeam,
@@ -113,30 +114,84 @@ function isValidDrawingAction(op: unknown): op is DrawingAction {
   }
 }
 
-interface InkState {
-  readonly inkLength?: number
-  readonly inkTail?: InkTail
+interface OpenStroke {
+  readonly strokeId: string
+  readonly x: number
+  readonly y: number
+  readonly pointCount: number
 }
 
-function addInk(canvas: InkState, ops: readonly DrawingAction[]): InkState {
-  let total = canvas.inkLength ?? 0
-  let tail = canvas.inkTail
+interface InkCounters {
+  readonly strokeCount: number
+  readonly inkLength?: number
+  readonly inkTail?: InkTail
+  readonly firstStrokeAtMs: number | null
+}
+
+interface AcceptedOps {
+  readonly strokesBegun: number
+  readonly strokesEnded: number
+  readonly inkLength: number
+  readonly strokeLeftOpen: OpenStroke | null
+}
+
+function strokeStillOpen(tail: InkTail | undefined): OpenStroke | null {
+  return tail?.pointCount === undefined
+    ? null
+    : { ...tail, pointCount: tail.pointCount }
+}
+
+function tallyOpsTheCanvasAccepts(
+  strokeOpenBefore: OpenStroke | null,
+  ops: readonly DrawingAction[],
+): AcceptedOps {
+  let open = strokeOpenBefore
+  let strokesBegun = 0
+  let strokesEnded = 0
+  let inkLength = 0
   for (const op of ops) {
     if (op.type === 'stroke.begin') {
-      tail = { strokeId: op.strokeId, x: op.point.x, y: op.point.y }
-    } else if (op.type === 'stroke.append') {
-      for (const point of op.points) {
-        if (tail !== undefined && tail.strokeId === op.strokeId) {
-          total += Math.hypot(point.x - tail.x, point.y - tail.y)
-        }
-        tail = { strokeId: op.strokeId, x: point.x, y: point.y }
+      if (open?.strokeId === op.strokeId) continue
+      open = {
+        strokeId: op.strokeId,
+        x: op.point.x,
+        y: op.point.y,
+        pointCount: 1,
       }
+      strokesBegun += 1
+    } else if (op.type === 'stroke.append') {
+      if (
+        open?.strokeId !== op.strokeId ||
+        open.pointCount !== op.startPointIndex
+      ) {
+        continue
+      }
+      for (const point of op.points) {
+        inkLength += Math.hypot(point.x - open.x, point.y - open.y)
+        open = {
+          strokeId: open.strokeId,
+          x: point.x,
+          y: point.y,
+          pointCount: open.pointCount + 1,
+        }
+      }
+    } else if (op.type === 'stroke.end') {
+      if (open?.strokeId !== op.strokeId || open.pointCount !== op.pointCount) {
+        continue
+      }
+      strokesEnded += 1
+      open = null
+    } else if (op.type === 'stroke.delete') {
+      if (open?.strokeId === op.strokeId) open = null
+    } else if (op.type === 'drawing.clear') {
+      open = null
     }
   }
-  return {
-    inkLength: Math.round(total * 10_000) / 10_000,
-    ...(tail === undefined ? {} : { inkTail: tail }),
-  }
+  return { strokesBegun, strokesEnded, inkLength, strokeLeftOpen: open }
+}
+
+function roundedInkLength(length: number): number {
+  return Math.round(length * 10_000) / 10_000
 }
 
 export function applyDrawerOps(
@@ -147,23 +202,48 @@ export function applyDrawerOps(
   origin: 'member' | 'bot',
   actorId: string,
 ): void {
-  const ended = ops.filter((op) => op.type === 'stroke.end').length
-  const began = ops.some((op) => op.type === 'stroke.begin')
-  const bump = <
-    T extends InkState & {
-      strokeCount: number
-      firstStrokeAtMs: number | null
-    },
-  >(
-    canvas: T,
-  ): T => ({
-    ...canvas,
-    strokeCount: canvas.strokeCount + ended,
-    ...(origin === 'member' ? addInk(canvas, ops) : {}),
-    firstStrokeAtMs: canvas.firstStrokeAtMs ?? (began ? ctx.now : null),
-  })
-  if (ctx.state.phase === 'showdown') updateShowdownTeam(ctx, team, bump)
-  else updateTeamRound(ctx, team, bump)
+  const inShowdown = ctx.state.phase === 'showdown'
+  const canvas: InkCounters = inShowdown
+    ? requireShowdown(ctx.state).teams[team]
+    : requireRound(ctx.state).teams[team]
+  const accepted = tallyOpsTheCanvasAccepts(
+    strokeStillOpen(canvas.inkTail),
+    ops,
+  )
+  const counters = {
+    strokeCount: canvas.strokeCount + accepted.strokesEnded,
+    firstStrokeAtMs:
+      canvas.firstStrokeAtMs ?? (accepted.strokesBegun > 0 ? ctx.now : null),
+    ...(origin === 'member'
+      ? {
+          inkLength: roundedInkLength(
+            (canvas.inkLength ?? 0) + accepted.inkLength,
+          ),
+        }
+      : {}),
+    ...(accepted.strokeLeftOpen === null
+      ? {}
+      : { inkTail: accepted.strokeLeftOpen }),
+  }
+  if (inShowdown) {
+    updateShowdownTeam(
+      ctx,
+      team,
+      ({ inkTail: _strokeOpenBefore, ...teamState }) => ({
+        ...teamState,
+        ...counters,
+      }),
+    )
+  } else {
+    updateTeamRound(
+      ctx,
+      team,
+      ({ inkTail: _strokeOpenBefore, ...teamRound }) => ({
+        ...teamRound,
+        ...counters,
+      }),
+    )
+  }
   emit(ctx, { type: 'canvas.ops', canvasId, team, ops, origin, actorId })
 }
 
@@ -285,6 +365,20 @@ function updateRoundStats(ctx: RoomContext, round: RoundState): void {
   }
 }
 
+function creditAwardedPointsToSolvers(
+  ctx: RoomContext,
+  scoredRound: RoundState,
+): void {
+  for (const team of TEAM_IDS) {
+    const solution = scoredRound.teams[team].solution
+    if (solution === null) continue
+    updateStats(ctx, solution.guesserId, (stats) => ({
+      ...stats,
+      pointsWon: stats.pointsWon + solution.points,
+    }))
+  }
+}
+
 function updateRoundMemory(ctx: RoomContext, round: RoundState): void {
   const words = TEAM_IDS.flatMap((team) => {
     const chosen = chosenOption(round.teams[team])
@@ -361,6 +455,7 @@ export function endRound(ctx: RoomContext): void {
     guessLimits: {},
   }))
   updateRoundStats(ctx, round)
+  creditAwardedPointsToSolvers(ctx, round)
   updateRoundMemory(ctx, round)
   emitWordEvents(
     ctx,

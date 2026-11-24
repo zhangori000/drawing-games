@@ -26,14 +26,14 @@ import { activeCanvas } from './selectors'
 import type { WordDifficulty } from '../types'
 import type { BotScheduleItem, RoomMember } from './types'
 
-const MIN_HUMAN_INK: Readonly<
+const MIN_HUMAN_INK_BEFORE_BOT_SOLVES: Readonly<
   Record<WordDifficulty, { strokes: number; length: number }>
 > = Object.freeze({
   easy: { strokes: 2, length: 1.2 },
   medium: { strokes: 4, length: 2.5 },
   hard: { strokes: 6, length: 4 },
 })
-const BOT_ANSWER_RETRY_MS = 4_000
+const BOT_RECHECKS_THIN_DRAWING_AFTER_MS = 4_000
 
 const PUZZLE_CACHE = new Map<string, BotPuzzle>()
 const PUZZLE_CACHE_LIMIT = 64
@@ -137,9 +137,9 @@ function guess(
     action.correct &&
     findMember(ctx.state, canvas.drawerId)?.kind === 'human'
   ) {
-    const ink = MIN_HUMAN_INK[canvas.difficulty]
+    const ink = MIN_HUMAN_INK_BEFORE_BOT_SOLVES[canvas.difficulty]
     if (canvas.strokeCount < ink.strokes || canvas.inkLength < ink.length) {
-      retry(BOT_ANSWER_RETRY_MS)
+      retry(BOT_RECHECKS_THIN_DRAWING_AFTER_MS)
       return
     }
   }

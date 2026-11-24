@@ -3,13 +3,13 @@ import { TEAM_IDS } from '../types'
 import { dropBotCanvas, planBotDraftPick, planBotsForCanvas } from './bots'
 import { RECONNECT_GRACE_MS, SHOWDOWN_BOT_CARD_BUDGET_MS } from './constants'
 import type { RoomContext } from './context'
-import { updateShowdownTeam, updateStats, updateTeamRound } from './context'
+import { updateShowdownTeam, updateTeamRound } from './context'
 import { findMember, nextTeammate, teamRoster } from './members'
 import { chosenOption, sitOutIds } from './selectors'
 import { picksOwnWord } from './shared-word'
 import type { RoomMember, RoomState } from './types'
 
-function withFormer(
+function withFormerDrawer(
   former: readonly string[] | undefined,
   drawerId: string,
 ): string[] {
@@ -30,7 +30,7 @@ function handOffRound(
   updateTeamRound(ctx, team, (current) => ({
     ...current,
     drawerId: next.id,
-    formerDrawerIds: withFormer(current.formerDrawerIds, fromId),
+    formerDrawerIds: withFormerDrawer(current.formerDrawerIds, fromId),
     ...(current.highlightedWordId == null ? {} : { highlightedWordId: null }),
   }))
 
@@ -70,11 +70,7 @@ function handOffShowdownCard(
   updateShowdownTeam(ctx, team, (current) => ({
     ...current,
     drawerId: next.id,
-    formerDrawerIds: withFormer(current.formerDrawerIds, fromId),
-  }))
-  updateStats(ctx, next.id, (stats) => ({
-    ...stats,
-    showdownCardsDrawn: stats.showdownCardsDrawn + 1,
+    formerDrawerIds: withFormerDrawer(current.formerDrawerIds, fromId),
   }))
   dropBotCanvas(ctx, teamState.canvasId)
   planBotsForCanvas(ctx, {

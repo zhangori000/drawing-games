@@ -4,7 +4,6 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 
 export interface Pending {
   has(key: string): boolean
-  readonly any: boolean
   run(key: string, task: () => Promise<unknown>): Promise<boolean>
 }
 
@@ -30,7 +29,6 @@ export function usePending(): Pending {
   return useMemo(
     () => ({
       has: (key: string) => keys.includes(key),
-      any: keys.length > 0,
       run,
     }),
     [keys, run],

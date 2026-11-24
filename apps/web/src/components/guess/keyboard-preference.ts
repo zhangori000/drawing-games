@@ -8,10 +8,31 @@ export const COMPACT_KEYBOARD_KEY = 'dd.compactKeyboard'
 const CHANGE_EVENT = 'dd:compact-keyboard'
 const COARSE_POINTER = '(pointer: coarse)'
 
+let choiceMadeInThisTab: boolean | null = null
+
+export function rememberCompactKeyboardChoice(useCompact: boolean): void {
+  choiceMadeInThisTab = useCompact
+  writeString('local', COMPACT_KEYBOARD_KEY, useCompact ? '1' : '0')
+}
+
+export function compactKeyboardChoice(): boolean | null {
+  if (choiceMadeInThisTab !== null) return choiceMadeInThisTab
+  const stored = readString('local', COMPACT_KEYBOARD_KEY)
+  if (stored === '1') return true
+  if (stored === '0') return false
+  return null
+}
+
+function followChoiceMadeInAnotherTab(): void {
+  choiceMadeInThisTab = null
+}
+
 function subscribe(listener: () => void): () => void {
   const media = window.matchMedia(COARSE_POINTER)
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === COMPACT_KEYBOARD_KEY) listener()
+    if (event.key !== null && event.key !== COMPACT_KEYBOARD_KEY) return
+    followChoiceMadeInAnotherTab()
+    listener()
   }
   media.addEventListener('change', listener)
   window.addEventListener('storage', onStorage)
@@ -28,10 +49,7 @@ function isCoarsePointer(): boolean {
 }
 
 function readPreference(): boolean {
-  const stored = readString('local', COMPACT_KEYBOARD_KEY)
-  if (stored === '1') return true
-  if (stored === '0') return false
-  return isCoarsePointer()
+  return compactKeyboardChoice() ?? isCoarsePointer()
 }
 
 const serverFalse = () => false
@@ -46,7 +64,7 @@ export function useCompactKeyboardPreference(): readonly [
 ] {
   const enabled = useSyncExternalStore(subscribe, readPreference, serverFalse)
   const setEnabled = useCallback((next: boolean) => {
-    writeString('local', COMPACT_KEYBOARD_KEY, next ? '1' : '0')
+    rememberCompactKeyboardChoice(next)
     window.dispatchEvent(new Event(CHANGE_EVENT))
   }, [])
   return [enabled, setEnabled] as const

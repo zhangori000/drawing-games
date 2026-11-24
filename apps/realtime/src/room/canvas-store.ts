@@ -1,4 +1,10 @@
-import { createDrawingState, drawingReducer, type DrawingAction, type DrawingState } from '@drawing-games/drawing-model';
+import {
+	createDrawingState,
+	drawingReducer,
+	refusesNewStrokeBecauseIdsRanOut,
+	type DrawingAction,
+	type DrawingState,
+} from '@drawing-games/drawing-model';
 import type { TeamId } from '@drawing-games/game-core';
 import { drawingDocumentSchema } from '@drawing-games/protocol';
 
@@ -17,6 +23,7 @@ export interface CanvasLimits {
 
 export interface CanvasOpsResult {
 	readonly applied: readonly DrawingAction[];
+	readonly authorCorrections: readonly DrawingAction[];
 	readonly overLimit: boolean;
 	readonly documentChanged: boolean;
 }
@@ -49,16 +56,25 @@ export class CanvasStore {
 		const canvas = this.get(canvasId) ?? this.create(canvasId, team);
 		const before = canvas.drawing.document;
 		const applied: DrawingAction[] = [];
+		const authorCorrections: DrawingAction[] = [];
 		let overLimit = false;
 		for (const op of ops) {
 			const next = drawingReducer(canvas.drawing, op);
-			if (next === canvas.drawing) continue;
+			if (next === canvas.drawing) {
+				if (op.type === 'stroke.begin' && refusesNewStrokeBecauseIdsRanOut(canvas.drawing, op.strokeId)) {
+					overLimit = true;
+					authorCorrections.push(deleteStroke(op.strokeId));
+				}
+				continue;
+			}
 			if (this.grewPastLimit(canvas.drawing, next)) {
 				overLimit = true;
+				if (op.type === 'stroke.begin') authorCorrections.push(deleteStroke(op.strokeId));
 				if (op.type === 'stroke.append') {
-					const abandon: DrawingAction = { type: 'stroke.delete', strokeId: op.strokeId };
-					canvas.drawing = drawingReducer(canvas.drawing, abandon);
-					applied.push(abandon);
+					const abandonHalfDrawnStroke = deleteStroke(op.strokeId);
+					canvas.drawing = drawingReducer(canvas.drawing, abandonHalfDrawnStroke);
+					applied.push(abandonHalfDrawnStroke);
+					authorCorrections.push(abandonHalfDrawnStroke);
 				}
 				continue;
 			}
@@ -67,7 +83,7 @@ export class CanvasStore {
 		}
 		const documentChanged = canvas.drawing.document !== before;
 		if (documentChanged) this.dirty.add(canvasId);
-		return { applied, overLimit, documentChanged };
+		return { applied, authorCorrections, overLimit, documentChanged };
 	}
 
 	deleteAll(): void {
@@ -126,6 +142,10 @@ export class CanvasStore {
 		const points = pointCount(next);
 		return points > this.limits.maxPoints && points > pointCount(current);
 	}
+}
+
+function deleteStroke(strokeId: string): DrawingAction {
+	return { type: 'stroke.delete', strokeId };
 }
 
 export function strokeCount(drawing: DrawingState): number {

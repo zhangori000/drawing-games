@@ -157,9 +157,7 @@ export function DrawingSurface({
     event.preventDefault()
 
     const canvas = event.currentTarget
-    try {
-      canvas.setPointerCapture(event.pointerId)
-    } catch {}
+    capturePointerUnlessSyntheticOrReleased(canvas, event.pointerId)
     const point = normalizePointer(event, canvas.getBoundingClientRect())
 
     if (interactive.tool === 'eraser') {
@@ -258,6 +256,18 @@ export function DrawingSurface({
       </div>
     </div>
   )
+}
+
+function capturePointerUnlessSyntheticOrReleased(
+  canvas: HTMLCanvasElement,
+  pointerId: number,
+): 'captured' | 'not-capturable' {
+  try {
+    canvas.setPointerCapture(pointerId)
+    return 'captured'
+  } catch {
+    return 'not-capturable'
+  }
 }
 
 function samplesOf(

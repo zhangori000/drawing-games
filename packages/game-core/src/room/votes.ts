@@ -16,6 +16,7 @@ import {
 } from './selectors'
 import { effectiveHintUnlockSeconds, effectiveWordLengthMode } from './settings'
 import type {
+  MatchState,
   RoomMember,
   RoomState,
   SurrenderVoteState,
@@ -76,13 +77,31 @@ export function surrenderEligible(state: RoomState, team: TeamId): boolean {
   }).eligible
 }
 
+function joinedBeforeMatchStarted(
+  match: MatchState,
+  member: RoomMember,
+): boolean {
+  return member.joinedAtMs < match.startedAtMs
+}
+
+export function startedTheMatch(state: RoomState, member: RoomMember): boolean {
+  const match = state.match
+  if (match === null) return false
+  return match.startingMemberIds === undefined
+    ? joinedBeforeMatchStarted(match, member)
+    : match.startingMemberIds.includes(member.id)
+}
+
 export function surrenderElectorate(
   state: RoomState,
   team: TeamId,
   now: number,
 ): RoomMember[] {
   return teamRoster(state, team).filter(
-    (member) => member.kind === 'human' && isWithinGrace(member, now),
+    (member) =>
+      member.kind === 'human' &&
+      startedTheMatch(state, member) &&
+      isWithinGrace(member, now),
   )
 }
 
@@ -187,7 +206,7 @@ export interface VoteResolution {
   readonly atMs: number
 }
 
-function settledAtMs(state: RoomState): number {
+function latestRoomChangeAtMs(state: RoomState): number {
   return state.changedAtMs ?? state.lastActivityAtMs
 }
 
@@ -218,7 +237,7 @@ function hintResolution(state: RoomState, team: TeamId): VoteResolution | null {
   if (teamRound === null || unlocksAt === null) return null
   const votes = teamRound.hint.votes
   if (!hasYesVote(votes)) return null
-  const fromMs = Math.max(unlocksAt, settledAtMs(state))
+  const fromMs = Math.max(unlocksAt, latestRoomChangeAtMs(state))
   const atMs = earliestPass(state, team, fromMs, (nowMs) =>
     hintVotePasses(state, teamRound, votes, nowMs),
   )
@@ -232,7 +251,7 @@ function surrenderResolution(
   if (!surrenderEligible(state, team)) return null
   const votes = currentSurrenderVotes(state, team)
   if (!hasYesVote(votes)) return null
-  const fromMs = Math.max(state.phaseStartedAtMs, settledAtMs(state))
+  const fromMs = Math.max(state.phaseStartedAtMs, latestRoomChangeAtMs(state))
   const atMs = earliestPass(state, team, fromMs, (nowMs) =>
     surrenderVotePasses(state, team, votes, nowMs),
   )

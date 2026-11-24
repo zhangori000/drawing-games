@@ -8,8 +8,8 @@ leaks into game rules and makes a later move a rewrite.
 
 ### Stage 0: development
 
-- Run the Next.js client, Durable Object emulator, simulations, and browser
-  tests locally.
+- Run the Next.js client, Durable Object emulator, headless room tests, and
+  browser tests locally.
 - Use the public GitHub repository and standard GitHub-hosted CI runners.
 - Use the curated word bank; no AI account or API key is required.
 - Do not provision a database, queue, cache, analytics vendor, or account

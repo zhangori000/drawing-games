@@ -5,7 +5,6 @@ import {
   LETTER_TRAY_CELLS,
   renderLetterPuzzle,
   renderLooseLetter,
-  renderTextStrokes,
 } from './bot-font'
 import type { RoomSettings } from './settings'
 import { RoomDriver } from './test-driver'
@@ -125,9 +124,6 @@ describe('bot drawers', () => {
     expect(new Set(ids).size).toBe(ids.length)
     expect(ids.length).toBeLessThan(
       outline + puzzle.slots.flatMap((slot) => slot.glyph).length,
-    )
-    expect(ids.length - outline).toBeLessThan(
-      renderTextStrokes(drawnTerm).length,
     )
     expect(driver.teamRound('A').solution).toBeNull()
   })

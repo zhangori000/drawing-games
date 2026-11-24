@@ -10,8 +10,8 @@ export interface DrawingTools {
   readonly color: string
   readonly width: number
   setTool(tool: DrawingTool): void
-  setColor(color: string): void
-  setWidth(width: number): void
+  selectPenColor(color: string): void
+  selectPenWidth(width: number): void
 }
 
 export function useDrawingTools(): DrawingTools {
@@ -25,11 +25,11 @@ export function useDrawingTools(): DrawingTools {
       color,
       width,
       setTool,
-      setColor: (next: string) => {
+      selectPenColor: (next: string) => {
         setColorState(next)
         setTool('pen')
       },
-      setWidth: (next: number) => {
+      selectPenWidth: (next: number) => {
         setWidthState(next)
         setTool('pen')
       },

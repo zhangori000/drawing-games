@@ -111,18 +111,12 @@ function scoreSolve(
   const teamRound = round.teams[team]
   const settings = state.settings
   const deadline = round.drawingDeadlineAtMs ?? atMs
-  const base = getGuessScoreBreakdown({
+  return getGuessScoreBreakdown({
     secondsRemaining: (deadline - atMs) / 1000,
     roundSeconds: settings.drawingSeconds,
     difficulty: requireChosen(teamRound).difficulty,
-    usedWordLengthHint: false,
+    hintCost: teamRound.hint.revealed ? settings.hintCost : 0,
   })
-  const hintCost = teamRound.hint.revealed ? settings.hintCost : 0
-  return {
-    ...base,
-    hintCost,
-    total: Math.max(0, base.speedScore + base.difficultyBonus - hintCost),
-  }
 }
 
 function recordGuess(
@@ -193,7 +187,6 @@ export function solveRound(
         : Math.min(stats.fastestCorrectMs, elapsed),
     hardWordsSolved:
       stats.hardWordsSolved + (word.difficulty === 'hard' ? 1 : 0),
-    pointsWon: stats.pointsWon + breakdown.total,
   }))
   dropBotCanvas(ctx, teamRound.canvasId)
   const after = requireRound(ctx.state)

@@ -1,7 +1,7 @@
 import type { TeamId } from '../types'
 import { TEAM_IDS } from '../types'
 import { creditLinkedMember, markMatchCredited } from './account-effects'
-import { BOT_NAMES } from './constants'
+import { BOT_NAMES, MAX_STORED_MEMBERS_INCLUDING_LEFT } from './constants'
 import { handOffDrawerTurn, markLateJoiner } from './drawer-handoff'
 import type { RoomContext } from './context'
 import { patchState, reject, updateMatch, updateMember } from './context'
@@ -81,6 +81,12 @@ export function handleJoin(
   if (activeMembers(ctx.state).length >= MAX_ROOM_MEMBERS) {
     reject('ROOM_FULL', `This room is full (${MAX_ROOM_MEMBERS} players).`)
   }
+  if (ctx.state.members.length >= MAX_STORED_MEMBERS_INCLUDING_LEFT) {
+    reject(
+      'ROOM_FULL',
+      'Too many players have joined and left during this match. Join again when it ends.',
+    )
+  }
   const member: RoomMember = {
     id: command.memberId,
     kind: 'human',
@@ -144,6 +150,7 @@ export function handleLeave(
       ready: false,
       left: true,
       lastSeenAtMs: ctx.now,
+      memory: EMPTY_WORD_MEMORY,
     }))
     handOffDrawerTurn(ctx, member.id)
   }
@@ -230,6 +237,16 @@ export function handleSetReady(
   updateMember(ctx, actor.id, (member) => ({ ...member, ready: command.ready }))
 }
 
+function sameWordList(
+  left: readonly string[],
+  right: readonly string[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every((word, index) => word === right[index])
+  )
+}
+
 export function handleUpdateSettings(
   ctx: RoomContext,
   command: Command<'lobby.update-settings'>,
@@ -241,8 +258,13 @@ export function handleUpdateSettings(
     command.patch,
   )
   if (settingsEqual(settings, ctx.state.settings)) return
+  const replacedCustomWords = !sameWordList(
+    settings.customWords,
+    ctx.state.settings.customWords,
+  )
   patchState(ctx, {
     settings,
+    ...(replacedCustomWords ? { customWordsOwnerId: command.actorId } : {}),
     members: ctx.state.members.map((member) =>
       member.kind === 'human' && member.ready
         ? { ...member, ready: false }

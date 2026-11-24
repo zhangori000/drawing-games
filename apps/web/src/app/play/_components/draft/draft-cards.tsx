@@ -2,12 +2,22 @@
 
 import type { DraftOptionView } from '@drawing-games/game-core'
 import type { DraftReplacementReason } from '@drawing-games/protocol'
-import { useEffect, useEffectEvent, useState } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
 
-import { isEditableElement, isModalOpen } from '@/components/layout/editable'
+import {
+  activatesOnEnter,
+  isEditableElement,
+  isModalOpen,
+} from '@/components/layout/editable'
 import { cx } from '@/components/ui/cx'
+import { plural } from '@/lib/plural'
 
-import { difficultyStake, plural } from '../../_lib/format'
+import { difficultyStake } from '../../_lib/format'
 import { useRoomSession } from '../room-session'
 import { DifficultyChip } from '../shared/difficulty-chip'
 
@@ -26,8 +36,11 @@ export function DraftCards({
 }: DraftCardsProps) {
   const { actions, pending } = useRoomSession()
   const picking = options.some((option) => pending.has(`pick-${option.wordId}`))
-  const [tapped, setTapped] = useState<{ readonly wordId: string } | null>(null)
-  const highlightedId = tapped?.wordId ?? shared?.highlightedWordId ?? null
+  const [pendingCardHighlight, setPendingCardHighlight] = useState<{
+    readonly wordId: string
+  } | null>(null)
+  const highlightedId =
+    pendingCardHighlight?.wordId ?? shared?.highlightedWordId ?? null
   const highlighted =
     options.find((option) => option.wordId === highlightedId) ?? null
 
@@ -45,9 +58,9 @@ export function DraftCards({
     }
     if (picking) return
     const next = { wordId: option.wordId }
-    setTapped(next)
+    setPendingCardHighlight(next)
     const settle = () =>
-      setTapped((current) => (current === next ? null : current))
+      setPendingCardHighlight((current) => (current === next ? null : current))
     void actions.highlightWord(option.wordId).then(settle, settle)
   }
 
@@ -61,6 +74,7 @@ export function DraftCards({
       return
     if (isEditableElement(event.target) || isModalOpen()) return
     if (shared && event.key === 'Enter' && highlighted) {
+      if (activatesOnEnter(event.target)) return
       event.preventDefault()
       lock(highlighted)
       return
@@ -98,6 +112,7 @@ export function DraftCards({
               disabled={picking}
               replacementsLeft={replacementsLeft}
               onPick={() => pick(option)}
+              onLock={() => lock(option)}
               selected={shared ? option.wordId === highlightedId : undefined}
             />
           ) : (
@@ -108,6 +123,7 @@ export function DraftCards({
               disabled={picking}
               replacementsLeft={replacementsLeft}
               onPick={() => pick(option)}
+              onLock={() => lock(option)}
               selected={shared ? option.wordId === highlightedId : undefined}
             />
           ),
@@ -150,12 +166,22 @@ export function DraftCards({
   )
 }
 
+function lockOnPlainEnter(onLock: () => void) {
+  return (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== 'Enter') return
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    event.preventDefault()
+    onLock()
+  }
+}
+
 function OptionCard({
   option,
   index,
   disabled,
   replacementsLeft,
   onPick,
+  onLock,
   selected,
 }: {
   readonly option: DraftOptionView
@@ -163,6 +189,7 @@ function OptionCard({
   readonly disabled: boolean
   readonly replacementsLeft: number
   readonly onPick: () => void
+  readonly onLock: () => void
   readonly selected?: boolean | undefined
 }) {
   const [meaningShown, setMeaningShown] = useState(false)
@@ -189,6 +216,7 @@ function OptionCard({
         type="button"
         disabled={disabled || swapping}
         onClick={onPick}
+        onKeyDown={selected === true ? lockOnPlainEnter(onLock) : undefined}
         aria-label={pickLabel(option)}
         aria-pressed={selected}
         className="group flex min-h-36 flex-1 flex-col items-start gap-3 p-4 text-left transition hover:bg-[#fbf3cf] focus-visible:bg-[#fbf3cf] focus-visible:outline-none disabled:cursor-wait"
@@ -297,12 +325,14 @@ function OptionRow({
   disabled,
   replacementsLeft,
   onPick,
+  onLock,
   selected,
 }: {
   readonly option: DraftOptionView
   readonly disabled: boolean
   readonly replacementsLeft: number
   readonly onPick: () => void
+  readonly onLock: () => void
   readonly selected?: boolean | undefined
 }) {
   const [meaningShown, setMeaningShown] = useState(false)
@@ -332,6 +362,7 @@ function OptionRow({
           type="button"
           disabled={disabled || swapping}
           onClick={onPick}
+          onKeyDown={selected === true ? lockOnPlainEnter(onLock) : undefined}
           aria-label={pickLabel(option)}
           aria-pressed={selected}
           className="flex min-h-16 min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2 text-left transition hover:bg-[#fbf3cf] focus-visible:bg-[#fbf3cf] focus-visible:outline-none disabled:cursor-wait sm:flex-col sm:items-start sm:gap-1"

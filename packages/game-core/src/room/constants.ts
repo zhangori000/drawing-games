@@ -1,8 +1,10 @@
 import type { StrokeStyle } from '@drawing-games/drawing-model'
 
 export const RECONNECT_GRACE_MS = 10_000
-export const HOST_TRANSFER_MS = 15_000
-export const ABANDON_MATCH_MS = 60_000
+export const HOST_TRANSFER_AFTER_DISCONNECT_MS = 15_000
+export const ABANDON_MATCH_WITHOUT_HUMANS_AFTER_MS = 60_000
+
+export const MAX_STORED_MEMBERS_INCLUDING_LEFT = 64
 
 export const MAX_DISPLAY_NAME_LENGTH = 24
 export const FALLBACK_DISPLAY_NAME = 'Player'

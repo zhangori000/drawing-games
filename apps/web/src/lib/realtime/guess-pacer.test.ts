@@ -118,6 +118,26 @@ test('other rejections settle the guess and the queue moves on', async () => {
   expect(sent.map((s) => s.text)).toEqual(['apple', 'banana'])
 })
 
+test('a waiting guess that is no longer wanted is settled unsent, without delaying the next', async () => {
+  const { timers, sent, pacer } = setup()
+  let cardStillOpen = true
+  const outcomes: string[] = []
+  const submit = (text: string, isStillWanted?: () => boolean) =>
+    pacer.submit(text, isStillWanted).then(() => outcomes.push(text))
+  void submit('apple')
+  void submit('banana', () => cardStillOpen)
+  void submit('cherry', () => cardStillOpen)
+  void submit('date')
+
+  cardStillOpen = false
+  sent[0]?.resolve()
+  await flush()
+  timers.advance(GUESS_SPACING_MS)
+  await flush()
+  expect(sent.map((s) => s.text)).toEqual(['apple', 'date'])
+  expect(outcomes).toEqual(['apple', 'banana', 'cherry'])
+})
+
 test('cancel fails every guess still waiting', async () => {
   const { sent, pacer, outcomes, submit } = setup()
   void submit('apple')

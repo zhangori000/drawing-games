@@ -5,8 +5,8 @@ import { useState } from 'react'
 
 import { useDrawingTools } from '@/components/drawing/use-drawing-tools'
 import { GuessDock } from '@/components/guess/guess-dock'
+import { plural } from '@/lib/plural'
 
-import { plural } from '../../_lib/format'
 import { roundGuessClosedReason } from '../../_lib/guess-closed'
 import { turnPresenceNotice } from '../../_lib/presence'
 import { useRoomSession } from '../room-session'
@@ -18,14 +18,14 @@ import { GuessFeed, LatestTeamGuess, PresenceNote } from './guess-feed'
 import { OpponentChip, OpponentTile } from './opponent-tile'
 import { PlayLayout } from './play-layout'
 import { Scoreboard } from './scoreboard'
-import { useFreshFeedback } from './use-fresh-feedback'
+import { useFeedbackForCanvas } from './use-feedback-for-canvas'
 
 export function DrawingScreen({ round }: { readonly round: RoundView }) {
   const { me, view, actions } = useRoomSession()
   const mine = round.mine
   const opponent = round.opponent
   const [watching, setWatching] = useState(false)
-  const feedback = useFreshFeedback()
+  const feedback = useFeedbackForCanvas(round.mine?.canvasId ?? null)
   const tools = useDrawingTools()
 
   if (!mine || !opponent) return null

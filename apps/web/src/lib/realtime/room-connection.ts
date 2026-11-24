@@ -1,8 +1,10 @@
+import { MAX_DISPLAY_NAME_LENGTH } from '@drawing-games/game-core'
 import {
   PROTOCOL_VERSION,
   clientCommandSchema,
   messageTooLargeDetailsSchema,
   parseServerEventEnvelopeV1,
+  rateLimitDetailsSchema,
   recentWordIdsSchema,
   type ClientCommand,
   type CommandEnvelopeV1,
@@ -53,9 +55,10 @@ const CLOSE_REPLACED = 4001
 const CLOSE_REMOVED = 4003
 const CLOSE_NOT_FOUND = 4404
 export const DEFAULT_COMMAND_TIMEOUT_MS = 8_000
-export const STALE_AFTER_HIDDEN_MS = 30_000
-export const SOCKET_CONGESTION_BYTES = 256 * 1024
-export const FRESH_VIEW_WAIT_MS = 2_000
+export const SOCKET_SUSPECT_AFTER_HIDDEN_MS = 30_000
+export const SOCKET_CONGESTED_ABOVE_QUEUED_BYTES = 256 * 1024
+export const WAIT_FOR_FIRST_VIEW_AFTER_BIND_MS = 2_000
+const RATE_LIMIT_WAIT_WHEN_ROOM_NAMES_NONE_MS = 250
 
 const OPAQUE_TOKEN_PATTERN = /^[A-Za-z0-9_.-]{16,256}$/
 
@@ -66,9 +69,10 @@ interface PendingCommand {
   readonly resolve: (status: AckStatus) => void
   readonly reject: (error: RoomCommandError) => void
   timer: unknown
-  sentOn: WebSocketLike | null
+  lastSentSocket: WebSocketLike | null
   sentBytes: number
   readonly isCurrent: (() => boolean) | null
+  readonly resendWhenRateLimited: boolean
 }
 
 interface PendingJoin {
@@ -116,10 +120,12 @@ export class RoomConnection {
   private readonly pending = new Map<string, PendingCommand>()
   private clientSeq: number
   private lastRoomSeq = 0
-  private awaitingView = false
+  private awaitingFirstViewAfterBind = false
   private canvasSyncPending = false
-  private oversizeNamedOn: WebSocketLike | null = null
+  private socketWithIdentifiedOversizedCommand: WebSocketLike | null = null
   private viewWaitTimer: unknown = null
+  private resendingRateLimitedInOrder = false
+  private rateLimitWaitTimer: unknown = null
   private stopLifecycle: () => void = () => {}
 
   constructor(options: RoomConnectionOptions) {
@@ -169,11 +175,17 @@ export class RoomConnection {
   }
 
   canSendDrawing(): boolean {
-    return this.isBoundAndOpen() && !this.isCongested()
+    return (
+      this.isBoundAndOpen() &&
+      !this.isCongested() &&
+      !this.resendingRateLimitedInOrder
+    )
   }
 
   isCongested(): boolean {
-    return (this.socket?.bufferedAmount ?? 0) > SOCKET_CONGESTION_BYTES
+    return (
+      (this.socket?.bufferedAmount ?? 0) > SOCKET_CONGESTED_ABOVE_QUEUED_BYTES
+    )
   }
 
   connect(): void {
@@ -188,7 +200,7 @@ export class RoomConnection {
   }
 
   dispose(): void {
-    if (this.state.status === 'closed') return
+    if (this.isDisposed()) return
     this.stopLifecycle()
     this.clearReconnectTimer()
     this.dropSocket(CLOSE_NORMAL)
@@ -202,7 +214,7 @@ export class RoomConnection {
       this.openSocket()
       return
     }
-    const stale = (info.hiddenForMs ?? 0) >= STALE_AFTER_HIDDEN_MS
+    const stale = (info.hiddenForMs ?? 0) >= SOCKET_SUSPECT_AFTER_HIDDEN_MS
     if (stale && this.socket && !this.isTerminal()) {
       this.attempt = 0
       this.openSocket()
@@ -222,7 +234,10 @@ export class RoomConnection {
       return
     }
     if (!this.bound || this.canvasSyncPending) return
-    if (this.oversizeNamedOn !== null && this.oversizeNamedOn === this.socket) {
+    if (
+      this.socketWithIdentifiedOversizedCommand !== null &&
+      this.socketWithIdentifiedOversizedCommand === this.socket
+    ) {
       return
     }
     this.canvasSyncPending = true
@@ -258,7 +273,10 @@ export class RoomConnection {
     const parsed = clientCommandSchema.safeParse(command)
     if (!parsed.success) {
       return Promise.reject(
-        new RoomCommandError('BAD_COMMAND', 'Pick a name with 1–24 letters.'),
+        new RoomCommandError(
+          'BAD_COMMAND',
+          `Pick a name with 1–${MAX_DISPLAY_NAME_LENGTH} letters.`,
+        ),
       )
     }
 
@@ -323,11 +341,8 @@ export class RoomConnection {
   }
 
   async leave(): Promise<void> {
-    if (this.bound) {
-      try {
-        await this.send({ type: 'room.leave' })
-      } catch {}
-    }
+    if (this.bound) await this.tellRoomWeAreLeaving()
+    if (this.isDisposed()) return
     if (this.seat) this.seats.forgetSeat(this.roomCode, this.seat.memberId)
     this.seat = null
     this.failPending('CLOSED', 'You left the room.')
@@ -362,9 +377,10 @@ export class RoomConnection {
         resolve,
         reject,
         timer: null,
-        sentOn: null,
+        lastSentSocket: null,
         sentBytes: 0,
         isCurrent: options.isCurrent ?? null,
+        resendWhenRateLimited: options.resendWhenRateLimited ?? false,
       }
       const timeoutMs =
         options.timeoutMs === undefined
@@ -380,13 +396,31 @@ export class RoomConnection {
               { retryable: true, commandId },
             ),
           )
+          this.resendOldestRateLimitedCommand()
         }, timeoutMs)
       }
       this.pending.set(commandId, entry)
-      if (this.isBoundAndOpen() && !this.waitsForView(entry)) {
+      if (
+        this.isBoundAndOpen() &&
+        !this.waitsForView(entry) &&
+        !this.waitsBehindRateLimitedCommand(entry)
+      ) {
         this.writeCommand(entry)
       }
     })
+  }
+
+  private async tellRoomWeAreLeaving(): Promise<'told' | 'unreachable'> {
+    try {
+      await this.send({ type: 'room.leave' })
+      return 'told'
+    } catch {
+      return 'unreachable'
+    }
+  }
+
+  private isDisposed(): boolean {
+    return this.state.status === 'closed'
   }
 
   private isTerminal(): boolean {
@@ -454,16 +488,15 @@ export class RoomConnection {
     socket.onmessage = null
     socket.onclose = null
     socket.onerror = null
-    try {
-      socket.close(code)
-    } catch {}
+    closeUnlessAlreadyClosing(socket, code)
   }
 
   private unbind(): void {
     this.bound = false
-    this.awaitingView = false
+    this.awaitingFirstViewAfterBind = false
     this.clearViewWait()
     this.clearHandshake()
+    this.stopResendingRateLimitedInOrder()
   }
 
   private beginHandshake(): void {
@@ -508,7 +541,7 @@ export class RoomConnection {
     this.handshake = handshake
     if (kind === 'join') this.setState({ status: 'joining' })
 
-    writeTo(socket, data)
+    sendUnlessSocketIsClosing(socket, data)
   }
 
   private buildJoinCommand(params: JoinParams): JoinCommand {
@@ -548,36 +581,73 @@ export class RoomConnection {
       }
     }
 
-    this.awaitingView = true
+    this.awaitingFirstViewAfterBind = true
     this.clearViewWait()
     this.viewWaitTimer = this.timers.setTimeout(() => {
       this.viewWaitTimer = null
       this.releaseAfterView()
-    }, FRESH_VIEW_WAIT_MS)
+    }, WAIT_FOR_FIRST_VIEW_AFTER_BIND_MS)
 
     const socket = this.socket
     this.setState({ status: 'open', savedSeat: null })
     for (const entry of [...this.pending.values()]) {
       if (!this.isBoundAndOpen() || this.socket !== socket) break
-      if (entry.sentOn === socket || this.waitsForView(entry)) continue
+      if (entry.lastSentSocket === socket || this.waitsForView(entry)) continue
       this.writeCommand(entry)
     }
   }
 
   private waitsForView(entry: PendingCommand): boolean {
-    return this.awaitingView && entry.isCurrent !== null
+    return this.awaitingFirstViewAfterBind && entry.isCurrent !== null
   }
 
   private releaseAfterView(): void {
-    if (!this.awaitingView) return
-    this.awaitingView = false
+    if (!this.awaitingFirstViewAfterBind) return
+    this.awaitingFirstViewAfterBind = false
     this.clearViewWait()
     const socket = this.socket
     for (const entry of [...this.pending.values()]) {
       if (!this.isBoundAndOpen() || this.socket !== socket) break
-      if (entry.isCurrent === null || entry.sentOn === socket) continue
+      if (entry.isCurrent === null || entry.lastSentSocket === socket) continue
+      if (this.waitsBehindRateLimitedCommand(entry)) continue
       this.writeCommand(entry)
     }
+    this.resendOldestRateLimitedCommand()
+  }
+
+  private waitsBehindRateLimitedCommand(entry: PendingCommand): boolean {
+    return this.resendingRateLimitedInOrder && entry.resendWhenRateLimited
+  }
+
+  private holdForResendAfter(entry: PendingCommand, waitMs: number): void {
+    entry.lastSentSocket = null
+    entry.sentBytes = 0
+    this.resendingRateLimitedInOrder = true
+    if (this.rateLimitWaitTimer !== null) return
+    this.rateLimitWaitTimer = this.timers.setTimeout(() => {
+      this.rateLimitWaitTimer = null
+      this.resendOldestRateLimitedCommand()
+    }, waitMs)
+  }
+
+  private resendOldestRateLimitedCommand(): void {
+    if (!this.resendingRateLimitedInOrder) return
+    if (this.rateLimitWaitTimer !== null || !this.isBoundAndOpen()) return
+    const socket = this.socket
+    for (const entry of [...this.pending.values()]) {
+      if (!entry.resendWhenRateLimited) continue
+      if (entry.lastSentSocket === socket || this.waitsForView(entry)) return
+      this.writeCommand(entry)
+      if (entry.lastSentSocket === socket) return
+    }
+    this.resendingRateLimitedInOrder = false
+  }
+
+  private stopResendingRateLimitedInOrder(): void {
+    this.resendingRateLimitedInOrder = false
+    if (this.rateLimitWaitTimer === null) return
+    this.timers.clearTimeout(this.rateLimitWaitTimer)
+    this.rateLimitWaitTimer = null
   }
 
   private clearViewWait(): void {
@@ -613,9 +683,9 @@ export class RoomConnection {
       this.rejectTooLarge(entry)
       return
     }
-    entry.sentOn = socket
+    entry.lastSentSocket = socket
     entry.sentBytes = bytes
-    writeTo(socket, data)
+    sendUnlessSocketIsClosing(socket, data)
   }
 
   private encodeEnvelope(
@@ -694,10 +764,12 @@ export class RoomConnection {
       return
     }
     const entry = this.pending.get(commandId)
-    if (!entry) return
-    this.pending.delete(commandId)
-    this.timers.clearTimeout(entry.timer)
-    entry.resolve(status)
+    if (entry) {
+      this.pending.delete(commandId)
+      this.timers.clearTimeout(entry.timer)
+      entry.resolve(status)
+    }
+    this.resendOldestRateLimitedCommand()
   }
 
   private handleProtocolError(event: ErrorServerEvent): void {
@@ -735,10 +807,15 @@ export class RoomConnection {
     }
 
     const entry = event.commandId ? this.pending.get(event.commandId) : null
+    if (entry && event.code === 'RATE_LIMITED' && entry.resendWhenRateLimited) {
+      this.holdForResendAfter(entry, rateLimitWaitMs(event))
+      return
+    }
     if (entry) {
       this.pending.delete(entry.commandId)
       this.timers.clearTimeout(entry.timer)
       entry.reject(error)
+      this.resendOldestRateLimitedCommand()
       return
     }
 
@@ -747,8 +824,8 @@ export class RoomConnection {
 
   private handleMessageTooLarge(commandId: string | undefined): void {
     const entry = commandId === undefined ? null : this.pending.get(commandId)
-    if (!entry || entry.sentOn !== this.socket) return
-    this.oversizeNamedOn = entry.sentOn
+    if (!entry || entry.lastSentSocket !== this.socket) return
+    this.socketWithIdentifiedOversizedCommand = entry.lastSentSocket
     this.rejectTooLarge(entry)
   }
 
@@ -788,7 +865,7 @@ export class RoomConnection {
       view: state,
       memberId: me?.memberId ?? this.state.memberId,
     })
-    if (this.awaitingView) this.releaseAfterView()
+    if (this.awaitingFirstViewAfterBind) this.releaseAfterView()
   }
 
   private handleDomainEvent(name: string, payload: unknown): void {
@@ -819,8 +896,8 @@ export class RoomConnection {
       this.enterRemoved()
       return
     }
-    const oversizeNamed = this.oversizeNamedOn === socket
-    this.oversizeNamedOn = null
+    const oversizeNamed = this.socketWithIdentifiedOversizedCommand === socket
+    this.socketWithIdentifiedOversizedCommand = null
     if (code === CLOSE_TOO_LARGE && !oversizeNamed) {
       this.dropOversizedCommand(socket)
     }
@@ -841,7 +918,7 @@ export class RoomConnection {
   private dropOversizedCommand(socket: WebSocketLike): void {
     let largest: PendingCommand | null = null
     for (const entry of this.pending.values()) {
-      if (entry.sentOn !== socket) continue
+      if (entry.lastSentSocket !== socket) continue
       if (!largest || entry.sentBytes > largest.sentBytes) largest = entry
     }
     if (largest) this.rejectTooLarge(largest)
@@ -923,10 +1000,28 @@ export class RoomConnection {
   }
 }
 
-function writeTo(socket: WebSocketLike, data: string): void {
+function sendUnlessSocketIsClosing(
+  socket: WebSocketLike,
+  data: string,
+): 'written' | 'left-for-resend-after-reconnect' {
   try {
     socket.send(data)
-  } catch {}
+    return 'written'
+  } catch {
+    return 'left-for-resend-after-reconnect'
+  }
+}
+
+function closeUnlessAlreadyClosing(
+  socket: WebSocketLike,
+  code: number,
+): 'closed' | 'was-already-closing' {
+  try {
+    socket.close(code)
+    return 'closed'
+  } catch {
+    return 'was-already-closing'
+  }
 }
 
 function isMessageTooLarge(event: ErrorServerEvent): boolean {
@@ -934,6 +1029,13 @@ function isMessageTooLarge(event: ErrorServerEvent): boolean {
     event.code === 'BAD_COMMAND' &&
     messageTooLargeDetailsSchema.safeParse(event.details).success
   )
+}
+
+function rateLimitWaitMs(event: ErrorServerEvent): number {
+  const details = rateLimitDetailsSchema.safeParse(event.details)
+  return details.success
+    ? details.data.retryAfterMs
+    : RATE_LIMIT_WAIT_WHEN_ROOM_NAMES_NONE_MS
 }
 
 function syncFallsBack(error: RoomCommandError): boolean {

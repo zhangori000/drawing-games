@@ -11,12 +11,12 @@ import {
 import { useCountdown } from '@/components/ui/countdown'
 import { cx } from '@/components/ui/cx'
 import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
+import { plural } from '@/lib/plural'
 
 import {
   difficultyMultiplierLabel,
   difficultyStake,
   multipliesScore,
-  plural,
 } from '../../_lib/format'
 import { roundRoles } from '../../_lib/round-roles'
 import { useCompactScreen } from '../../_lib/use-media-query'

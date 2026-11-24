@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { RECONNECT_GRACE_MS, SURRENDER_VOTE_WINDOW_MS } from './constants'
 import { getNextWakeAtMs } from './engine'
-import { RoomDriver } from './test-driver'
+import { RoomDriver, startHumanRoom } from './test-driver'
 
 function hintRoom(seed = 21): {
   driver: RoomDriver
@@ -223,6 +223,82 @@ describe('surrender vote after the electorate shrinks', () => {
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.state.phase).toBe('word-draft')
     expect(driver.state.match?.endedReason).toBeNull()
+  })
+})
+
+describe('forfeit votes of members who joined after the match started', () => {
+  const LATE_TABS = ['tab1', 'tab2', 'tab3', 'tab4']
+
+  function joinLateOnTeamB(driver: RoomDriver): void {
+    driver.join('tab1', 'Tab 1', { team: 'B' })
+    driver.now += 1_000
+    for (const id of LATE_TABS.slice(1)) driver.join(id, id, { team: 'B' })
+  }
+
+  it('are refused, and never raise or meet the votes the team needs', () => {
+    const driver = startHumanRoom({ settings: { showdown: false } })
+    joinLateOnTeamB(driver)
+    for (const id of LATE_TABS) {
+      expect(
+        driver.fail({ type: 'surrender.vote', actorId: id, approve: true })
+          .message,
+      ).toBe('Only players who started this match can vote to forfeit it.')
+    }
+    expect(driver.state.phase).toBe('word-draft')
+    expect(driver.state.match?.endedAtMs).toBeNull()
+    expect(driver.view('tab1').surrender).toMatchObject({
+      team: 'B',
+      canVote: false,
+      votesFor: 0,
+      votesNeeded: 2,
+      open: false,
+    })
+    expect(driver.view('cy').surrender).toMatchObject({
+      canVote: true,
+      votesNeeded: 2,
+    })
+  })
+
+  it('do not stop the team’s original members from forfeiting', () => {
+    const driver = startHumanRoom({ settings: { showdown: false } })
+    joinLateOnTeamB(driver)
+    driver.ok({ type: 'surrender.vote', actorId: 'cy', approve: true })
+    expect(driver.state.phase).toBe('word-draft')
+    driver.ok({ type: 'surrender.vote', actorId: 'di', approve: true })
+    expect(driver.state.match).toMatchObject({
+      endedReason: 'surrender',
+      winner: 'A',
+    })
+  })
+
+  it('are told apart by join time in a match stored without its starting roster', () => {
+    const driver = new RoomDriver({ seed: 7 })
+    driver.join('ana', 'Ana', { team: 'A' })
+    driver.join('ben', 'Ben', { team: 'A' })
+    driver.join('cy', 'Cy', { team: 'B' })
+    driver.join('di', 'Di', { team: 'B' })
+    driver.readyAll()
+    driver.now += 1_000
+    driver.ok({ type: 'match.start', actorId: 'ana' })
+    const { startingMemberIds: _roster, ...matchStoredWithoutRoster } =
+      driver.state.match!
+    driver.state = { ...driver.state, match: matchStoredWithoutRoster }
+
+    driver.join('tab1', 'Tab 1', { team: 'B' })
+    expect(
+      driver.fail({ type: 'surrender.vote', actorId: 'tab1', approve: true })
+        .code,
+    ).toBe('NOT_ALLOWED')
+    expect(driver.view('cy').surrender).toMatchObject({
+      canVote: true,
+      votesNeeded: 2,
+    })
+    driver.ok({ type: 'surrender.vote', actorId: 'cy', approve: true })
+    driver.ok({ type: 'surrender.vote', actorId: 'di', approve: true })
+    expect(driver.state.match).toMatchObject({
+      endedReason: 'surrender',
+      winner: 'A',
+    })
   })
 })
 

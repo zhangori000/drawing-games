@@ -83,7 +83,11 @@ names and meanings in `types.ts` must hold.
 
 ### Membership and lobby
 
-- `member.join`: rejects with `ROOM_FULL` at 16 members. Names are trimmed,
+- `member.join`: rejects with `ROOM_FULL` at 16 members, and also once the
+  room stores `MAX_STORED_MEMBERS_INCLUDING_LEFT` (64) members counting the
+  ones who left during the running match ("Too many players have joined and
+  left during this match. Join again when it ends."), so a join/leave loop
+  cannot grow the stored state without limit. Names are trimmed,
   whitespace-collapsed, capped at 24 chars, and de-duplicated with a numeric
   suffix (`Mina 2`). The first human becomes host. A member joins the
   requested team if it has fewer than 8 members, otherwise the smaller team
@@ -99,8 +103,10 @@ the next one.`), no hint vote, not counted as a possible guesser for a
   late joiner. A showdown card's list resets with each new card.
 - `member.presence` updates `connected`/`lastSeenAtMs`.
 - `member.leave`: in the lobby the member is removed. Mid-match the member is
-  marked disconnected and left; they are removed when the room returns to the
-  lobby. A drawer who leaves mid-turn hands the turn over (see Drawer
+  marked disconnected and left, and their word memory is dropped (nothing
+  reads it after they leave; `accountId` and match stats stay for match-end
+  credit); they are removed when the room returns to the lobby or the next
+  match starts. A drawer who leaves mid-turn hands the turn over (see Drawer
   rotation). Host transfers to the earliest-joined connected human, else any
   human.
 - Host also transfers automatically when the host has been disconnected for
@@ -129,17 +135,20 @@ the next one.`), no hint vote, not counted as a possible guesser for a
   is `custom/<slug of the term>`, so re-tagging never makes a word new. There
   must be at least one enabled pack, unless `customWordsMode` is `only` and
   there are at least `2 × wordChoiceCount` custom words. Any accepted change
-  clears every human's ready flag.
+  clears every human's ready flag. A change that replaces the custom word
+  list records the acting host in `state.customWordsOwnerId`; only that
+  member is ever sent the list (see Projection secrecy).
 - `LobbyView` also forecasts repeats: `unusedWordCount` (pool words never
   drawn in this room, which survives rematches) and `repeatsFromRound`, the
   first round of the configured match whose cards could include a drawn
   word, i.e. the first round `r` with
-  `unusedWordCount − 2·(r − 1) < 2·(wordChoiceCount + replacementsPerDrawer)`
-  (`roundWordDemand`), or null. The lobby shows a warning instead of
+  `unusedWordCount − h·(r − 1) < h·(wordChoiceCount + replacementsPerDrawer)`
+  (`roundWordDemand`), or null, where `h` is the number of hands dealt and
+  words drawn per round: 1 with one shared word (`sharedWordOn`), otherwise 2. The lobby shows a warning instead of
   "words never come back" when it is set; it does not block Start.
   `difficultyShortfall` (Balanced mix only, `firstShortDifficulty`) is the
   earliest `{ difficulty, fromRound }` with
-  `freshOfDifficulty − 2·(r − 1) < 2·⌊wordChoiceCount / 3⌋`, i.e. from which
+  `freshOfDifficulty − h·(r − 1) < h·⌊wordChoiceCount / 3⌋`, i.e. from which
   round a hand may lack that difficulty, or null; the lobby can show it as
   a note (it never blocks Start).
   `freshWordCount` counts distinct pool words that neither the room nor any
@@ -385,7 +394,13 @@ increments per team draft. `canvas.reset` is emitted for both team canvases
   (`SURRENDER_PHASES`: word draft, drawing, results, Showdown), by either
   team, with no round minimum or deficit (`SURRENDER_RULES`, checked by
   `getSurrenderEligibility`). Two thirds (rounded up) of the team's human
-  members within reconnect grace must approve; bots never vote. Success ends
+  members within reconnect grace must approve; bots never vote. Only members
+  who started the match are voters (`startedTheMatch`: listed in
+  `match.startingMemberIds`, or, for a match stored before that list
+  existed, joined before `match.startedAtMs`); a later joiner's
+  `surrender.vote` is refused with `NOT_ALLOWED`, and they are left out of
+  `surrenderElectorate`, so their `SurrenderView` has `canVote` false and
+  they never raise `votesNeeded`. Success ends
   the match for the opponent; a round it stops is not scored or added to
   `match.history`. Each team's vote lives in `match.surrenderVotes[team]`
   (`match.surrender` is only read, for a room stored before both teams
@@ -447,7 +462,7 @@ increments per team draft. `canvas.reset` is emitted for both team canvases
   team and result (the account keeps one summary per room match, so a
   second summary would be dropped).
 - **Abandoned matches.** When no human is connected for 60 s
-  (`ABANDON_MATCH_MS`; at once if every human left) during a running match,
+  (`ABANDON_MATCH_WITHOUT_HUMANS_AFTER_MS`; at once if every human left) during a running match,
   due work abandons it: `match.abandoned` (internal) is set, `endedAtMs` is
   stamped with `endedReason: null`, bots stop, and the room returns to the
   lobby (left members pruned, ready flags cleared). No `account.match` is
@@ -512,7 +527,7 @@ by the reducer through `state.bots.schedule` and executed in `advanceRoom`;
   area. The decision is made when each item runs, from room state, so it
   stays deterministic. Showdown cards never show a length, so bots draw loose
   tiles there.
-- Bot guessers follow **one timing model whoever draws** (`SOLVE_MODEL`), so
+- Bot guessers follow **one timing model whoever draws** (`BOT_SOLVE_TIMING_BY_DIFFICULTY`), so
   both teams of a practice match play by the same clock: 1–3 clearly wrong
   guesses (other pool words), then the answer at a uniform share of the time
   budget by difficulty (easy 20–60 %, medium 30–70 %, hard 40–85 %), or, with
@@ -535,9 +550,15 @@ by the reducer through `state.bots.schedule` and executed in `advanceRoom`;
   never see their own term before round results, and no two seats on
   opposite teams together can narrow it to a single card (clues are withheld
   while cards are shown).
-- `settings.customWords` reaches only the current host, in every phase;
-  everyone else gets `[]` and `settings.customWordCount`. Drawn custom words
-  are revealed in results like any word; the rest of the list never is.
+- `settings.customWords` reaches only the member who supplied the list
+  (`state.customWordsOwnerId`, set to the host whose `lobby.update-settings`
+  last changed the list), in every phase, the lobby included; everyone else,
+  including a host who did not supply it, gets `[]` and
+  `settings.customWordCount`. A host transfer (`runHostTransfer`, or the
+  host leaving) never moves the list. A room stored before
+  `customWordsOwnerId` existed has no owner, so nobody receives its list
+  until a host replaces it. Drawn custom words are revealed in results like
+  any word; the rest of the list never is.
 - `close`/`partial` verdicts in the team feed reach only the guesser and the
   team's drawer; other teammates see those guesses as `wrong`.
 - Guess texts reach only the guesser's own team; correct guesses are shown
@@ -576,8 +597,9 @@ Non-members get previews during play and full access in results/stats.
   (never a member, nothing stored); a request-bound `accept()` closed during
   the fetch raised an uncaught "Network connection lost".
 - Per-address HTTP limits (`apps/realtime/src/client-limits.ts`, token
-  buckets keyed by `CF-Connecting-IP`, IPv6 by /64): `POST /rooms` 30 back to
-  back then one per 2 s; room lookups (`GET /rooms/:code` and socket
+  buckets keyed by `CF-Connecting-IP`; IPv6 by /64, plus a second bucket per
+  /48 site worth 16 subscribers, so rotating through one site's /64s does
+  not multiply the limit): `POST /rooms` 30 back to back then one per 2 s; room lookups (`GET /rooms/:code` and socket
   upgrades together, against code probing) 120 then 2/s. Over the limit:
   `429 {error, code: 'RATE_LIMITED', retryAfterMs}` with `Retry-After`
   (exposed to browsers via `Access-Control-Expose-Headers`); a refused
@@ -585,14 +607,23 @@ Non-members get previews during play and full access in results/stats.
   (unit tests calling the Worker directly) or from loopback (a browser on the
   machine running `wrangler dev`, the e2e suite) are never limited. Buckets
   live in each isolate's memory (best effort, no config); a public deployment
-  should add a Cloudflare rate-limiting rule for global limits.
+  should add a Cloudflare rate-limiting rule for global limits. Each limiter
+  tracks 10,000 keys. A full limiter forgets a key only when that key's
+  bucket has refilled, and otherwise puts new keys in one shared bucket, so
+  flooding it with addresses never hands anyone a fresh allowance.
 - Handshake: the first command on a socket must be `room.join` or
   `room.resume`. Join generates a member id and a 32-byte resume token, stores
   only `SHA-256(token)`, sends `session.issued` privately, then a snapshot and
   canvases. Resume looks up the hash; unknown or removed seats get
   `UNAUTHORIZED` so the browser can show the join screen. Only one live socket
   per member: a newer socket closes the older one with code 4001 (the client
-  must not auto-reconnect after 4001).
+  must not auto-reconnect after 4001). A member has one resume token at a
+  time: issuing a new one deletes the old (`replaceMemberSession`). A
+  `room.join` that repeats a logged command id takes that seat only when its
+  signature matches, and a join's signature covers the joining `sessionId`
+  as well as the command; anything else is refused before any account
+  lookup. Web clients make session and command ids from
+  `crypto.getRandomValues` only (`randomId`, 132 bits).
 - Handshake deadline: a socket that is not bound to a member (never joined,
   or its member left) is closed with code 4008 `HANDSHAKE_TIMEOUT_MS` (30 s)
   after it connected or was unbound. The attachment stores
@@ -610,16 +641,26 @@ Non-members get previews during play and full access in results/stats.
   20/s and resends its whole backlog after a reconnect). Over budget the
   command gets `protocol.error` `RATE_LIMITED`, `retryable: true`,
   `details: {retryAfterMs}` (`rateLimitDetailsSchema`); it is not applied or
-  logged, so resending it unchanged after the delay is safe. Resends of
-  commands already in the command log are answered without spending budget.
+  logged, so resending it unchanged after the delay is safe. Only an exact
+  resend (same member, same signature) of a logged command is answered
+  without spending budget. Any other reuse of a logged command id is
+  charged, then refused with `BAD_COMMAND`.
   Budgets are memory only (a woken room starts full).
-- Every command is de-duplicated by `commandId` (bounded table, newest 1000),
-  including drawing batches, because undo/redo/clear are not idempotent.
+- Every command is de-duplicated by `commandId`, including drawing batches,
+  because undo/redo/clear are not idempotent. The log keeps each member's
+  newest 1,040 records (`COMMAND_LOG_RECORDS_PER_MEMBER`, four full bursts),
+  so one member's flood cannot push another member's records out, and a
+  member's records go when they leave.
+- A command that awaited anything (its signature hash, an account check) is
+  applied only if its socket is still bound to the same member afterwards
+  (`isStillBoundTo`), and the command log is read again before the write.
 - After each accepted change: persist state, run effects, ack the sender,
   then send each bound socket its own `projectRoomView` — skipped when
   identical to the last view sent to that socket.
 - Canvas effects apply ops with the drawing-model reducer, cap each canvas at
-  400 strokes / 20,000 points, persist the document (without undo history)
+  400 strokes / 20,000 points and 4,000 stroke ids over its life
+  (`MAX_STROKE_IDS_EVER_ACCEPTED_PER_CANVAS`; `__proto__` is never a stroke
+  id), persist the document (without undo history)
   after semantic ops, and fan out ops to sockets with full access except the
   sender's own socket. Previews are computed with `computeCanvasPreview` and
   throttled to at most one per canvas per 800 ms. When access widens (a team
@@ -636,7 +677,10 @@ Non-members get previews during play and full access in results/stats.
   and falls back to a fresh bind if the room refuses it (an older room
   answers `BAD_COMMAND`) or does not answer within 8 s.
 - Client messages are UTF-8 JSON of at most 64 KiB
-  (`MAX_COMMAND_MESSAGE_BYTES`, shared by room and client). A message that
+  (`MAX_COMMAND_MESSAGE_BYTES`, shared by room and client). Every protocol
+  string is length-capped before any pattern or refinement runs
+  (`stringCappedBeforeAnyPatternRuns`), and custom-word difficulty tags are
+  read with a linear scan, not a regular expression. A message that
   cannot be decoded gets `BAD_COMMAND`, naming its `commandId` when one can
   be read cheaply from the first 512 characters (`sniffCommandId`; the
   message is never parsed). An oversized one gets `BAD_COMMAND` "Commands
@@ -659,7 +703,11 @@ Non-members get previews during play and full access in results/stats.
 
 - `POST /accounts {username, password, displayName?}` → `201 {token, profile}`
   or `409 USERNAME_TAKEN`. `POST /accounts/session` logs in (`401` on bad
-  credentials; `429` after 8 failures in 10 minutes). `DELETE
+  credentials; `429` once one client network, the /48 for IPv6, has failed 8
+  times in 10 minutes, which locks only that network, or once all networks
+  together have failed 80 times, which locks the account). An attempt is
+  counted before the password is checked, and a success clears only that
+  network's count. `DELETE
 /accounts/session` logs out the bearer token. `GET /accounts/me` returns
   `AccountProfileView`. `PATCH /accounts/me {displayName}`.
 - Per-address limits on top of the per-account lockout, counted only once

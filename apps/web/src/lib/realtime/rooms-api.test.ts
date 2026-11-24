@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 
 import { MISSING_ROOM_INFO, RoomsApiError, parseRoomInfo } from './rooms-api'
 import {
-  ROOM_INFO_BACKOFF_MS,
+  ROOM_INFO_POLL_AFTER_FAILURE_MS,
   ROOM_INFO_POLL_MS,
   roomInfoPollDelayMs,
 } from './use-room-info'
@@ -82,7 +82,7 @@ test('room info: a body that is not an object is an error', () => {
 
 test('room info polling backs off after a failed lookup', () => {
   expect(roomInfoPollDelayMs(false)).toBe(ROOM_INFO_POLL_MS)
-  expect(roomInfoPollDelayMs(true)).toBe(ROOM_INFO_BACKOFF_MS)
+  expect(roomInfoPollDelayMs(true)).toBe(ROOM_INFO_POLL_AFTER_FAILURE_MS)
   expect(ROOM_INFO_POLL_MS).toBeGreaterThanOrEqual(3_000)
-  expect(ROOM_INFO_BACKOFF_MS).toBeGreaterThan(ROOM_INFO_POLL_MS)
+  expect(ROOM_INFO_POLL_AFTER_FAILURE_MS).toBeGreaterThan(ROOM_INFO_POLL_MS)
 })

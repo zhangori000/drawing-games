@@ -1,9 +1,9 @@
 import type { WordDifficulty } from '@drawing-games/game-core'
 
 import { cx } from '@/components/ui/cx'
+import { DIFFICULTY_LABELS } from '@/lib/difficulty-labels'
 
 import {
-  DIFFICULTY_LABELS,
   UNRATED_LABEL,
   difficultyMultiplierLabel,
   multipliesScore,
@@ -17,7 +17,7 @@ const STYLES: Readonly<Record<WordDifficulty, string>> = {
 
 const UNRATED_STYLE = 'bg-white text-[#181713]'
 
-const PIPS: Readonly<Record<WordDifficulty, number>> = {
+const FILLED_PIPS_BY_DIFFICULTY: Readonly<Record<WordDifficulty, number>> = {
   easy: 1,
   medium: 2,
   hard: 3,
@@ -94,7 +94,9 @@ function Pips({ difficulty }: { readonly difficulty: WordDifficulty }) {
           key={pip}
           className={cx(
             'block size-1.5 rounded-full',
-            pip <= PIPS[difficulty] ? 'bg-current' : 'bg-current opacity-20',
+            pip <= FILLED_PIPS_BY_DIFFICULTY[difficulty]
+              ? 'bg-current'
+              : 'bg-current opacity-20',
           )}
         />
       ))}

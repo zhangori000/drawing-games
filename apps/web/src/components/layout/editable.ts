@@ -24,6 +24,16 @@ export function isEditableElement(
   return false
 }
 
+const ENTER_ACTIVATED_CONTROLS =
+  'button, a[href], summary, input, select, textarea, [role="button"], [role="link"]'
+
+export function activatesOnEnter(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest(ENTER_ACTIVATED_CONTROLS) !== null
+  )
+}
+
 export function isModalOpen(): boolean {
   return document.querySelector('dialog[open]') !== null
 }

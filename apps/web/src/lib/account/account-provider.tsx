@@ -21,6 +21,8 @@ import {
 import * as api from './api'
 import {
   clearAccountToken,
+  clearAccountTokenIfStillCurrent,
+  isCurrentAccountToken,
   readAccountToken,
   subscribeAccountToken,
   writeAccountToken,
@@ -89,9 +91,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [errorEntry, setErrorEntry] = useState<ErrorEntry | null>(null)
   const lastRefreshAt = useRef(0)
 
-  const applyLoad = useCallback((currentToken: string, result: LoadResult) => {
+  const applyLoad = useCallback((requestToken: string, result: LoadResult) => {
+    if (!isCurrentAccountToken(requestToken)) return
     if (result.kind === 'profile') {
-      setProfileEntry({ token: currentToken, profile: result.profile })
+      setProfileEntry({ token: requestToken, profile: result.profile })
       setErrorEntry(null)
       return
     }
@@ -101,14 +104,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       setErrorEntry(null)
       return
     }
-    setErrorEntry({ token: currentToken, message: result.message })
+    setErrorEntry({ token: requestToken, message: result.message })
   }, [])
 
   const load = useCallback(
-    (currentToken: string) => {
+    (requestToken: string) => {
       lastRefreshAt.current = Date.now()
-      return fetchProfile(currentToken).then((result) =>
-        applyLoad(currentToken, result),
+      return fetchProfile(requestToken).then((result) =>
+        applyLoad(requestToken, result),
       )
     },
     [applyLoad],
@@ -136,12 +139,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('focus', onFocus)
   }, [token, load])
 
-  const handleAuthFailure = useCallback((error: unknown) => {
-    if (error instanceof api.AccountApiError && error.status === 401) {
-      clearAccountToken()
-      setProfileEntry(null)
-    }
-  }, [])
+  const signOutIfSessionWasRejected = useCallback(
+    (requestToken: string, error: unknown) => {
+      const rejected =
+        error instanceof api.AccountApiError && error.status === 401
+      if (rejected && clearAccountTokenIfStillCurrent(requestToken)) {
+        setProfileEntry(null)
+      }
+    },
+    [],
+  )
 
   const value = useMemo<AccountContextValue>(() => {
     const profile =
@@ -195,15 +202,17 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         }
         try {
           const updated = await api.updateDisplayName(current, displayName)
-          setProfileEntry({ token: current, profile: updated })
+          if (isCurrentAccountToken(current)) {
+            setProfileEntry({ token: current, profile: updated })
+          }
           return updated
         } catch (error) {
-          handleAuthFailure(error)
+          signOutIfSessionWasRejected(current, error)
           throw error
         }
       },
     }
-  }, [token, profileEntry, errorEntry, load, handleAuthFailure])
+  }, [token, profileEntry, errorEntry, load, signOutIfSessionWasRejected])
 
   return <AccountContext value={value}>{children}</AccountContext>
 }

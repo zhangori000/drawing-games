@@ -10,9 +10,9 @@ export interface SocketEntry {
 	readonly sessionId: string;
 	memberId: string | null;
 	unboundSinceMs: number;
-	lastView: string | null;
-	full: Set<string>;
-	preview: Set<string>;
+	lastSentViewJsonWithoutSeq: string | null;
+	sentFullCanvasIds: Set<string>;
+	sentPreviewCanvasIds: Set<string>;
 }
 
 export interface BoundSocket {
@@ -77,8 +77,16 @@ export class SocketRegistry {
 			.map((socket) => socket.ws);
 	}
 
+	isOpen(ws: WebSocket): boolean {
+		return ws.readyState === READY_STATE_OPEN;
+	}
+
 	canHandshake(ws: WebSocket): boolean {
-		return ws.readyState === READY_STATE_OPEN && this.entry(ws)?.memberId === null;
+		return this.isOpen(ws) && this.entry(ws)?.memberId === null;
+	}
+
+	isStillBoundTo(ws: WebSocket, memberId: string): boolean {
+		return this.isOpen(ws) && this.entry(ws)?.memberId === memberId;
 	}
 
 	memberIds(): Set<string> {
@@ -108,21 +116,26 @@ export class SocketRegistry {
 		for (const ws of this.ctx.getWebSockets()) {
 			const entry = this.entry(ws);
 			if (entry === null) continue;
-			entry.lastView = null;
-			entry.full = new Set();
-			entry.preview = new Set();
+			entry.lastSentViewJsonWithoutSeq = null;
+			entry.sentFullCanvasIds = new Set();
+			entry.sentPreviewCanvasIds = new Set();
 		}
 	}
 
 	private persist(ws: WebSocket, attachment: SocketAttachment): void {
-		try {
-			ws.serializeAttachment(attachment);
-		} catch {}
+		attemptOnSocketThatMayHaveClosed(() => ws.serializeAttachment(attachment));
 	}
 }
 
 function freshEntry(sessionId: string, memberId: string | null, unboundSinceMs: number): SocketEntry {
-	return { sessionId, memberId, unboundSinceMs, lastView: null, full: new Set(), preview: new Set() };
+	return {
+		sessionId,
+		memberId,
+		unboundSinceMs,
+		lastSentViewJsonWithoutSeq: null,
+		sentFullCanvasIds: new Set(),
+		sentPreviewCanvasIds: new Set(),
+	};
 }
 
 function readAttachment(ws: WebSocket): SocketAttachment | null {
@@ -137,14 +150,21 @@ function readAttachment(ws: WebSocket): SocketAttachment | null {
 		: { sessionId: sessionId.data, memberId };
 }
 
-export function safeSend(ws: WebSocket, data: string): void {
+type SocketAttempt = 'done' | 'socket-had-closed';
+
+function attemptOnSocketThatMayHaveClosed(operation: () => void): SocketAttempt {
 	try {
-		ws.send(data);
-	} catch {}
+		operation();
+		return 'done';
+	} catch {
+		return 'socket-had-closed';
+	}
+}
+
+export function safeSend(ws: WebSocket, data: string): void {
+	attemptOnSocketThatMayHaveClosed(() => ws.send(data));
 }
 
 export function safeClose(ws: WebSocket, code: number, reason: string): void {
-	try {
-		ws.close(code, reason);
-	} catch {}
+	attemptOnSocketThatMayHaveClosed(() => ws.close(code, reason));
 }

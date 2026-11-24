@@ -21,13 +21,14 @@ import {
 import { Button, buttonClassName } from '@/components/ui/button'
 import { cx } from '@/components/ui/cx'
 import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
+import { plural } from '@/lib/plural'
 
 import {
   finalAccountStatus,
   playedFinishedMatch,
   type FinalAccountStatus,
 } from '../../_lib/account-status'
-import { finalResultLine, formatSeconds, plural } from '../../_lib/format'
+import { finalResultLine, formatSeconds } from '../../_lib/format'
 import { useRoomSession } from '../room-session'
 import { DifficultyChip } from '../shared/difficulty-chip'
 import { Eyebrow, PAGE_CLASS, ScrollPane } from '../shared/layout'
@@ -38,7 +39,8 @@ import { StatsTable } from './stats-table'
 export function FinalScreen({ final }: { readonly final: FinalView }) {
   const { me } = useRoomSession()
   const status = finalAccountStatus(me)
-  const [linking, setLinking] = useState<LinkPurpose | null>(null)
+  const [openAccountLinkPurpose, setOpenAccountLinkPurpose] =
+    useState<LinkPurpose | null>(null)
   const [justLinked, setJustLinked] = useState(false)
 
   return (
@@ -51,7 +53,7 @@ export function FinalScreen({ final }: { readonly final: FinalView }) {
             status={status}
             focusAfterLink={justLinked}
             onLink={() =>
-              setLinking(
+              setOpenAccountLinkPurpose(
                 status.kind === 'can-save' ? 'this-match' : 'next-matches',
               )
             }
@@ -74,11 +76,11 @@ export function FinalScreen({ final }: { readonly final: FinalView }) {
       </ScrollPane>
       <FinalActions final={final} />
       <AccountLinkModal
-        open={linking !== null}
-        purpose={linking ?? 'this-match'}
-        onClose={() => setLinking(null)}
+        open={openAccountLinkPurpose !== null}
+        purpose={openAccountLinkPurpose ?? 'this-match'}
+        onClose={() => setOpenAccountLinkPurpose(null)}
         onLinked={() => {
-          setLinking(null)
+          setOpenAccountLinkPurpose(null)
           setJustLinked(true)
         }}
       />

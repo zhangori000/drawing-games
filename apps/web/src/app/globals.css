@@ -12,11 +12,6 @@
   --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
 }
 
-/*
- * A countdown in its last seconds: a ring pulses out from the timer and it
- * nudges larger, once a second (`animate-urgent-pulse`). The text stays fully opaque (an opacity
- * pulse made ":08" hard to read); reduced motion turns it off.
- */
 @theme {
   --animate-urgent-pulse: urgent-pulse 1s ease-out infinite;
 
@@ -33,10 +28,6 @@
   }
 }
 
-/*
- * Base rules live in the base layer: unlayered CSS would beat every Tailwind
- * utility (e.g. `button { font: inherit }` silently cancelled `font-black`).
- */
 @layer base {
   html,
   body {
@@ -64,13 +55,6 @@
     font: inherit;
   }
 
-  /*
-   * No zoom on focus: iOS Safari zooms the page into any text field under
-   * 16px. On touch screens every typed-into field is at least 16px, even
-   * one that inherits a small label size or uses `text-xs`/`text-sm`
-   * (those utilities read these variables, so they resolve to 1rem here;
-   * larger sizes such as `text-lg` still apply).
-   */
   @media (pointer: coarse) {
     input:where(
       :not(

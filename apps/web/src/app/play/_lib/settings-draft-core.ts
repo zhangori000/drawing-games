@@ -8,8 +8,8 @@ export type SettingKey = keyof RoomSettings
 export interface DraftEntry {
   readonly value: RoomSettings[SettingKey]
   readonly phase: 'pending' | 'sent' | 'acked'
-  readonly token: number
-  readonly ackedFor: RoomSettings | null
+  readonly editRevision: number
+  readonly settingsSnapshotAtAck: RoomSettings | null
 }
 
 export type DraftEntries = Partial<Record<SettingKey, DraftEntry>>
@@ -23,7 +23,7 @@ export function entryList(entries: DraftEntries): [SettingKey, DraftEntry][] {
   })
 }
 
-export function takePending(
+export function collectAndMarkPendingEditsSent(
   entries: DraftEntries,
   server: RoomSettings,
 ): { readonly next: DraftEntries; readonly batch: DraftBatch } {
@@ -34,7 +34,10 @@ export function takePending(
       const sent: DraftEntry = { ...entry, phase: 'sent' }
       batch.push([key, sent])
       next[key] = sent
-    } else if (entry.phase === 'sent' || entry.ackedFor === server) {
+    } else if (
+      entry.phase === 'sent' ||
+      entry.settingsSnapshotAtAck === server
+    ) {
       next[key] = entry
     }
   }
@@ -50,9 +53,9 @@ export function settleBatch(
   const after: DraftEntries = { ...entries }
   for (const [key, sent] of batch) {
     const entry = after[key]
-    if (!entry || entry.token !== sent.token) continue
+    if (!entry || entry.editRevision !== sent.editRevision) continue
     if (accepted) {
-      after[key] = { ...entry, phase: 'acked', ackedFor: server }
+      after[key] = { ...entry, phase: 'acked', settingsSnapshotAtAck: server }
     } else {
       delete after[key]
     }
@@ -60,11 +63,13 @@ export function settleBatch(
   return after
 }
 
-export function stillCurrent(
+export function editsNotSupersededSinceSend(
   entries: DraftEntries,
   batch: DraftBatch,
 ): DraftBatch {
-  return batch.filter(([key, sent]) => entries[key]?.token === sent.token)
+  return batch.filter(
+    ([key, sent]) => entries[key]?.editRevision === sent.editRevision,
+  )
 }
 
 export function shouldRetryAlone(batch: DraftBatch, error: unknown): boolean {
@@ -81,7 +86,8 @@ export function mergeDraft(
 ): RoomSettings {
   let merged: RoomSettings = server
   for (const [key, entry] of entryList(entries)) {
-    if (entry.phase === 'acked' && entry.ackedFor !== server) continue
+    if (entry.phase === 'acked' && entry.settingsSnapshotAtAck !== server)
+      continue
     merged = { ...merged, [key]: entry.value }
   }
   return merged

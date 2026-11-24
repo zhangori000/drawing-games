@@ -18,21 +18,22 @@ export interface CanvasBatch {
 	readonly canvasId: string;
 	readonly team: TeamId;
 	readonly ops: readonly DrawingAction[];
+	readonly authorCorrections: readonly DrawingAction[];
 	readonly authorId: string | null;
 }
 
 export interface CanvasChanges {
 	readonly resetIds: ReadonlySet<string>;
 	readonly batches: readonly CanvasBatch[];
-	readonly drawnIds: ReadonlySet<string>;
-	readonly overLimit: ReadonlyMap<string, string>;
+	readonly previewDirtyCanvasIds: ReadonlySet<string>;
+	readonly resyncMemberByCappedCanvasId: ReadonlyMap<string, string>;
 }
 
 export const NO_CANVAS_CHANGES: CanvasChanges = Object.freeze({
 	resetIds: new Set<string>(),
 	batches: [],
-	drawnIds: new Set<string>(),
-	overLimit: new Map<string, string>(),
+	previewDirtyCanvasIds: new Set<string>(),
+	resyncMemberByCappedCanvasId: new Map<string, string>(),
 });
 
 export class RoomOutbox {
@@ -55,8 +56,8 @@ export class RoomOutbox {
 		for (const { ws, memberId, entry } of this.registry.bound()) {
 			const view = projectRoomView(state, memberId, nowMs);
 			const comparable = JSON.stringify({ ...view, seq: 0 });
-			if (comparable === entry.lastView) continue;
-			entry.lastView = comparable;
+			if (comparable === entry.lastSentViewJsonWithoutSeq) continue;
+			entry.lastSentViewJsonWithoutSeq = comparable;
 			this.send(ws, state, { type: 'room.snapshot', state: view });
 		}
 	}
@@ -68,8 +69,8 @@ export class RoomOutbox {
 	resyncCanvases(state: RoomState, ws: WebSocket): void {
 		const socket = this.registry.bound().find((entry) => entry.ws === ws);
 		if (socket === undefined) return;
-		socket.entry.full = new Set();
-		socket.entry.preview = new Set();
+		socket.entry.sentFullCanvasIds = new Set();
+		socket.entry.sentPreviewCanvasIds = new Set();
 		this.deliverCanvases(state, NO_CANVAS_CHANGES, socket);
 	}
 
@@ -86,26 +87,31 @@ export class RoomOutbox {
 		const access = getCanvasAccess(state, memberId);
 		const full = new Set(access.full);
 		for (const canvasId of changes.resetIds) {
-			entry.full.delete(canvasId);
-			entry.preview.delete(canvasId);
+			entry.sentFullCanvasIds.delete(canvasId);
+			entry.sentPreviewCanvasIds.delete(canvasId);
 		}
 		for (const batch of changes.batches) {
-			if (!full.has(batch.canvasId) || !entry.full.has(batch.canvasId) || batch.authorId === memberId) continue;
+			const authorAlreadyDrewThese = batch.authorId === memberId;
+			if (authorAlreadyDrewThese || !full.has(batch.canvasId) || !entry.sentFullCanvasIds.has(batch.canvasId)) continue;
 			this.sendOps(ws, state, batch.canvasId, batch.team, batch.ops);
 		}
-		for (const [canvasId, authorId] of changes.overLimit) {
-			if (authorId === memberId) entry.full.delete(canvasId);
+		for (const [canvasId, authorId] of changes.resyncMemberByCappedCanvasId) {
+			if (authorId === memberId) entry.sentFullCanvasIds.delete(canvasId);
 		}
 		for (const canvasId of access.full) {
-			if (!entry.full.has(canvasId)) this.sendSnapshot(ws, state, canvasId);
+			if (!entry.sentFullCanvasIds.has(canvasId)) this.sendSnapshot(ws, state, canvasId);
+		}
+		for (const batch of changes.batches) {
+			if (batch.authorId !== memberId || !full.has(batch.canvasId)) continue;
+			this.sendOps(ws, state, batch.canvasId, batch.team, batch.authorCorrections);
 		}
 		for (const canvasId of access.preview) {
-			if (entry.preview.has(canvasId)) continue;
+			if (entry.sentPreviewCanvasIds.has(canvasId)) continue;
 			const canvas = this.canvases.get(canvasId);
 			if (canvas !== null) this.send(ws, state, this.previewEvent(canvas));
 		}
-		entry.full = full;
-		entry.preview = new Set(access.preview);
+		entry.sentFullCanvasIds = full;
+		entry.sentPreviewCanvasIds = new Set(access.preview);
 	}
 
 	private sendSnapshot(ws: WebSocket, state: RoomState, canvasId: string): void {

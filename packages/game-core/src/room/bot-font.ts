@@ -11,7 +11,6 @@ export const BOT_TEXT_BOUNDS = Object.freeze({
 
 const CANVAS_ASPECT = 4 / 3
 const MAX_GLYPH_HEIGHT = 0.3
-const LETTER_GAP_EM = 0.22
 const WORD_GAP_EM = 0.6
 const LINE_GAP_EM = 0.45
 const LAYOUT_SEARCH_STEPS = 40
@@ -164,10 +163,6 @@ const GLYPHS: Readonly<Record<string, Glyph>> = {
   "'": glyph(0.15, [0.075, 0, 0.075, 0.26]),
 }
 
-export const BOT_FONT_CHARACTERS: readonly string[] = Object.freeze(
-  Object.keys(GLYPHS),
-)
-
 function drawableWords(text: string): string[] {
   const folded = text
     .normalize('NFKD')
@@ -184,134 +179,12 @@ function drawableWords(text: string): string[] {
     .filter((word) => word.length > 0)
 }
 
-function wordWidthEm(word: string): number {
-  const chars = Array.from(word)
-  const glyphs = chars.reduce(
-    (sum, char) => sum + (GLYPHS[char]?.width ?? 0),
-    0,
-  )
-  return glyphs + LETTER_GAP_EM * Math.max(0, chars.length - 1)
-}
-
-function lineWidthEm(words: readonly string[]): number {
-  const total = words.reduce((sum, word) => sum + wordWidthEm(word), 0)
-  return total + WORD_GAP_EM * Math.max(0, words.length - 1)
-}
-
-function wrapWords(words: readonly string[], maxWidthEm: number): string[][] {
-  const lines: string[][] = []
-  let current: string[] = []
-  for (const word of words) {
-    const candidate = [...current, word]
-    if (current.length > 0 && lineWidthEm(candidate) > maxWidthEm) {
-      lines.push(current)
-      current = [word]
-    } else {
-      current = candidate
-    }
-  }
-  if (current.length > 0) lines.push(current)
-  return lines
-}
-
-const BOX_WIDTH = BOT_TEXT_BOUNDS.right - BOT_TEXT_BOUNDS.left
-const BOX_HEIGHT = BOT_TEXT_BOUNDS.bottom - BOT_TEXT_BOUNDS.top
-
 function emToX(em: number, height: number): number {
   return (em * height) / CANVAS_ASPECT
 }
 
-function blockHeight(lineCount: number, height: number): number {
-  return height * (lineCount + LINE_GAP_EM * (lineCount - 1))
-}
-
-function layoutAt(words: readonly string[], height: number): string[][] | null {
-  const lines = wrapWords(words, (BOX_WIDTH * CANVAS_ASPECT) / height)
-  const fitsWidth = lines.every(
-    (line) => emToX(lineWidthEm(line), height) <= BOX_WIDTH,
-  )
-  return fitsWidth && blockHeight(lines.length, height) <= BOX_HEIGHT
-    ? lines
-    : null
-}
-
-export interface BotTextLayout {
-  readonly lines: readonly string[]
-  readonly glyphHeight: number
-}
-
-export function layoutBotText(text: string): BotTextLayout {
-  const words = drawableWords(text)
-  if (words.length === 0) return { lines: [], glyphHeight: 0 }
-  let best = layoutAt(words, MAX_GLYPH_HEIGHT)
-  let height = MAX_GLYPH_HEIGHT
-  if (best === null) {
-    let low = 0
-    let high = MAX_GLYPH_HEIGHT
-    for (let step = 0; step < LAYOUT_SEARCH_STEPS; step += 1) {
-      const middle = (low + high) / 2
-      const lines = layoutAt(words, middle)
-      if (lines === null) {
-        high = middle
-      } else {
-        low = middle
-        best = lines
-      }
-    }
-    height = low
-  }
-  return {
-    lines: (best ?? [words]).map((line) => line.join(' ')),
-    glyphHeight: height,
-  }
-}
-
 function roundCoordinate(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value * 10_000) / 10_000))
-}
-
-export function renderTextStrokes(text: string): BotStroke[] {
-  const { lines, glyphHeight } = layoutBotText(text)
-  if (lines.length === 0 || glyphHeight <= 0) return []
-  const strokes: BotStroke[] = []
-  const blockTop =
-    BOT_TEXT_BOUNDS.top +
-    (BOX_HEIGHT - blockHeight(lines.length, glyphHeight)) / 2
-
-  lines.forEach((line, lineIndex) => {
-    const words = line.split(' ')
-    const lineLeft =
-      BOT_TEXT_BOUNDS.left +
-      (BOX_WIDTH - emToX(lineWidthEm(words), glyphHeight)) / 2
-    const lineTop = blockTop + lineIndex * glyphHeight * (1 + LINE_GAP_EM)
-    let cursorEm = 0
-    words.forEach((word, wordIndex) => {
-      if (wordIndex > 0) cursorEm += WORD_GAP_EM
-      Array.from(word).forEach((char, charIndex) => {
-        const shape = GLYPHS[char]
-        if (shape === undefined) return
-        if (charIndex > 0) cursorEm += LETTER_GAP_EM
-        for (const polyline of shape.strokes) {
-          strokes.push(
-            polyline.map(([x, y]) => ({
-              x: roundCoordinate(
-                lineLeft + emToX(cursorEm + x, glyphHeight),
-                BOT_TEXT_BOUNDS.left,
-                BOT_TEXT_BOUNDS.right,
-              ),
-              y: roundCoordinate(
-                lineTop + y * glyphHeight,
-                BOT_TEXT_BOUNDS.top,
-                BOT_TEXT_BOUNDS.bottom,
-              ),
-            })),
-          )
-        }
-        cursorEm += shape.width
-      })
-    })
-  })
-  return strokes
 }
 
 function isPuzzleMark(char: string): boolean {

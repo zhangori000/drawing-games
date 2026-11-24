@@ -20,11 +20,13 @@ interface CallOptions {
 	readonly body?: unknown;
 	readonly rawBody?: string;
 	readonly token?: string;
+	readonly address?: string;
 }
 
 export function call(method: string, path: string, options: CallOptions = {}): Promise<Response> {
 	const headers = new Headers();
 	if (options.token !== undefined) headers.set('Authorization', `Bearer ${options.token}`);
+	if (options.address !== undefined) headers.set('CF-Connecting-IP', options.address);
 	const body = options.rawBody ?? (options.body === undefined ? undefined : JSON.stringify(options.body));
 	if (body !== undefined) headers.set('Content-Type', 'application/json');
 	return workerExports.default.fetch(new Request(`https://example.com${path}`, { method, headers, body }));
@@ -55,8 +57,8 @@ export async function signup(username: string, password = PASSWORD, displayName?
 	return readJson<SessionBody>(response);
 }
 
-export function login(username: string, password = PASSWORD): Promise<Response> {
-	return call('POST', '/accounts/session', { body: { username, password } });
+export function login(username: string, password = PASSWORD, address?: string): Promise<Response> {
+	return call('POST', '/accounts/session', { body: { username, password }, ...(address === undefined ? {} : { address }) });
 }
 
 export async function getMe(token: string): Promise<AccountProfileView> {

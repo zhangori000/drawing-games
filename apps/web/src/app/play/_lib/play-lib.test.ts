@@ -13,7 +13,7 @@ import { installMemoryStorage } from '../../../lib/testing/memory-storage'
 import { describePattern, patternWords, revealState } from './clue'
 import {
   CUSTOM_WORD_LIMITS,
-  formatWithSkipped,
+  formatWordsKeepingSkippedInput,
   mergeCustomWords,
   parseCustomWords,
 } from './custom-words'
@@ -130,7 +130,10 @@ test('custom words: split on commas and lines, cleaned and de-duplicated', () =>
 
 test('custom words: an import keeps the host’s skipped entries below the list', () => {
   const typed = parseCustomWords('kite, tree house|mediun\nx')
-  const text = formatWithSkipped(['kite', 'lava lamp|easy'], typed.skipped)
+  const text = formatWordsKeepingSkippedInput(
+    ['kite', 'lava lamp|easy'],
+    typed.skipped,
+  )
   expect(text).toBe('kite\nlava lamp|easy\ntree house|mediun\nx')
   const again = parseCustomWords(text)
   expect(again.words).toEqual(['kite', 'lava lamp|easy'])

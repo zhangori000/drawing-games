@@ -43,6 +43,7 @@ export function startMatch(ctx: RoomContext): void {
   const match: MatchState = {
     number: (ctx.state.match?.number ?? 0) + 1,
     startedAtMs: ctx.now,
+    startingMemberIds: members.map((member) => member.id),
     scores: { A: 0, B: 0 },
     completedRounds: 0,
     winStreak: null,

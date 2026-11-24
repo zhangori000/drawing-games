@@ -31,7 +31,7 @@ export function ForfeitButton({
     <IconButton
       label="Forfeit the match"
       onClick={onClick}
-      className={cx(slim ? 'size-9!' : 'max-sm:size-10', 'max-[359px]:hidden')}
+      className={cx(slim ? 'size-10!' : 'max-sm:size-10', 'max-[359px]:hidden')}
       data-testid="forfeit-button"
     >
       <FlagIcon width={20} height={20} />

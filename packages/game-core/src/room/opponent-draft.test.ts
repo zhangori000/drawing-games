@@ -122,6 +122,19 @@ describe('opponent draft visibility', () => {
     expect(driver.state.phase).toBe('word-draft')
     expect(driver.view('spy').round?.opponent?.options).toHaveLength(3)
   })
+
+  it('hides the cards from a seat that joins in the same millisecond they were dealt', () => {
+    const driver = startRoom(4, {
+      opponentDraftVisibility: 'options-and-actions',
+    })
+    driver.join('spy', 'Gina 2', { team: 'B' })
+    expect(driver.state.members.at(-1)?.joinedAtMs).toBe(
+      driver.state.match?.round?.startedAtMs,
+    )
+    expect(driver.teamRound('B').lateJoinerIds).toEqual(['spy'])
+    expect(driver.view('spy').round?.opponent?.options).toBeNull()
+    expect(driver.view('cy').round?.opponent?.options).toHaveLength(3)
+  })
 })
 
 interface Knowledge {

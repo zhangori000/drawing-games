@@ -6,8 +6,8 @@ import {
 	type WordHistoryEvent,
 } from '@drawing-games/game-core';
 import { ACCOUNT_TOKEN_PATTERN } from '@drawing-games/protocol';
-import { env, runInDurableObject } from 'cloudflare:test';
-import { describe, expect, it } from 'vitest';
+import { env, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { recordAccountMatch, recordAccountWords, verifyAccountToken } from '../src/accounts/client';
 import { MAX_JSON_BODY_BYTES, readJsonBody } from '../src/http';
@@ -47,6 +47,10 @@ function countRows(username: string, table: 'sessions' | 'word_events' | 'matche
 }
 
 describe('quick account HTTP lifecycle', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	it('signs up, reads the profile, logs out, and then rejects the token', async () => {
 		const username = uniqueUsername('life');
 		const response = await call('POST', '/accounts', { body: { username: username.toUpperCase(), password: PASSWORD } });
@@ -216,6 +220,88 @@ describe('quick account HTTP lifecycle', () => {
 		expect(await countRows(username, 'failed_logins')).toBe(0);
 	});
 
+	it("lets the owner sign in from another address while an attacker's address is locked out", async () => {
+		const username = uniqueUsername('owner');
+		await signup(username);
+		const attacker = '203.0.113.77';
+		const owner = '203.0.113.78';
+
+		for (let attempt = 0; attempt < ACCOUNT_LIMITS.maxFailedLogins; attempt += 1) {
+			await expectError(await login(username, `guess-${attempt}`, attacker), 401, 'INVALID_CREDENTIALS');
+		}
+		await expectError(await login(username, PASSWORD, attacker), 429, 'RATE_LIMITED');
+
+		expect((await login(username, PASSWORD, owner)).status).toBe(200);
+		await expectError(await login(username, PASSWORD, attacker), 429, 'RATE_LIMITED');
+	});
+
+	it('counts every /64 of one IPv6 /48 as the same guessing client', async () => {
+		const username = uniqueUsername('site');
+		await signup(username);
+
+		for (let attempt = 0; attempt < ACCOUNT_LIMITS.maxFailedLogins; attempt += 1) {
+			await expectError(await login(username, `guess-${attempt}`, `2001:db8:5e:${attempt}::1`), 401, 'INVALID_CREDENTIALS');
+		}
+		await expectError(await login(username, PASSWORD, '2001:db8:5e:ffff::1'), 429, 'RATE_LIMITED');
+		expect((await login(username, PASSWORD, '2001:db8:5f::1')).status).toBe(200);
+	});
+
+	it('locks the account for everyone once failures across many addresses reach the account ceiling', async () => {
+		const username = uniqueUsername('ceiling');
+		await signup(username);
+		const failuresBeforeTheLastOne = ACCOUNT_LIMITS.maxFailedLoginsAcrossAddresses - 1;
+		await runInDurableObject(actorStub(username), (_instance, state) => {
+			for (let failure = 0; failure < failuresBeforeTheLastOne; failure += 1) {
+				const address = `v4:198.18.${Math.floor(failure / ACCOUNT_LIMITS.maxFailedLogins)}.1`;
+				state.storage.sql.exec(`INSERT INTO failed_logins (at_ms, client_key) VALUES (?, ?)`, Date.now(), address);
+			}
+		});
+
+		await expectError(await login(username, 'one-more-guess', '198.18.200.1'), 401, 'INVALID_CREDENTIALS');
+		const locked = await login(username, PASSWORD, '198.18.201.1');
+		await expectError(locked, 429, 'RATE_LIMITED');
+		expect(Number(locked.headers.get('Retry-After'))).toBeGreaterThan(0);
+
+		await runInDurableObject(actorStub(username), (_instance, state) => {
+			state.storage.sql.exec(`UPDATE failed_logins SET at_ms = at_ms - ?`, ACCOUNT_LIMITS.failedLoginWindowMs);
+		});
+		expect((await login(username, PASSWORD, '198.18.201.1')).status).toBe(200);
+	});
+
+	it('keeps an account stored before failures were counted per address working', async () => {
+		const username = uniqueUsername('legacy');
+		await signup(username);
+		await runInDurableObject(actorStub(username), (_instance, state) => {
+			const sql = state.storage.sql;
+			sql.exec(`DROP TABLE failed_logins`);
+			sql.exec(`CREATE TABLE failed_logins (id INTEGER PRIMARY KEY, at_ms INTEGER NOT NULL)`);
+			for (let failure = 0; failure < ACCOUNT_LIMITS.maxFailedLogins; failure += 1) {
+				sql.exec(`INSERT INTO failed_logins (at_ms) VALUES (?)`, Date.now());
+			}
+		});
+		await evictDurableObject(actorStub(username));
+
+		expect((await login(username, PASSWORD, '203.0.113.90')).status).toBe(200);
+		await expectError(await login(username, 'wrong', '203.0.113.91'), 401, 'INVALID_CREDENTIALS');
+		const recorded = await runInDurableObject(actorStub(username), (_instance, state) =>
+			state.storage.sql.exec<{ client_key: string | null }>(`SELECT client_key FROM failed_logins ORDER BY id DESC LIMIT 1`).one(),
+		);
+		expect(recorded.client_key).toBe('v4:203.0.113.91');
+	});
+
+	it('forgets the addresses of failed sign-ins when the lockout window ends, even if nobody signs in again', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+		const username = uniqueUsername('forget');
+		await signup(username);
+		await expectError(await login(username, 'wrong', '203.0.113.95'), 401, 'INVALID_CREDENTIALS');
+		expect(await countRows(username, 'failed_logins')).toBe(1);
+
+		vi.setSystemTime(Date.now() + ACCOUNT_LIMITS.failedLoginWindowMs);
+		expect(await runDurableObjectAlarm(actorStub(username))).toBe(true);
+		expect(await countRows(username, 'failed_logins')).toBe(0);
+		expect(await runDurableObjectAlarm(actorStub(username))).toBe(false);
+	});
+
 	it('treats an unknown username as bad credentials without creating storage', async () => {
 		const username = uniqueUsername('ghost');
 
@@ -272,6 +358,16 @@ describe('quick account HTTP lifecycle', () => {
 		expect(wrong.headers.get('Allow')).toBe('POST');
 		expect((await call('PUT', '/accounts/me')).headers.get('Allow')).toBe('GET, PATCH');
 		expect((await call('GET', '/accounts/session')).headers.get('Allow')).toBe('POST, DELETE');
+	});
+
+	it('normalises a path ending in a very long run of slashes without a slow scan', async () => {
+		const startedAtMs = performance.now();
+		const notAnAccountRoute = await call('GET', `/accounts${'/'.repeat(60_000)}x`);
+		const elapsedMs = performance.now() - startedAtMs;
+
+		await expectError(notAnAccountRoute, 404, 'NOT_FOUND');
+		expect(elapsedMs).toBeLessThan(250);
+		await expectError(await call('GET', `/accounts/me${'/'.repeat(2_000)}`), 401, 'UNAUTHORIZED');
 	});
 
 	it('answers CORS preflight for account routes', async () => {

@@ -7,8 +7,8 @@ import {
   mergeDraft,
   settleBatch,
   shouldRetryAlone,
-  stillCurrent,
-  takePending,
+  editsNotSupersededSinceSend,
+  collectAndMarkPendingEditsSent,
   toPatch,
   type DraftEntries,
   type DraftEntry,
@@ -17,8 +17,13 @@ import { setPacksEnabled, togglePackIds } from './settings-options'
 
 const server = DEFAULT_ROOM_SETTINGS
 
-function pending(value: DraftEntry['value'], token: number): DraftEntry {
-  return { value, phase: 'pending', token, ackedFor: null }
+function pending(value: DraftEntry['value'], editRevision: number): DraftEntry {
+  return {
+    value,
+    phase: 'pending',
+    editRevision,
+    settingsSnapshotAtAck: null,
+  }
 }
 
 describe('togglePackIds', () => {
@@ -60,6 +65,27 @@ describe('togglePackIds', () => {
     expect(
       togglePackIds(
         { ...only, customWordsMode: 'mix', customWords: words },
+        'animals',
+      ),
+    ).toHaveProperty('refused')
+  })
+
+  it('counts a custom word list that is hidden from a new host', () => {
+    const hostWithoutTheList = {
+      ...base,
+      packIds: ['animals'],
+      customWordsMode: 'only' as const,
+      customWords: [],
+    }
+    expect(
+      togglePackIds(
+        { ...hostWithoutTheList, customWordCountWhenListIsHidden: 6 },
+        'animals',
+      ),
+    ).toEqual({ packIds: [] })
+    expect(
+      togglePackIds(
+        { ...hostWithoutTheList, customWordCountWhenListIsHidden: 5 },
         'animals',
       ),
     ).toHaveProperty('refused')
@@ -124,23 +150,25 @@ describe('settings draft bookkeeping', () => {
     const acked: DraftEntry = {
       value: 4,
       phase: 'acked',
-      token: 1,
-      ackedFor: server,
+      editRevision: 1,
+      settingsSnapshotAtAck: server,
     }
     const entries: DraftEntries = {
       rounds: acked,
       drawingSeconds: pending(60, 2),
     }
-    const { next, batch } = takePending(entries, server)
+    const { next, batch } = collectAndMarkPendingEditsSent(entries, server)
     expect(batch.map(([key]) => key)).toEqual(['drawingSeconds'])
     expect(next.drawingSeconds?.phase).toBe('sent')
     expect(next.rounds).toBe(acked)
     const newer = { ...server, rounds: 4 }
-    expect(takePending(entries, newer).next.rounds).toBeUndefined()
+    expect(
+      collectAndMarkPendingEditsSent(entries, newer).next.rounds,
+    ).toBeUndefined()
   })
 
   it('settles only the edits nothing newer replaced', () => {
-    const sent = takePending(
+    const sent = collectAndMarkPendingEditsSent(
       { rounds: pending(4, 1), drawingSeconds: pending(60, 2) },
       server,
     )
@@ -148,14 +176,14 @@ describe('settings draft bookkeeping', () => {
     const refused = settleBatch(later, sent.batch, false, server)
     expect(refused.rounds?.value).toBe(8)
     expect(refused.drawingSeconds).toBeUndefined()
-    expect(stillCurrent(later, sent.batch).map(([key]) => key)).toEqual([
-      'drawingSeconds',
-    ])
+    expect(
+      editsNotSupersededSinceSend(later, sent.batch).map(([key]) => key),
+    ).toEqual(['drawingSeconds'])
 
     const accepted = settleBatch(later, sent.batch, true, server)
     expect(accepted.drawingSeconds).toMatchObject({
       phase: 'acked',
-      ackedFor: server,
+      settingsSnapshotAtAck: server,
     })
     expect(mergeDraft(server, accepted)).toMatchObject({
       rounds: 8,
@@ -164,7 +192,7 @@ describe('settings draft bookkeeping', () => {
   })
 
   it('retries a refused batch one edit at a time only when a rule refused it', () => {
-    const { batch } = takePending(
+    const { batch } = collectAndMarkPendingEditsSent(
       { rounds: pending(4, 1), packIds: pending([], 2) },
       server,
     )

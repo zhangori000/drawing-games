@@ -1,8 +1,10 @@
 import type { DrawingAction } from '@drawing-games/drawing-model';
 import type { RoomView } from '@drawing-games/game-core';
+import { MAX_POINTS_PER_APPEND } from '@drawing-games/protocol';
 import { env, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { CANVAS_LIMITS } from '../src/room/constants';
 import { closeAll, createRoom, joinRoom, resumeRoom, run, type RoomSocket } from './room/harness';
 
 function stroke(id: string, x = 0.2): DrawingAction[] {
@@ -171,6 +173,37 @@ describe('live drawing', () => {
 			await ben.barrier();
 			expect(ben.hasDomain('canvas.snapshot')).toBe(false);
 			expect(ben.hasDomain('canvas.preview')).toBe(false);
+		} finally {
+			closeAll(ana, ben, cy);
+		}
+	});
+
+	it('tells the drawer to drop a stroke the room abandoned at the canvas point cap', async () => {
+		const { ana, ben, cy, anaView } = await startDrawingRoom();
+		try {
+			const canvasId = requireRound(anaView).mine?.canvasId ?? '';
+			const [beginLongStroke] = stroke('long');
+			if (beginLongStroke === undefined) throw new Error('a stroke starts with its begin');
+			await run(ana, { type: 'drawing.batch', operations: [beginLongStroke] });
+			const appendsPerBatch = 16;
+			for (let pointsSent = 1; pointsSent <= CANVAS_LIMITS.maxPoints;) {
+				const operations: DrawingAction[] = [];
+				for (let index = 0; index < appendsPerBatch; index += 1) {
+					operations.push({
+						type: 'stroke.append',
+						strokeId: 'long',
+						startPointIndex: pointsSent,
+						points: Array.from({ length: MAX_POINTS_PER_APPEND }, () => ({ x: 0.5, y: 0.5 })),
+					});
+					pointsSent += MAX_POINTS_PER_APPEND;
+				}
+				await run(ana, { type: 'drawing.batch', operations });
+			}
+
+			const dropLongStroke = [{ type: 'stroke.delete', strokeId: 'long' }];
+			await ana.domain('canvas.snapshot', (payload) => payload.canvasId === canvasId);
+			expect((await ana.domain('canvas.ops', (payload) => payload.canvasId === canvasId)).ops).toEqual(dropLongStroke);
+			await ben.domain('canvas.ops', (payload) => payload.canvasId === canvasId && payload.ops.at(-1)?.type === 'stroke.delete');
 		} finally {
 			closeAll(ana, ben, cy);
 		}

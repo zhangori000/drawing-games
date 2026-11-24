@@ -4,8 +4,12 @@ import {
 } from '../scoring'
 import type { TeamId } from '../types'
 import { otherTeam, TEAM_IDS } from '../types'
-import { GUESS_FEED_LIMIT } from './constants'
+import {
+  GUESS_FEED_LIMIT,
+  MAX_STORED_MEMBERS_INCLUDING_LEFT,
+} from './constants'
 import { activeMembers, findMember, teamRoster } from './members'
+import type { RoomSettings } from './settings'
 import { MAX_MEMBERS_PER_TEAM, MAX_ROOM_MEMBERS } from './settings'
 import { chosenOption } from './selectors'
 import type { MatchState, RoomState, RoundState } from './types'
@@ -29,6 +33,10 @@ function checkMembers(state: RoomState): void {
   check(new Set(ids).size === ids.length, 'member ids must be unique')
   const active = activeMembers(state)
   check(active.length <= MAX_ROOM_MEMBERS, 'too many members')
+  check(
+    state.members.length <= MAX_STORED_MEMBERS_INCLUDING_LEFT,
+    'too many stored members',
+  )
   for (const team of TEAM_IDS) {
     check(
       teamRoster(state, team).length <= MAX_MEMBERS_PER_TEAM,
@@ -49,6 +57,10 @@ function checkMembers(state: RoomState): void {
     if (member.left === true) {
       check(state.phase !== 'lobby', `left member ${member.id} still in lobby`)
       check(!member.connected, `left member ${member.id} is connected`)
+      check(
+        member.memory.avoid.length === 0 && member.memory.soft.length === 0,
+        `left member ${member.id} still holds word memory`,
+      )
     }
   }
   const humans = active.filter((member) => member.kind === 'human')
@@ -90,12 +102,6 @@ function checkRound(
   round: RoundState,
   drafting: boolean,
 ): void {
-  const optionIds = TEAM_IDS.map(
-    (team) => new Set(round.teams[team].options.map((option) => option.wordId)),
-  )
-  const [optionsA, optionsB] = optionIds as [Set<string>, Set<string>]
-  const poolSize = roomPool(state.settings).length
-  const tinyPool = poolSize < 2 * state.settings.wordChoiceCount
   const picker = round.wordPicker
   if (picker !== undefined) {
     const pickerRound = round.teams[picker]
@@ -113,13 +119,6 @@ function checkRound(
         `team ${waiting.team} must have the shared word`,
       )
     }
-  } else if (!tinyPool) {
-    for (const id of optionsA) {
-      check(
-        !optionsB.has(id),
-        `teams share draft card ${id} in round ${round.number}`,
-      )
-    }
   }
   for (const team of TEAM_IDS) {
     const teamRound = round.teams[team]
@@ -133,7 +132,8 @@ function checkRound(
       `team ${team} has no draft cards`,
     )
     check(
-      optionIds[TEAM_IDS.indexOf(team)]?.size === teamRound.options.length,
+      new Set(teamRound.options.map((option) => option.wordId)).size ===
+        teamRound.options.length,
       `team ${team} has duplicate cards`,
     )
     if (state.phase !== 'lobby') {
@@ -160,10 +160,6 @@ function checkRound(
         `team ${team} has no word after the draft`,
       )
     }
-    check(
-      teamRound.replacements.length <= state.settings.replacementsPerDrawer,
-      `team ${team} exceeded word swaps`,
-    )
     check(teamRound.guesses.length <= GUESS_FEED_LIMIT, 'guess feed over limit')
     if (teamRound.solution !== null) {
       check(teamRound.solution.points >= 0, 'negative round points')
@@ -173,6 +169,66 @@ function checkRound(
       )
     }
   }
+}
+
+function poolFitsSeparateHands(settings: RoomSettings): boolean {
+  return roomPool(settings).length >= 2 * settings.wordChoiceCount
+}
+
+function checkRoundFitsSettings(
+  settings: RoomSettings,
+  round: RoundState,
+): void {
+  if (round.wordPicker === undefined && poolFitsSeparateHands(settings)) {
+    const opponentCardIds = new Set(
+      round.teams.B.options.map((option) => option.wordId),
+    )
+    for (const { wordId } of round.teams.A.options) {
+      check(
+        !opponentCardIds.has(wordId),
+        `teams share draft card ${wordId} in round ${round.number}`,
+      )
+    }
+  }
+  for (const team of TEAM_IDS) {
+    check(
+      round.teams[team].replacements.length <= settings.replacementsPerDrawer,
+      `team ${team} exceeded word swaps`,
+    )
+  }
+}
+
+function poolCoversEveryDrawnWordAndOneMoreRound(state: RoomState): boolean {
+  return (
+    roomPool(state.settings).length >=
+    state.wordMemory.usedWordIds.length + roundWordDemand(state.settings)
+  )
+}
+
+function checkMatchFitsSettings(
+  state: RoomState,
+  match: MatchState,
+  playedRounds: readonly RoundState[],
+): void {
+  check(match.completedRounds <= state.settings.rounds, 'too many rounds')
+  for (const round of playedRounds) {
+    checkRoundFitsSettings(state.settings, round)
+  }
+  if (poolCoversEveryDrawnWordAndOneMoreRound(state)) {
+    const chosen = playedRounds
+      .flatMap((round) => [
+        ...new Set(TEAM_IDS.map((team) => round.teams[team].chosenWordId)),
+      ])
+      .filter((id): id is string => id !== null)
+    check(
+      new Set(chosen).size === chosen.length,
+      'a chosen word repeated within the match',
+    )
+  }
+}
+
+function settingsMayHaveChangedSinceTheMatch(state: RoomState): boolean {
+  return state.phase === 'lobby'
 }
 
 function expectedScore(match: MatchState, team: TeamId): number {
@@ -228,7 +284,6 @@ function checkMatch(state: RoomState, match: MatchState): void {
     match.completedRounds === match.history.length,
     'history length mismatch',
   )
-  check(match.completedRounds <= state.settings.rounds, 'too many rounds')
   check(
     match.drawerTurns.A === match.completedRounds &&
       match.drawerTurns.B === match.completedRounds,
@@ -268,19 +323,11 @@ function checkMatch(state: RoomState, match: MatchState): void {
     check(liveRound !== null, `${state.phase} needs a live round`)
   }
 
-  const chosen = [...match.history, ...(liveRound === null ? [] : [liveRound])]
-    .flatMap((round) => [
-      ...new Set(TEAM_IDS.map((team) => round.teams[team].chosenWordId)),
+  if (!settingsMayHaveChangedSinceTheMatch(state)) {
+    checkMatchFitsSettings(state, match, [
+      ...match.history,
+      ...(liveRound === null ? [] : [liveRound]),
     ])
-    .filter((id): id is string => id !== null)
-  const poolHadRoom =
-    roomPool(state.settings).length >=
-    state.wordMemory.usedWordIds.length + roundWordDemand(state.settings)
-  if (poolHadRoom) {
-    check(
-      new Set(chosen).size === chosen.length,
-      'a chosen word repeated within the match',
-    )
   }
 }
 

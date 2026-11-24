@@ -21,7 +21,8 @@ const SCHEMA_STATEMENTS: readonly string[] = [
 	)`,
 	`CREATE TABLE IF NOT EXISTS failed_logins (
 		id INTEGER PRIMARY KEY,
-		at_ms INTEGER NOT NULL
+		at_ms INTEGER NOT NULL,
+		client_key TEXT
 	)`,
 	`CREATE TABLE IF NOT EXISTS word_events (
 		id INTEGER PRIMARY KEY,
@@ -59,11 +60,25 @@ export function createAccountSchema(sql: SqlStorage): void {
 	for (const statement of SCHEMA_STATEMENTS) sql.exec(statement);
 }
 
+function columnExists(sql: SqlStorage, table: string, column: string): boolean {
+	return sql.exec(`SELECT 1 FROM pragma_table_info(?) WHERE name = ?`, table, column).toArray().length > 0;
+}
+
 export function migrateAccountSchema(sql: SqlStorage): void {
+	addSeenReportsToAccountStoredBeforeThem(sql);
+	addClientKeyToFailedLoginsStoredBeforeIt(sql);
+}
+
+function addSeenReportsToAccountStoredBeforeThem(sql: SqlStorage): void {
 	if (tableExists(sql, 'seen_reports')) return;
 	sql.exec(SEEN_REPORTS_TABLE);
 	sql.exec(
 		`INSERT INTO seen_reports (word_id, last_reported_at_ms)
 		SELECT word_id, max(at_ms) FROM word_events WHERE role = 'seen-report' GROUP BY word_id`,
 	);
+}
+
+function addClientKeyToFailedLoginsStoredBeforeIt(sql: SqlStorage): void {
+	if (columnExists(sql, 'failed_logins', 'client_key')) return;
+	sql.exec(`ALTER TABLE failed_logins ADD COLUMN client_key TEXT`);
 }

@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  calculateGuessScore,
-  calculateShowdownScore,
   calculateShutdownBounty,
   getGuessScoreBreakdown,
   updateWinStreak,
+  type GuessScoreInput,
 } from './scoring'
+
+function totalPoints(input: GuessScoreInput): number {
+  return getGuessScoreBreakdown(input).total
+}
 
 describe('guess scoring', () => {
   it.each([
@@ -19,7 +22,7 @@ describe('guess scoring', () => {
     'awards $expected easy points with $secondsRemaining seconds left',
     ({ secondsRemaining, expected }) => {
       expect(
-        calculateGuessScore({
+        totalPoints({
           secondsRemaining,
           roundSeconds: 90,
           difficulty: 'easy',
@@ -53,7 +56,7 @@ describe('guess scoring', () => {
     'multiplies speed points for a $difficulty word',
     ({ difficulty, expected }) => {
       expect(
-        calculateGuessScore({
+        totalPoints({
           secondsRemaining: 45,
           roundSeconds: 90,
           difficulty,
@@ -62,20 +65,40 @@ describe('guess scoring', () => {
     },
   )
 
-  it('deducts the hint cost when the team used the word-length hint', () => {
+  it('deducts the hint cost it is given, and nothing without one', () => {
+    const solve = {
+      secondsRemaining: 45,
+      roundSeconds: 90,
+      difficulty: 'hard',
+    } as const
+    expect(getGuessScoreBreakdown(solve)).toMatchObject({
+      hintCost: 0,
+      total: 531,
+    })
+    expect(getGuessScoreBreakdown({ ...solve, hintCost: 100 })).toMatchObject({
+      hintCost: 100,
+      total: 431,
+    })
+    expect(getGuessScoreBreakdown({ ...solve, hintCost: 250 })).toMatchObject({
+      hintCost: 250,
+      total: 281,
+    })
+  })
+
+  it('never scores below zero when the hint costs more than the solve', () => {
     expect(
-      calculateGuessScore({
-        secondsRemaining: 45,
+      getGuessScoreBreakdown({
+        secondsRemaining: 0,
         roundSeconds: 90,
-        difficulty: 'hard',
-        usedWordLengthHint: true,
+        difficulty: 'easy',
+        hintCost: 500,
       }),
-    ).toBe(431)
+    ).toMatchObject({ speedScore: 125, hintCost: 500, total: 0 })
   })
 
   it('never lets a slow hard solve beat a fast easy one', () => {
     const score = (secondsRemaining: number, difficulty: 'easy' | 'hard') =>
-      calculateGuessScore({ secondsRemaining, roundSeconds: 90, difficulty })
+      totalPoints({ secondsRemaining, roundSeconds: 90, difficulty })
     expect(score(0, 'hard')).toBe(188)
     expect(score(60, 'easy')).toBe(500)
     expect(score(90, 'hard')).toBe(1500)
@@ -95,14 +118,14 @@ describe('guess scoring', () => {
 
   it('clamps time above and below the authoritative round bounds', () => {
     expect(
-      calculateGuessScore({
+      totalPoints({
         secondsRemaining: 500,
         roundSeconds: 90,
         difficulty: 'easy',
       }),
     ).toBe(1000)
     expect(
-      calculateGuessScore({
+      totalPoints({
         secondsRemaining: -5,
         roundSeconds: 90,
         difficulty: 'easy',
@@ -119,7 +142,7 @@ describe('guess scoring', () => {
       }),
     ).toMatchObject({ secondsRemaining: 1, roundSeconds: 1, total: 1000 })
     expect(
-      calculateGuessScore({
+      totalPoints({
         secondsRemaining: Number.NaN,
         roundSeconds: Number.NaN,
         difficulty: 'easy',
@@ -193,19 +216,5 @@ describe('shutdown bounty', () => {
       wins: 1,
     })
     expect(updateWinStreak({ team: 'B', wins: 4 }, null)).toBeNull()
-  })
-})
-
-describe('showdown scoring', () => {
-  it('keeps the relay score simple and bounded by cards completed', () => {
-    expect(
-      calculateShowdownScore({ cardsGuessed: 6, firstToClear: true }),
-    ).toBe(800)
-    expect(
-      calculateShowdownScore({ cardsGuessed: 4, firstToClear: false }),
-    ).toBe(400)
-    expect(
-      calculateShowdownScore({ cardsGuessed: -2, firstToClear: true }),
-    ).toBe(200)
   })
 })

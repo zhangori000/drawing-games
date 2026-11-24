@@ -1,6 +1,11 @@
 'use client'
 
-import { TEAM_IDS, TEAM_NAMES, type RoomPhase } from '@drawing-games/game-core'
+import {
+  TEAM_IDS,
+  TEAM_NAMES,
+  isRunningMatchPhase,
+  type RoomPhase,
+} from '@drawing-games/game-core'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
@@ -56,7 +61,7 @@ export function TopBar() {
       <IconButton
         label="Leave room"
         onClick={() => setConfirmLeave(true)}
-        className={slim ? 'size-9!' : 'max-sm:size-10'}
+        className={slim ? 'size-10!' : 'max-sm:size-10'}
       >
         <span aria-hidden="true" className="text-xl font-bold leading-none">
           ←
@@ -66,14 +71,14 @@ export function TopBar() {
       <InviteChip
         roomCode={roomCode}
         slim={slim}
-        inMatch={MATCH_PHASES.has(view.phase)}
+        inMatch={isRunningMatchPhase(view.phase)}
       />
       <p className="shrink-0 whitespace-nowrap text-xs font-bold sm:text-sm">
         <span className="sm:hidden">{shortPhaseLabel(view)}</span>
         <span className="hidden sm:inline">{phaseLabel(view)}</span>
       </p>
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-        <DevSkipButton slim={slim} />
+        <DevSkipButton />
         <Countdown
           deadlineAtMs={view.phaseDeadlineAtMs}
           serverNow={serverNow}
@@ -115,7 +120,7 @@ const DEV_OUTCOME_PHASES: ReadonlySet<RoomPhase> = new Set([
 const DEV_MENU_ITEM_CLASS =
   'min-h-11 rounded-md px-3 text-left text-sm font-bold text-[#181713] hover:bg-black/5 focus-visible:bg-black/5 focus-visible:outline-none'
 
-function DevSkipButton({ slim }: { readonly slim: boolean }) {
+function DevSkipButton() {
   const { view, me, actions, pending } = useRoomSession()
   const [openPhase, setOpenPhase] = useState<RoomPhase | null>(null)
   const label = DEV_SKIP_LABELS[view.phase]
@@ -141,10 +146,7 @@ function DevSkipButton({ slim }: { readonly slim: boolean }) {
           if (canDecide) setOpenPhase(open ? null : view.phase)
           else run()
         }}
-        className={cx(
-          'inline-flex shrink-0 items-center gap-1 rounded-lg border border-dashed border-black/40 px-1.5 text-xs font-bold text-black/70 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 disabled:opacity-50',
-          slim ? 'min-h-9' : 'min-h-10',
-        )}
+        className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-dashed border-black/40 px-1.5 text-xs font-bold text-black/70 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 disabled:opacity-50"
       >
         <span aria-hidden="true">⏭</span>
         <span aria-hidden="true" className="hidden sm:inline">
@@ -213,13 +215,6 @@ function Scores() {
   )
 }
 
-const MATCH_PHASES: ReadonlySet<RoomPhase> = new Set([
-  'word-draft',
-  'drawing',
-  'round-results',
-  'showdown',
-])
-
 function InviteChip({
   roomCode,
   slim,
@@ -248,7 +243,7 @@ function InviteChip({
       title="Copy invite link"
       className={cx(
         'inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-black/10 px-2.5 font-mono text-sm font-bold tracking-[0.12em] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 max-sm:px-2 max-sm:tracking-[0.06em] sm:px-3',
-        slim ? 'min-h-9' : 'min-h-11',
+        slim ? 'min-h-10' : 'min-h-11',
         inMatch && 'max-sm:hidden',
         state === 'copied'
           ? 'bg-[#1f9d72] text-white'

@@ -1,9 +1,11 @@
 'use client'
 
 import {
+  MAX_DISPLAY_NAME_LENGTH,
   MAX_MEMBERS_PER_TEAM,
   TEAM_IDS,
   TEAM_NAMES,
+  isRunningMatchPhase,
   type TeamId,
 } from '@drawing-games/game-core'
 import Link from 'next/link'
@@ -20,7 +22,7 @@ import {
   normalizeDisplayName,
 } from '@/lib/identity'
 import { isRoomCommandError } from '@/lib/realtime/command-error'
-import type { RoomInfo, RoomInfoSeat } from '@/lib/realtime/rooms-api'
+import type { RoomInfoSeat } from '@/lib/realtime/rooms-api'
 import { useRoomInfo } from '@/lib/realtime/use-room-info'
 import type {
   RoomActions,
@@ -29,8 +31,6 @@ import type {
 } from '@/lib/realtime/use-room'
 
 import { StatusScreen } from './status-screen'
-
-const MAX_NAME_LENGTH = 24
 
 export interface SeatGateProps {
   readonly roomCode: string
@@ -122,14 +122,8 @@ export function SeatGate({
 
 type TeamChoice = TeamId | 'any'
 
-const MATCH_PHASES: ReadonlySet<RoomInfo['phase']> = new Set([
-  'word-draft',
-  'drawing',
-  'round-results',
-  'showdown',
-])
-
 const NAME_NEEDED = 'Type a name so your team knows who you are.'
+const NAME_HINT = `Up to ${MAX_DISPLAY_NAME_LENGTH} characters. Everyone in the room sees it.`
 
 function JoinForm({
   roomCode,
@@ -233,10 +227,10 @@ function JoinForm({
             name="displayName"
             value={value}
             onChange={(event) => {
-              setName(event.target.value.slice(0, MAX_NAME_LENGTH))
+              setName(event.target.value.slice(0, MAX_DISPLAY_NAME_LENGTH))
               setError(null)
             }}
-            maxLength={MAX_NAME_LENGTH}
+            maxLength={MAX_DISPLAY_NAME_LENGTH}
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="off"
@@ -257,7 +251,7 @@ function JoinForm({
               error ? 'font-bold text-[#c2361b]' : 'text-black/50',
             )}
           >
-            {error ?? 'Up to 24 characters. Everyone in the room sees it.'}
+            {error ?? NAME_HINT}
           </p>
         </div>
 
@@ -292,7 +286,7 @@ function TeamStep({
   readonly onChangeName: () => void
 }) {
   const info = useRoomInfo(roomCode)
-  const midMatch = info !== null && MATCH_PHASES.has(info.phase)
+  const midMatch = info?.phase != null && isRunningMatchPhase(info.phase)
 
   return (
     <StatusScreen roomCode={roomCode} title="Pick a team">

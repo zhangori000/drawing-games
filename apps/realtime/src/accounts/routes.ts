@@ -6,7 +6,7 @@ import {
 	type AccountErrorBody,
 } from '@drawing-games/protocol';
 
-import { takeClientToken, type ClientLimitName } from '../client-limits';
+import { takeClientToken, widestClientNetworkKey, type ClientLimitName } from '../client-limits';
 import type { Env } from '../env';
 import { bearerToken, CORS_HEADERS, jsonResponse, methodNotAllowed, preflightResponse, readJsonBody, type JsonBodyResult } from '../http';
 import { retryAfterSeconds } from '../rate-limit';
@@ -70,7 +70,7 @@ async function login(request: Request, env: Env): Promise<Response> {
 	if (!parsed.success) return invalidInput(parsed.error.issues);
 	const limited = clientLimited(request, 'login');
 	if (limited !== null) return limited;
-	const result = await accountActor(env, parsed.data.username).login(parsed.data);
+	const result = await accountActor(env, parsed.data.username).login(parsed.data, widestClientNetworkKey(request));
 	return result.ok ? jsonResponse({ token: result.token, profile: result.profile }, 200) : failureResponse(result);
 }
 
@@ -111,7 +111,9 @@ function sessionFrom(request: Request): BearerSession | null {
 }
 
 function normalizePath(pathname: string): string {
-	return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+	let end = pathname.length;
+	while (end > 1 && pathname[end - 1] === '/') end -= 1;
+	return pathname.slice(0, end);
 }
 
 function accountError(code: AccountErrorCode, error: string, headers?: HeadersInit, status = STATUS_BY_CODE[code]): Response {

@@ -12,7 +12,11 @@ const DIFFICULTY_ORDER: Readonly<Record<WordDifficulty, number>> = {
   hard: 2,
 }
 
-const BALANCED_EXTRA: DifficultyWeights = { easy: 1, medium: 2, hard: 1 }
+const EXTRA_CARDS_BY_DIFFICULTY_WHEN_BALANCED: DifficultyWeights = {
+  easy: 1,
+  medium: 2,
+  hard: 1,
+}
 const EASY_BIAS: DifficultyWeights = { easy: 3, medium: 1, hard: 0 }
 const HARD_BIAS: DifficultyWeights = { easy: 0, medium: 1, hard: 2 }
 const UNIFORM: DifficultyWeights = { easy: 1, medium: 1, hard: 1 }
@@ -54,7 +58,11 @@ function balancedSlots(count: number, random: () => number): WordDifficulty[] {
   }
   const remaining = [...WORD_DIFFICULTIES]
   for (let index = 0; index < count % 3; index += 1) {
-    const pick = pickDifficulty(BALANCED_EXTRA, random, remaining)
+    const pick = pickDifficulty(
+      EXTRA_CARDS_BY_DIFFICULTY_WHEN_BALANCED,
+      random,
+      remaining,
+    )
     slots.push(pick)
     remaining.splice(remaining.indexOf(pick), 1)
   }

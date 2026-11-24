@@ -1,8 +1,9 @@
+import type { ClientCommand } from '@drawing-games/protocol';
 import { env, evictDurableObject, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 
 import { devToolsEnabled } from '../src/env';
-import { createRoom, fetchWorker, joinRoom, randomCommandId, resumeRoom, RoomSocket, run } from './room/harness';
+import { closeAll, createRoom, fetchWorker, joinRoom, randomCommandId, resumeRoom, RoomSocket, run } from './room/harness';
 
 describe('room routes', () => {
 	it('creates a room with a 5-character code and reports its info', async () => {
@@ -254,6 +255,68 @@ describe('room handshake', () => {
 		}
 	});
 
+	it('seats a retried join only from the session that first sent it', async () => {
+		const roomCode = await createRoom();
+		const join: ClientCommand = { type: 'room.join', displayName: 'Ana' };
+		const sameCommand = { commandId: randomCommandId(), clientSeq: 7 };
+		const original = await RoomSocket.open(roomCode);
+		original.send(join, sameCommand);
+		const seat = await original.domain('session.issued');
+		await original.ack(sameCommand.commandId);
+
+		const otherSession = await RoomSocket.open(roomCode);
+		const sameSession = await RoomSocket.open(roomCode, original.sessionId);
+		try {
+			otherSession.send(join, sameCommand);
+			expect(await otherSession.error(sameCommand.commandId)).toMatchObject({ code: 'BAD_COMMAND', retryable: false });
+			expect(otherSession.hasDomain('session.issued')).toBe(false);
+			await original.barrier();
+
+			sameSession.send(join, sameCommand);
+			expect((await sameSession.domain('session.issued')).memberId).toBe(seat.memberId);
+			expect((await sameSession.ack(sameCommand.commandId)).event.status).toBe('duplicate');
+			expect((await original.closed).code).toBe(4001);
+			expect((await env.GAME_ROOM.getByName(roomCode).info()).memberCount).toBe(1);
+		} finally {
+			closeAll(original, otherSession, sameSession);
+		}
+	});
+
+	it('replaces the resume token when a join is retried and leaves other members alone', async () => {
+		const roomCode = await createRoom();
+		const bystander = await joinRoom(roomCode, 'Ben');
+		const join: ClientCommand = { type: 'room.join', displayName: 'Ana' };
+		const sameCommand = { commandId: randomCommandId(), clientSeq: 3 };
+		const first = await RoomSocket.open(roomCode);
+		first.send(join, sameCommand);
+		const neverReceived = await first.domain('session.issued');
+		await first.ack(sameCommand.commandId);
+
+		const retry = await RoomSocket.open(roomCode, first.sessionId);
+		retry.send(join, sameCommand);
+		const reissued = await retry.domain('session.issued');
+		await retry.ack(sameCommand.commandId);
+		const staleToken = await RoomSocket.open(roomCode);
+		try {
+			expect(reissued.memberId).toBe(neverReceived.memberId);
+			expect(reissued.resumeToken).not.toBe(neverReceived.resumeToken);
+			const storedHashes = await runInDurableObject(env.GAME_ROOM.getByName(roomCode), (_instance, state) =>
+				state.storage.sql.exec('SELECT token_hash FROM sessions WHERE member_id = ?', reissued.memberId).toArray(),
+			);
+			expect(storedHashes).toHaveLength(1);
+
+			const refused = staleToken.send({ type: 'room.resume', resumeToken: neverReceived.resumeToken });
+			expect(await staleToken.error(refused)).toMatchObject({ code: 'UNAUTHORIZED' });
+			const resumed = await resumeRoom(roomCode, reissued.resumeToken);
+			expect(resumed.memberId).toBe(reissued.memberId);
+			const bystanderAgain = await resumeRoom(roomCode, bystander.resumeToken ?? '');
+			expect(bystanderAgain.memberId).toBe(bystander.memberId);
+			closeAll(resumed, bystanderAgain);
+		} finally {
+			closeAll(bystander, first, retry, staleToken);
+		}
+	});
+
 	it('closes the socket of a member the host removes', async () => {
 		const roomCode = await createRoom();
 		const host = await joinRoom(roomCode, 'Ana');
@@ -291,6 +354,54 @@ describe('room commands', () => {
 			expect(await host.error(commandId)).toMatchObject({ code: 'BAD_COMMAND' });
 		} finally {
 			host.close();
+		}
+	});
+
+	it('still recognises duplicates in a room stored before command records were kept per member', async () => {
+		const roomCode = await createRoom();
+		const stub = env.GAME_ROOM.getByName(roomCode);
+		const host = await joinRoom(roomCode, 'Ana');
+		const addBot: ClientCommand = { type: 'lobby.bot.add', team: 'B' };
+		const commandId = host.send(addBot, { clientSeq: 40 });
+		await host.ack(commandId);
+		await runInDurableObject(stub, (_instance, state) => {
+			state.storage.sql.exec('DROP INDEX commands_by_member');
+			state.storage.sql.exec(
+				`INSERT INTO commands (command_id, member_id, signature, ack, created_at) VALUES ('c_departed', 'm_departed', 'sig', '{"clientSeq":1,"roomSeq":1}', 1)`,
+			);
+		});
+		await evictDurableObject(stub, { webSockets: 'close' });
+		await host.closed;
+
+		const resumed = await resumeRoom(roomCode, host.resumeToken ?? '');
+		try {
+			resumed.send(addBot, { commandId, clientSeq: 40 });
+			expect((await resumed.ack(commandId)).event.status).toBe('duplicate');
+			const stored = await runInDurableObject(stub, (_instance, state) => ({
+				indexes: state.storage.sql.exec(`SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'commands_by_member'`).toArray(),
+				departed: state.storage.sql.exec(`SELECT command_id FROM commands WHERE member_id = 'm_departed'`).toArray(),
+			}));
+			expect(stored.indexes).toHaveLength(1);
+			expect(stored.departed).toEqual([]);
+		} finally {
+			resumed.close();
+		}
+	});
+
+	it("forgets a member's command records once they leave", async () => {
+		const roomCode = await createRoom();
+		const host = await joinRoom(roomCode, 'Ana');
+		const leaver = await joinRoom(roomCode, 'Ben');
+		try {
+			await run(leaver, { type: 'lobby.ready', ready: true });
+			await run(leaver, { type: 'room.leave' });
+			await host.barrier();
+			const remaining = await runInDurableObject(env.GAME_ROOM.getByName(roomCode), (_instance, state) =>
+				state.storage.sql.exec<{ member_id: string }>('SELECT DISTINCT member_id FROM commands').toArray(),
+			);
+			expect(remaining).toEqual([{ member_id: host.memberId }]);
+		} finally {
+			closeAll(host, leaver);
 		}
 	});
 

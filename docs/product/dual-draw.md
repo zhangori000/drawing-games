@@ -335,11 +335,17 @@ saved list; an import from the Word Library keeps the skipped entries below
 the new list. Custom words have no definition, so their cards offer no "What's
 this?", only Swap.
 
-The host's custom words are answers, so only the current host ever receives
-the list (it passes to the next host if the host leaves). Everyone else sees
-how many custom words there are and whether only they are used. Words drawn
-from the list are revealed one at a time in round results like any other
-word; the rest of the list is never revealed, because a rematch reuses it.
+The host's custom words are answers, so only the player who typed the list
+ever receives it, in the lobby and during a match. Everyone else sees how
+many custom words there are and whether only they are used. The list never
+passes to another player: someone who becomes host because the host left or
+dropped sees the count but not the words, exactly like any other player, so
+taking over the host seat in the middle of a match reveals no answers. That
+new host can still replace the list with their own, which then belongs to
+them (the previous list is discarded and its author no longer sees the new
+one). Words drawn from the list are revealed one at a time in round results
+like any other word; the rest of the list is never revealed, because a
+rematch reuses it.
 
 A word and its plural or singular are one word everywhere words are
 remembered, because a guess of either one counts for the other:
@@ -362,8 +368,9 @@ easy, one medium, one hard whenever the pool has them. Such a
 card is marked "Drawn here before" for the drawer, and practice bots and the
 draft deadline's automatic pick choose a never-drawn card whenever the hand
 has one. The lobby counts the room's never-drawn words and, when they cannot
-cover every card the configured match could deal (two drafts plus every swap
-per round, two words drawn per round), warns everyone from which round cards
+cover every card the configured match could deal (every hand plus every swap
+per round, and every word drawn per round: one hand and one word with one
+shared word, otherwise two of each), warns everyone from which round cards
 may repeat. The host can still start: a short family list is a legitimate
 choice, as long as nobody is told words never repeat. With the Balanced mix
 the lobby also forecasts, per difficulty, the first round from which a hand
@@ -714,7 +721,11 @@ drawing, the results between rounds, and the Showdown. There is no round
 minimum and no score requirement; a leading team may forfeit too. It
 requires two thirds (rounded up) of that team's human voters. Bots never
 vote, so a player alone with bot teammates (solo practice) forfeits with one
-tap. A disconnected player remains in the electorate during reconnect grace
+tap. Only players who were in the room when the match started are voters:
+someone who joins a team mid-match cannot vote on a forfeit, is not offered
+the Forfeit button, and does not change how many votes the team needs, so
+nobody can join the other team on extra tabs and forfeit for it. A
+disconnected player remains in the electorate during reconnect grace
 and is excluded only after grace expires. As with the hint vote, yes votes
 already cast count against the current electorate, so a teammate leaving or
 dropping past the grace can complete a forfeit without a new vote. A

@@ -233,7 +233,7 @@ describe('a drawer who leaves mid-turn hands the turn over', () => {
     expect(drawing.teamRound('A').solution?.guesserId).not.toBe(drawer)
   })
 
-  it('passes a showdown card to the next relay drawer', () => {
+  it('passes a showdown card to the next relay drawer, who is credited with drawing it once it is finished', () => {
     const driver = threeVsTwo({ showdown: true })
     for (let round = 0; round < 2; round += 1) {
       driver.pickWords()
@@ -244,14 +244,14 @@ describe('a drawer who leaves mid-turn hands the turn over', () => {
     const teamA = () => driver.state.match!.showdown!.teams.A
     const leaver = teamA().drawerId!
     const canvasId = teamA().canvasId
-    const drawnBefore = (id: string) =>
+    const cardsDrawnBy = (id: string) =>
       driver.state.match!.stats[id]!.showdownCardsDrawn
 
     leave(driver, leaver)
     const next = teamA().drawerId!
     expect(next).not.toBe(leaver)
     expect(teamA()).toMatchObject({ cardIndex: 0, canvasId })
-    expect(drawnBefore(next)).toBe(1)
+    expect(cardsDrawnBy(next)).toBe(0)
     expect(driver.view(next).showdown?.mine?.word?.term).toBe(
       driver.showdownTerm('A'),
     )
@@ -265,6 +265,8 @@ describe('a drawer who leaves mid-turn hands the turn over', () => {
       drawerId: next,
       guesserId: guesser,
     })
+    expect(cardsDrawnBy(next)).toBe(1)
+    expect(cardsDrawnBy(leaver)).toBe(0)
   })
 })
 

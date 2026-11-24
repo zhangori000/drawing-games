@@ -3,7 +3,7 @@ import { roomCodeSchema, sessionIdSchema } from '@drawing-games/protocol';
 import { takeClientToken } from '../client-limits';
 import type { Env } from '../env';
 import { isWebSocketUpgrade, jsonResponse, methodNotAllowed, notFound, tooManyRequests, upgradeRequired } from '../http';
-import { ROOM_CREATE_ATTEMPTS } from './constants';
+import { ROOM_CODE_ATTEMPTS } from './constants';
 import { generateRoomCode } from './secrets';
 
 const ROOM_ROUTE = /^\/rooms(?:\/([^/]+)(\/socket)?)?\/?$/;
@@ -44,7 +44,7 @@ export async function handleRoomsRequest(request: Request, env: Env, url: URL): 
 }
 
 async function createRoom(env: Env): Promise<Response> {
-	for (let attempt = 0; attempt < ROOM_CREATE_ATTEMPTS; attempt += 1) {
+	for (let attempt = 0; attempt < ROOM_CODE_ATTEMPTS; attempt += 1) {
 		const roomCode = generateRoomCode();
 		if (await env.GAME_ROOM.getByName(roomCode).create(roomCode)) {
 			return jsonResponse({ roomCode }, 201);

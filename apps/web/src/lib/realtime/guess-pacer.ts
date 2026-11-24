@@ -6,8 +6,13 @@ export const GUESS_RATE_LIMIT_MESSAGE = 'Slow down a little.'
 export const GUESS_SPACING_MS = 450
 export const GUESS_RATE_LIMIT_RETRIES = 2
 
+export type GuessStillWanted = () => boolean
+
 export interface GuessPacerOptions {
-  readonly send: (text: string) => Promise<void>
+  readonly send: (
+    text: string,
+    isStillWanted: GuessStillWanted,
+  ) => Promise<void>
   readonly timers?: TimerApi
   readonly now?: () => number
   readonly spacingMs?: number
@@ -15,6 +20,7 @@ export interface GuessPacerOptions {
 
 interface QueuedGuess {
   readonly text: string
+  readonly isStillWanted: GuessStillWanted
   readonly resolve: () => void
   readonly reject: (error: unknown) => void
   retries: number
@@ -22,7 +28,7 @@ interface QueuedGuess {
 
 export class GuessPacer {
   private readonly queue: QueuedGuess[] = []
-  private readonly sendGuess: (text: string) => Promise<void>
+  private readonly sendGuess: GuessPacerOptions['send']
   private readonly timers: TimerApi
   private readonly now: () => number
   private readonly spacingMs: number
@@ -41,9 +47,12 @@ export class GuessPacer {
     return this.queue.length
   }
 
-  submit(text: string): Promise<void> {
+  submit(
+    text: string,
+    isStillWanted: GuessStillWanted = alwaysWanted,
+  ): Promise<void> {
     return new Promise<void>((resolve, reject) => {
-      this.queue.push({ text, resolve, reject, retries: 0 })
+      this.queue.push({ text, isStillWanted, resolve, reject, retries: 0 })
       this.pump()
     })
   }
@@ -60,6 +69,7 @@ export class GuessPacer {
 
   private pump(): void {
     if (this.inFlight || this.timer !== null) return
+    this.settleUnsentGuessesNoLongerWanted()
     const next = this.queue[0]
     if (!next) return
     const waitMs = this.lastAnsweredAtMs + this.spacingMs - this.now()
@@ -74,7 +84,7 @@ export class GuessPacer {
     this.inFlight = true
     let send: Promise<void>
     try {
-      send = this.sendGuess(next.text)
+      send = this.sendGuess(next.text, next.isStillWanted)
     } catch (error) {
       send = Promise.reject(error)
     }
@@ -100,10 +110,20 @@ export class GuessPacer {
     )
   }
 
+  private settleUnsentGuessesNoLongerWanted(): void {
+    while (this.queue[0] && !this.queue[0].isStillWanted()) {
+      this.queue.shift()?.resolve()
+    }
+  }
+
   private answered(): void {
     this.inFlight = false
     this.lastAnsweredAtMs = this.now()
   }
+}
+
+function alwaysWanted(): boolean {
+  return true
 }
 
 export function isGuessRateLimited(error: unknown): boolean {

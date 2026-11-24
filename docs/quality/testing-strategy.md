@@ -13,16 +13,16 @@ faithfully moved left.
 
 ## Test layers
 
-| Layer                    | What it protects here                                                       | Tool                                           | Expected speed           |
-| ------------------------ | --------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------ |
-| Example unit tests       | Named scoring, settings, phase, drawing, and word-validation cases          | Vitest                                         | Milliseconds             |
-| Property tests           | Invariants over many generated values and command sequences                 | fast-check with Vitest                         | Milliseconds to seconds  |
-| Contract fixtures        | Old protocol messages and public-view compatibility                         | Zod plus checked-in v1 fixtures                | Milliseconds             |
-| Runtime integration      | Durable Object transactions, WebSockets, persistence, dedupe, and eviction  | Cloudflare Workers Vitest pool                 | Seconds                  |
-| Headless room simulation | Many fake drawers/guessers, seeded rounds, retries, and fairness invariants | Deterministic game-core simulator              | Seconds                  |
-| Browser E2E              | A few critical multi-user and mobile layout journeys                        | Playwright browser contexts                    | Tens of seconds          |
-| Nonfunctional checks     | Latency, load, longevity, accessibility, and reconnect budgets              | Focused harnesses and real devices             | Pre-release or scheduled |
-| Production learning      | Failures no finite suite predicted                                          | Metrics, traces, canaries, and recovery drills | Continuous after launch  |
+| Layer                | What it protects here                                                         | Tool                                           | Expected speed           |
+| -------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------ |
+| Example unit tests   | Named scoring, settings, phase, drawing, and word-validation cases            | Vitest                                         | Milliseconds             |
+| Property tests       | Invariants over many generated values and command sequences                   | fast-check with Vitest                         | Milliseconds to seconds  |
+| Contract fixtures    | Old protocol messages and server-snapshot compatibility                       | Zod plus checked-in v1 fixtures                | Milliseconds             |
+| Runtime integration  | Durable Object transactions, WebSockets, persistence, dedupe, and eviction    | Cloudflare Workers Vitest pool                 | Seconds                  |
+| Headless room runs   | Whole seeded matches with fake players and practice bots, and room invariants | `RoomDriver` over the game-core room reducer   | Seconds                  |
+| Browser E2E          | A few critical multi-user and mobile layout journeys                          | Playwright browser contexts                    | Tens of seconds          |
+| Nonfunctional checks | Latency, load, longevity, accessibility, and reconnect budgets                | Focused harnesses and real devices             | Pre-release or scheduled |
+| Production learning  | Failures no finite suite predicted                                            | Metrics, traces, canaries, and recovery drills | Continuous after launch  |
 
 ## What to test at each layer
 
@@ -78,15 +78,19 @@ Exercise:
 - stale socket replacement and reconnect snapshots;
 - delayed alarms, malformed frames, bounded payloads, and slow receivers.
 
-### Fake-player simulation
+### Headless room runs
 
-The headless simulator is the economical way to create many rooms. A scenario
-declares fake players, teams, drawers, word choices, guesses, disconnects, and
-server time. It uses an explicit seed and produces a compact event transcript.
+The room reducer is pure, so a test can play whole matches without a server or
+a browser. `RoomDriver` in `packages/game-core/src/room/test-driver.ts` joins
+fake players and practice bots, sends their word choices, drawings, guesses,
+and disconnects as commands, advances server time, and checks the room
+invariants after every step. Each room takes an explicit seed, so a run can be
+replayed exactly.
 
-Run hundreds of seeds in CI and preserve a failing seed. Use this layer for
-fairness, secrecy, scoring, surrender, rematch, showdown, and retry invariants.
-It deliberately does not claim that canvas rendering or Safari focus works.
+Use this layer for fairness, secrecy, scoring, surrender, rematch, showdown,
+and reconnect invariants. The property tests generate seeds and command
+sequences on top of it and report the seed of a failing run. It deliberately
+does not claim that canvas rendering or Safari focus works.
 
 ### Browser E2E
 

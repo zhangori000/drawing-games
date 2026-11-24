@@ -11,8 +11,8 @@ const termStems = boundedMemo((term): readonly string[] =>
   Object.freeze(wordStems(term)),
 )
 
-export const SAME_PACK_IN_DRAFT_FACTOR = 0.35
-export const SHARED_STEM_FACTOR = 0.05
+export const SAME_PACK_IN_DRAFT_ODDS_MULTIPLIER = 0.35
+export const SHARED_STEM_ODDS_MULTIPLIER = 0.05
 export const MIN_PENALTY_MULTIPLIER = 0.01
 
 const FALLBACK_ORDER: Readonly<
@@ -129,8 +129,8 @@ function pickForSlot(
           item: candidate,
           weight:
             candidate.baseWeight *
-            SAME_PACK_IN_DRAFT_FACTOR ** packRepeats *
-            SHARED_STEM_FACTOR ** sharedStems,
+            SAME_PACK_IN_DRAFT_ODDS_MULTIPLIER ** packRepeats *
+            SHARED_STEM_ODDS_MULTIPLIER ** sharedStems,
         })
       }
       const pick = weightedPick(eligible, random)

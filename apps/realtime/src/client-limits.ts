@@ -9,31 +9,80 @@ export const CLIENT_RATE_LIMITS = Object.freeze({
 
 export type ClientLimitName = keyof typeof CLIENT_RATE_LIMITS;
 
-const limiters: Readonly<Record<ClientLimitName, KeyedRateLimiter>> = {
-	roomCreate: new KeyedRateLimiter(CLIENT_RATE_LIMITS.roomCreate),
-	roomLookup: new KeyedRateLimiter(CLIENT_RATE_LIMITS.roomLookup),
-	signup: new KeyedRateLimiter(CLIENT_RATE_LIMITS.signup),
-	login: new KeyedRateLimiter(CLIENT_RATE_LIMITS.login),
+export const BUSY_SUBSCRIBERS_ONE_IPV6_SITE_MAY_HAVE_AT_ONCE = 16;
+
+export function ipv6SiteAllowance(perAddress: TokenBucketPolicy): TokenBucketPolicy {
+	return {
+		capacity: perAddress.capacity * BUSY_SUBSCRIBERS_ONE_IPV6_SITE_MAY_HAVE_AT_ONCE,
+		refillPerSecond: perAddress.refillPerSecond * BUSY_SUBSCRIBERS_ONE_IPV6_SITE_MAY_HAVE_AT_ONCE,
+	};
+}
+
+interface ClientLimiters {
+	readonly perAddress: KeyedRateLimiter;
+	readonly perIpv6Site: KeyedRateLimiter;
+}
+
+function clientLimiters(perAddress: TokenBucketPolicy): ClientLimiters {
+	return { perAddress: new KeyedRateLimiter(perAddress), perIpv6Site: new KeyedRateLimiter(ipv6SiteAllowance(perAddress)) };
+}
+
+const limiters: Readonly<Record<ClientLimitName, ClientLimiters>> = {
+	roomCreate: clientLimiters(CLIENT_RATE_LIMITS.roomCreate),
+	roomLookup: clientLimiters(CLIENT_RATE_LIMITS.roomLookup),
+	signup: clientLimiters(CLIENT_RATE_LIMITS.signup),
+	login: clientLimiters(CLIENT_RATE_LIMITS.login),
 };
 
 export function takeClientToken(request: Request, name: ClientLimitName, nowMs = Date.now()): number {
-	const key = clientAddressKey(request.headers.get('CF-Connecting-IP'));
-	return key === null ? 0 : limiters[name].take(key, nowMs);
+	const client = clientNetwork(request.headers.get('CF-Connecting-IP'));
+	if (client === null) return 0;
+	const { perAddress, perIpv6Site } = limiters[name];
+	const { addressKey, ipv6SiteKey } = client;
+	if (ipv6SiteKey === null) return perAddress.takeOrRetryAfterMs(addressKey, nowMs);
+
+	const siteRetryAfterMs = perIpv6Site.retryAfterMsWithoutTaking(ipv6SiteKey, nowMs);
+	if (siteRetryAfterMs > 0) return siteRetryAfterMs;
+	const addressRetryAfterMs = perAddress.takeOrRetryAfterMs(addressKey, nowMs);
+	if (addressRetryAfterMs > 0) return addressRetryAfterMs;
+	return perIpv6Site.takeOrRetryAfterMs(ipv6SiteKey, nowMs);
+}
+
+export interface ClientNetwork {
+	readonly addressKey: string;
+	readonly ipv6SiteKey: string | null;
 }
 
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 const IPV4_MAPPED = /^(?:::ffff:|(?:0{1,4}:){5}ffff:)(\d{1,3}(?:\.\d{1,3}){3})$/;
 const MAX_RAW_KEY_LENGTH = 64;
+const IPV6_SUBSCRIBER_PREFIX_GROUPS = 4;
+const IPV6_SITE_PREFIX_GROUPS = 3;
 
-export function clientAddressKey(header: string | null): string | null {
+export function clientNetwork(header: string | null): ClientNetwork | null {
 	const address = (header ?? '').trim().toLowerCase();
 	if (address.length === 0) return null;
 	const v4 = IPV4_MAPPED.exec(address)?.[1] ?? (IPV4.test(address) ? address : null);
-	if (v4 !== null) return v4.startsWith('127.') ? null : `v4:${v4}`;
+	if (v4 !== null) return v4.startsWith('127.') ? null : { addressKey: `v4:${v4}`, ipv6SiteKey: null };
 	const groups = expandIpv6(address);
-	if (groups === null) return `raw:${address.slice(0, MAX_RAW_KEY_LENGTH)}`;
+	if (groups === null) return { addressKey: `raw:${address.slice(0, MAX_RAW_KEY_LENGTH)}`, ipv6SiteKey: null };
 	if (groups.every((group, index) => group === (index === 7 ? '1' : '0'))) return null;
-	return `v6:${groups.slice(0, 4).join(':')}`;
+	return {
+		addressKey: `v6:${groups.slice(0, IPV6_SUBSCRIBER_PREFIX_GROUPS).join(':')}`,
+		ipv6SiteKey: `v6site:${groups.slice(0, IPV6_SITE_PREFIX_GROUPS).join(':')}`,
+	};
+}
+
+export function clientAddressKey(header: string | null): string | null {
+	return clientNetwork(header)?.addressKey ?? null;
+}
+
+const KEY_FOR_CLIENTS_WITHOUT_A_PUBLIC_ADDRESS = 'local';
+
+export function widestClientNetworkKey(request: Request): string {
+	const client = clientNetwork(request.headers.get('CF-Connecting-IP'));
+	if (client === null) return KEY_FOR_CLIENTS_WITHOUT_A_PUBLIC_ADDRESS;
+	return client.ipv6SiteKey ?? client.addressKey;
 }
 
 function expandIpv6(address: string): string[] | null {

@@ -13,8 +13,6 @@ import { cx } from '../ui/cx'
 import { BackspaceIcon, KeyboardHideIcon, SendIcon } from '../ui/icons'
 import { usePressKeepingFocus } from '../ui/use-press-keeping-focus'
 
-export { useCompactKeyboardPreference } from './keyboard-preference'
-
 interface CharKey {
   readonly char: string
   readonly label?: string

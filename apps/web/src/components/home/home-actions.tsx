@@ -1,5 +1,6 @@
 'use client'
 
+import { MAX_DISPLAY_NAME_LENGTH } from '@drawing-games/game-core'
 import { useRouter } from 'next/navigation'
 import { useId, useState, useSyncExternalStore, type FormEvent } from 'react'
 
@@ -28,8 +29,6 @@ interface ActionError {
   readonly message: string
 }
 
-const MAX_NAME_LENGTH = 24
-
 const DEV_TOOLS = process.env.NODE_ENV === 'development'
 
 const START_SEARCH = {
@@ -43,8 +42,8 @@ const FIELD_LABEL_CLASS =
 const FIELD_CLASS =
   'min-h-12 w-full min-w-0 rounded-xl border border-black/10 bg-[#f5f0e8] px-4 text-base outline-none placeholder:text-black/25 focus:ring-4 focus:ring-[#5c4cf2]/25'
 
-const neverChanges = () => () => {}
-const noName = () => ''
+const noopRememberedNameSubscription = () => () => {}
+const getServerRememberedNameSnapshot = () => ''
 
 export function HomeActions() {
   const router = useRouter()
@@ -54,9 +53,9 @@ export function HomeActions() {
   const nameId = `${baseId}-name`
   const errorId = `${baseId}-error`
   const remembered = useSyncExternalStore(
-    neverChanges,
+    noopRememberedNameSubscription,
     getRememberedDisplayName,
-    noName,
+    getServerRememberedNameSnapshot,
   )
   const [code, setCode] = useState('')
   const [typedName, setTypedName] = useState<string | null>(null)
@@ -196,10 +195,12 @@ export function HomeActions() {
               id={nameId}
               value={name}
               onChange={(event) => {
-                setTypedName(event.target.value.slice(0, MAX_NAME_LENGTH))
+                setTypedName(
+                  event.target.value.slice(0, MAX_DISPLAY_NAME_LENGTH),
+                )
                 if (error?.for === 'join') setError(null)
               }}
-              maxLength={MAX_NAME_LENGTH}
+              maxLength={MAX_DISPLAY_NAME_LENGTH}
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
