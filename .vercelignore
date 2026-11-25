@@ -1,0 +1,15 @@
+# Vercel installs and builds remotely, so upload only source files.
+node_modules/
+.next/
+.turbo/
+dist/
+coverage/
+.wrangler/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.claude/
+.env
+.env.*
+.dev.vars
+*.log
