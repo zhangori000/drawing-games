@@ -1,3 +1,4 @@
+import { finishModePick } from './mode-pick'
 import { runBotItem } from './bot-runner'
 import { takeNextBotItem } from './bots'
 import {
@@ -94,6 +95,9 @@ export function runPhaseDeadline(ctx: RoomContext): void {
       return
     case 'round-results':
       continueAfterResults(ctx)
+      return
+    case 'mode-pick':
+      finishModePick(ctx)
       return
     case 'showdown':
       endShowdown(ctx)

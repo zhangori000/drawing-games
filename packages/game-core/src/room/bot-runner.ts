@@ -1,3 +1,4 @@
+import { frenzyBoardCanvas, isFrenzyRound } from './frenzy'
 import {
   isNormalizedPoint,
   type DrawingAction,
@@ -22,9 +23,9 @@ import { botHighlightWord, botPickWord } from './draft'
 import { applyDrawerOps } from './drawing'
 import { applyGuess, checkGuess } from './guess'
 import { findActiveMember, findMember } from './members'
-import { activeCanvas } from './selectors'
-import type { WordDifficulty } from '../types'
-import type { BotScheduleItem, RoomMember } from './types'
+import { activeCanvas, type ActiveCanvas } from './selectors'
+import type { TeamId, WordDifficulty } from '../types'
+import type { BotScheduleItem, RoomMember, RoomState } from './types'
 
 const MIN_HUMAN_INK_BEFORE_BOT_SOLVES: Readonly<
   Record<WordDifficulty, { strokes: number; length: number }>
@@ -78,7 +79,7 @@ function drawStrokes(
   canvasId: string,
   pick: (puzzle: BotPuzzle) => readonly (readonly NormalizedPoint[])[],
 ): void {
-  const canvas = activeCanvas(ctx.state, bot.team)
+  const canvas = botCanvas(ctx.state, bot.team, canvasId)
   if (
     canvas === null ||
     canvas.canvasId !== canvasId ||
@@ -121,7 +122,7 @@ function guess(
   item: BotScheduleItem,
   action: Extract<BotScheduleItem['action'], { type: 'guess' }>,
 ): void {
-  const canvas = activeCanvas(ctx.state, bot.team)
+  const canvas = botCanvas(ctx.state, bot.team, action.canvasId)
   if (canvas === null || canvas.canvasId !== action.canvasId) return
   const retry = (delayMs: number) => {
     const atMs = ctx.now + delayMs
@@ -146,6 +147,16 @@ function guess(
   const check = checkGuess(ctx.state, bot.id, action.text, ctx.now)
   if (check.ok) applyGuess(ctx, bot.id, check.target)
   else if (check.rateLimited) retry(GUESS_MIN_INTERVAL_MS)
+}
+
+function botCanvas(
+  state: RoomState,
+  team: TeamId,
+  canvasId: string,
+): ActiveCanvas | null {
+  return isFrenzyRound(state.match?.round)
+    ? frenzyBoardCanvas(state, team, canvasId)
+    : activeCanvas(state, team)
 }
 
 export function runBotItem(ctx: RoomContext, item: BotScheduleItem): void {

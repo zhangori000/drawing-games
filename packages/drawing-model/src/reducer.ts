@@ -20,6 +20,7 @@ import {
 export interface CreateDrawingStateOptions {
   readonly document?: DrawingDocument
   readonly historyLimit?: number
+  readonly retiredStrokeIds?: readonly StrokeId[]
 }
 
 const EMPTY_DOCUMENT: DrawingDocument = {
@@ -32,13 +33,16 @@ export function createDrawingState(
 ): DrawingState {
   const document = options.document ?? EMPTY_DOCUMENT
   const historyLimit = normalizeHistoryLimit(options.historyLimit)
+  const retired = (options.retiredStrokeIds ?? []).filter(isStrokeId)
 
   return {
     document,
     inProgressById: {},
     inProgressOrder: [],
     knownStrokeIds: Object.fromEntries(
-      document.strokeOrder.map((strokeId) => [strokeId, true] as const),
+      [...document.strokeOrder, ...retired].map(
+        (strokeId) => [strokeId, true] as const,
+      ),
     ),
     history: {
       past: [],
@@ -88,6 +92,36 @@ export function refusesNewStrokeBecauseIdsRanOut(
   strokeId: StrokeId,
 ): boolean {
   return !hasOwn(state.knownStrokeIds, strokeId) && hasUsedEveryStrokeId(state)
+}
+
+export function knowsStroke(state: DrawingState, strokeId: StrokeId): boolean {
+  return hasOwn(state.knownStrokeIds, strokeId)
+}
+
+export function forgetHistory(state: DrawingState): DrawingState {
+  if (state.history.past.length === 0 && state.history.future.length === 0) {
+    return state
+  }
+  return { ...state, history: { ...state.history, past: [], future: [] } }
+}
+
+export function retiredStrokeIds(state: DrawingState): StrokeId[] {
+  return Object.keys(state.knownStrokeIds).filter(
+    (strokeId) =>
+      !hasOwn(state.document.strokesById, strokeId) &&
+      !hasOwn(state.inProgressById, strokeId),
+  )
+}
+
+export function droppedUnfinishedStroke(
+  before: DrawingState,
+  after: DrawingState,
+): boolean {
+  return before.inProgressOrder.some(
+    (strokeId) =>
+      !hasOwn(after.inProgressById, strokeId) &&
+      !hasOwn(after.document.strokesById, strokeId),
+  )
 }
 
 function beginStroke(

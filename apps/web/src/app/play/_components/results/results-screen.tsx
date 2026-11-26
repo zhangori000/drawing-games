@@ -38,7 +38,10 @@ export function ResultsScreen({
 }) {
   const { view, me, actions, pending, serverNow } = useRoomSession()
   const { secondsLeft } = useCountdown(view.phaseDeadlineAtMs, serverNow)
-  const next = NEXT_LABELS[results.nextPhase]
+  const next =
+    results.nextIsModePick === true
+      ? { button: 'Release the hamster', countdown: 'The hamster picks in' }
+      : NEXT_LABELS[results.nextPhase]
   const winner = results.winner
 
   return (
@@ -66,7 +69,15 @@ export function ResultsScreen({
             ) : null}
           </header>
 
-          <div className="grid gap-2 sm:gap-4 md:grid-cols-2">
+          {results.mode === 'frenzy' ? (
+            <FrenzyResults results={results} myTeam={me.team} />
+          ) : null}
+          <div
+            className={cx(
+              'grid gap-2 sm:gap-4 md:grid-cols-2',
+              results.mode === 'frenzy' && 'hidden',
+            )}
+          >
             {TEAM_IDS.map((team) => (
               <TeamResult
                 key={team}
@@ -245,5 +256,87 @@ function TeamResult({
         )}
       </div>
     </article>
+  )
+}
+
+function FrenzyResults({
+  results,
+  myTeam,
+}: {
+  readonly results: RoundResultsView
+  readonly myTeam: string
+}) {
+  const pairs = results.frenzyPairs ?? []
+  return (
+    <div className="grid gap-3" data-testid="frenzy-results">
+      <section className={cx(INSET_CLASS, 'grid gap-2 sm:grid-cols-2')}>
+        {TEAM_IDS.map((team) => {
+          const result = results.teams[team]
+          const frenzy = result.frenzy
+          return (
+            <div
+              key={team}
+              className={cx(
+                'rounded-xl border border-black/10 bg-white px-3 py-2',
+                team === myTeam && 'ring-2 ring-black/10',
+              )}
+            >
+              <p className="text-sm font-bold">
+                <span aria-hidden="true">{TEAM_SYMBOLS[team]} </span>
+                {TEAM_NAMES[team]} · {frenzy?.solvedCount ?? 0} words ·{' '}
+                {signedPoints(result.points)}
+              </p>
+              <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                {(frenzy?.words ?? []).map((word, index) => (
+                  <li
+                    key={`${word.canvasId}-${index}`}
+                    className={cx(
+                      'rounded-full border px-2 py-0.5 text-xs font-semibold',
+                      word.outcome === 'solved'
+                        ? 'border-[#1f9d72]/30 bg-[#e6f5ee] text-[#14563f]'
+                        : word.outcome === 'skipped'
+                          ? 'border-black/10 text-black/45 line-through'
+                          : 'border-black/10 text-black/60',
+                    )}
+                  >
+                    {word.term}
+                    {word.outcome === 'solved' && word.solverName
+                      ? ` · ${word.solverName}`
+                      : word.outcome === 'open'
+                        ? ' · unsolved'
+                        : ''}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
+      </section>
+      {pairs.length > 0 ? (
+        <section
+          className={cx(INSET_CLASS, 'grid gap-2')}
+          aria-label="Same word, two drawings"
+        >
+          <Eyebrow>Same word, two drawings</Eyebrow>
+          <div className="flex snap-x gap-3 overflow-x-auto pb-1">
+            {pairs.map((pair) => (
+              <div key={pair.term} className="w-[18rem] shrink-0 snap-start">
+                <p className="mb-1 text-sm font-bold">{pair.term}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {TEAM_IDS.map((team) => (
+                    <ReadOnlyCanvas
+                      key={team}
+                      canvasId={pair.canvasIds[team]}
+                      label={`${TEAM_NAMES[team]}'s ${pair.term}`}
+                      className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-black/10 bg-white"
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </div>
   )
 }

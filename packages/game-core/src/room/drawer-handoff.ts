@@ -1,3 +1,4 @@
+import { isFrenzyRound, openBoards, replanFrenzyBots } from './frenzy'
 import type { TeamId } from '../types'
 import { TEAM_IDS } from '../types'
 import { dropBotCanvas, planBotDraftPick, planBotsForCanvas } from './bots'
@@ -38,6 +39,13 @@ function handOffRound(
     if (teamRound.chosenWordId === null && picksOwnWord(round, team)) {
       planBotDraftPick(ctx, next.id)
     }
+    return
+  }
+  if (isFrenzyRound(round)) {
+    for (const board of openBoards(teamRound)) {
+      if (board.canvasId !== null) dropBotCanvas(ctx, board.canvasId)
+    }
+    replanFrenzyBots(ctx, team)
     return
   }
   const word = chosenOption(teamRound)

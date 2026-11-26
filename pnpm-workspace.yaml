@@ -7,3 +7,6 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   workerd: true
+
+patchedDependencies:
+  '@cloudflare/vitest-pool-workers@0.18.4': patches/@cloudflare__vitest-pool-workers@0.18.4.patch

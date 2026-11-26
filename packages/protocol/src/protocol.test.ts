@@ -5,7 +5,10 @@ import {
   MAX_CUSTOM_WORD_LENGTH,
   MAX_DISPLAY_NAME_CODE_POINTS,
   PROTOCOL_VERSION,
+  ROOM_DOMAIN_EVENT_NAMES,
   accountDisplayNameSchema,
+  canvasHistoryResetPayloadSchema,
+  canvasSnapshotPayloadSchema,
   commandEnvelopeV1Schema,
   drawingDocumentSchema,
   drawingOperationSchema,
@@ -16,8 +19,13 @@ import {
   rateLimitDetailsSchema,
   roomSettingsPatchSchema,
   serverEventEnvelopeV1Schema,
+  USAGE_LIMIT_NAMES,
+  usageNoteSchema,
+  usageTodaySchema,
   usernameSchema,
   type ClientCommand,
+  type UsageNote,
+  type UsageToday,
 } from './index'
 
 const envelopeFor = (command: ClientCommand) => ({
@@ -29,6 +37,38 @@ const envelopeFor = (command: ClientCommand) => ({
   lastRoomSeq: 0,
   command,
 })
+
+const usageTodayExample: UsageToday = {
+  day: '2026-11-25',
+  resetsAtMs: 1_795_651_200_000,
+  matchesLeft: 6,
+  limitedBy: 'doRequests',
+  matchesToday: 2,
+  matchesMeasured: 9,
+  socketMessages: 24_800,
+  socketMessagesPerRequest: 1,
+  used: {
+    rowsWritten: 9_100,
+    rowsRead: 101_000,
+    doRequests: 25_300,
+    workerRequests: 310,
+    gbSeconds: 192.0,
+  },
+  limits: {
+    rowsWritten: 100_000,
+    rowsRead: 5_000_000,
+    doRequests: 100_000,
+    workerRequests: 100_000,
+    gbSeconds: 13_000,
+  },
+  perMatch: {
+    rowsWritten: 4_480,
+    rowsRead: 50_100,
+    doRequests: 12_330,
+    workerRequests: 150,
+    gbSeconds: 96.2,
+  },
+}
 
 describe('commandEnvelopeV1Schema', () => {
   it.each<ClientCommand>([
@@ -401,6 +441,11 @@ describe('string length caps', () => {
       valid: 'mina_42',
       parse: (username) => usernameSchema.safeParse(username).success,
     },
+    'usage day': {
+      valid: '2026-11-25',
+      parse: (day) =>
+        usageTodaySchema.safeParse({ ...usageTodayExample, day }).success,
+    },
   }
 
   function stringsSeenByPatterns(parse: () => boolean): {
@@ -470,6 +515,36 @@ describe('serverEventEnvelopeV1Schema', () => {
     }
 
     expect(parseServerEventEnvelopeV1(envelope)).toEqual(envelope)
+  })
+
+  it('carries a history reset for one canvas, as an event name older clients skip', () => {
+    const payload = { canvasId: 'm1-r1-A' }
+    expect(canvasHistoryResetPayloadSchema.parse(payload)).toEqual(payload)
+    expect(
+      canvasHistoryResetPayloadSchema.safeParse({ ...payload, team: 'A' })
+        .success,
+    ).toBe(false)
+    expect(
+      parseServerEventEnvelopeV1({
+        version: PROTOCOL_VERSION,
+        roomCode: 'ABCD12',
+        roomSeq: 3,
+        serverTimeMs: 1_800_000_000_000,
+        event: {
+          type: 'domain.event',
+          name: ROOM_DOMAIN_EVENT_NAMES.canvasHistoryReset,
+          payload,
+        },
+      }).event,
+    ).toMatchObject({ name: 'canvas.history.reset', payload })
+    expect(
+      canvasSnapshotPayloadSchema.safeParse({
+        canvasId: 'm1-r1-A',
+        team: 'A',
+        document: { strokesById: {}, strokeOrder: [] },
+        resetHistory: true,
+      }).success,
+    ).toBe(false)
   })
 
   it('requires JSON-safe event payloads and rejects non-canonical room codes', () => {
@@ -543,6 +618,175 @@ describe('serverEventEnvelopeV1Schema', () => {
     })
     expect(
       messageTooLargeDetailsSchema.safeParse({ retryAfterMs: 50 }).success,
+    ).toBe(false)
+  })
+})
+
+describe('usageTodaySchema', () => {
+  const example = usageTodayExample
+  const accepts = (body: unknown) => usageTodaySchema.safeParse(body).success
+
+  it('accepts the documented example unchanged', () => {
+    expect(usageTodaySchema.parse(example)).toEqual(example)
+  })
+
+  it.each(USAGE_LIMIT_NAMES)('accepts %s as the tightest limit', (name) => {
+    expect(accepts({ ...example, limitedBy: name })).toBe(true)
+  })
+
+  it('accepts zero matches left and zero usage', () => {
+    expect(
+      accepts({
+        ...example,
+        matchesLeft: 0,
+        matchesToday: 0,
+        matchesMeasured: 0,
+        socketMessages: 0,
+        used: {
+          rowsWritten: 0,
+          rowsRead: 0,
+          doRequests: 0,
+          workerRequests: 0,
+          gbSeconds: 0,
+        },
+      }),
+    ).toBe(true)
+  })
+
+  it('rejects extra keys at the top level and inside amounts', () => {
+    expect(accepts({ ...example, cost: 0 })).toBe(false)
+    expect(accepts({ ...example, used: { ...example.used, cpuMs: 1 } })).toBe(
+      false,
+    )
+    expect(
+      accepts({ ...example, perMatch: { ...example.perMatch, extra: 1 } }),
+    ).toBe(false)
+  })
+
+  it('rejects missing keys', () => {
+    const { perMatch: _perMatch, ...withoutPerMatch } = example
+    expect(accepts(withoutPerMatch)).toBe(false)
+    const { gbSeconds: _gbSeconds, ...usedWithoutGbSeconds } = example.used
+    expect(accepts({ ...example, used: usedWithoutGbSeconds })).toBe(false)
+  })
+
+  it.each([
+    'resetsAtMs',
+    'matchesLeft',
+    'matchesToday',
+    'matchesMeasured',
+    'socketMessages',
+  ] as const)('rejects a negative or fractional %s', (key) => {
+    expect(accepts({ ...example, [key]: -1 })).toBe(false)
+    expect(accepts({ ...example, [key]: 1.5 })).toBe(false)
+  })
+
+  it.each(['used', 'limits', 'perMatch'] as const)(
+    'rejects a negative or non-finite amount in %s',
+    (key) => {
+      for (const name of USAGE_LIMIT_NAMES) {
+        expect(
+          accepts({ ...example, [key]: { ...example[key], [name]: -0.1 } }),
+        ).toBe(false)
+        expect(
+          accepts({
+            ...example,
+            [key]: { ...example[key], [name]: Number.POSITIVE_INFINITY },
+          }),
+        ).toBe(false)
+      }
+    },
+  )
+
+  it('rejects a socket message ratio below one', () => {
+    expect(accepts({ ...example, socketMessagesPerRequest: 0 })).toBe(false)
+    expect(accepts({ ...example, socketMessagesPerRequest: -1 })).toBe(false)
+    expect(accepts({ ...example, socketMessagesPerRequest: 0.5 })).toBe(false)
+  })
+
+  it.each([
+    '',
+    '2026-11-5',
+    '26-11-25',
+    '2026/11/25',
+    '2026-11-25T00:00:00Z',
+    ' 2026-11-25',
+  ])('rejects the day %j', (day) => {
+    expect(accepts({ ...example, day })).toBe(false)
+  })
+
+  it('rejects an unknown or missing limitedBy', () => {
+    expect(accepts({ ...example, limitedBy: 'socketMessages' })).toBe(false)
+    expect(accepts({ ...example, limitedBy: 'RowsWritten' })).toBe(false)
+    const { limitedBy: _limitedBy, ...withoutLimitedBy } = example
+    expect(accepts(withoutLimitedBy)).toBe(false)
+  })
+})
+
+describe('usageNoteSchema', () => {
+  const note: UsageNote = {
+    matchesLeft: usageTodayExample.matchesLeft,
+    resetsAtMs: usageTodayExample.resetsAtMs,
+  }
+  const parse = (body: unknown) => usageNoteSchema.safeParse(body)
+
+  it('reads the full /usage body and keeps only the two fields it needs', () => {
+    expect(usageNoteSchema.parse(usageTodayExample)).toStrictEqual(note)
+  })
+
+  it('accepts and strips keys a newer server might add', () => {
+    const result = parse({
+      ...usageTodayExample,
+      rowsDeleted: 3,
+      limitedBy: 'cpuMs',
+      used: { cpuMs: 1 },
+    })
+    expect(result.success).toBe(true)
+    expect(result.data).toStrictEqual(note)
+    expect(Object.keys(result.data ?? {}).sort()).toEqual([
+      'matchesLeft',
+      'resetsAtMs',
+    ])
+  })
+
+  it('accepts a body that carries only the two fields', () => {
+    expect(parse(note).data).toStrictEqual(note)
+    expect(parse({ matchesLeft: 0, resetsAtMs: 0 }).success).toBe(true)
+  })
+
+  it.each(['matchesLeft', 'resetsAtMs'] as const)(
+    'refuses a body without %s',
+    (key) => {
+      const { [key]: _removed, ...rest } = usageTodayExample
+      expect(parse(rest).success).toBe(false)
+      expect(parse({ ...usageTodayExample, [key]: undefined }).success).toBe(
+        false,
+      )
+    },
+  )
+
+  it.each(['matchesLeft', 'resetsAtMs'] as const)('refuses a bad %s', (key) => {
+    for (const value of [
+      -1,
+      1.5,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      '6',
+      null,
+      true,
+    ]) {
+      expect(parse({ ...usageTodayExample, [key]: value }).success).toBe(false)
+    }
+  })
+
+  it.each([null, [], 'six', 6])('refuses the body %j', (body) => {
+    expect(parse(body).success).toBe(false)
+  })
+
+  it('leaves the server schema strict', () => {
+    expect(
+      usageTodaySchema.safeParse({ ...usageTodayExample, rowsDeleted: 3 })
+        .success,
     ).toBe(false)
   })
 })

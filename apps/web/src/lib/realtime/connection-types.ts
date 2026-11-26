@@ -1,5 +1,6 @@
 import type { RoomView, TeamId } from '@drawing-games/game-core'
 import type {
+  CanvasHistoryResetPayload,
   CanvasOpsPayload,
   CanvasPreviewPayload,
   CanvasSnapshotPayload,
@@ -51,6 +52,10 @@ export type RoomConnectionEvent =
   | {
       readonly type: 'canvas.snapshot'
       readonly payload: CanvasSnapshotPayload
+    }
+  | {
+      readonly type: 'canvas.history.reset'
+      readonly payload: CanvasHistoryResetPayload
     }
   | { readonly type: 'canvas.ops'; readonly payload: CanvasOpsPayload }
   | { readonly type: 'canvas.preview'; readonly payload: CanvasPreviewPayload }

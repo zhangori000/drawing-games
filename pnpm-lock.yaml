@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@cloudflare/vitest-pool-workers@0.18.4': cdab43066b3570ece100db1a6d5b010218ef0402ee80cae51fff60df63e9b403
+
 importers:
 
   .:
@@ -40,8 +43,8 @@ importers:
         version: link:../../packages/word-bank
     devDependencies:
       '@cloudflare/vitest-pool-workers':
-        specifier: ^0.18.4
-        version: 0.18.4(@vitest/runner@4.1.10)(@vitest/snapshot@4.1.10)(vitest@4.1.10(@types/node@26.1.1)(vite@7.3.6(@types/node@26.1.1)(jiti@2.7.0)(lightningcss@1.32.0)))
+        specifier: 0.18.4
+        version: 0.18.4(patch_hash=cdab43066b3570ece100db1a6d5b010218ef0402ee80cae51fff60df63e9b403)(@vitest/runner@4.1.10)(@vitest/snapshot@4.1.10)(vitest@4.1.10(@types/node@26.1.1)(vite@7.3.6(@types/node@26.1.1)(jiti@2.7.0)(lightningcss@1.32.0)))
       '@types/node':
         specifier: ^26.1.1
         version: 26.1.1
@@ -112,6 +115,9 @@ importers:
 
   packages/drawing-model:
     devDependencies:
+      fast-check:
+        specifier: ^4.9.0
+        version: 4.9.0
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -2918,7 +2924,7 @@ snapshots:
     optionalDependencies:
       workerd: 1.20260708.1
 
-  '@cloudflare/vitest-pool-workers@0.18.4(@vitest/runner@4.1.10)(@vitest/snapshot@4.1.10)(vitest@4.1.10(@types/node@26.1.1)(vite@7.3.6(@types/node@26.1.1)(jiti@2.7.0)(lightningcss@1.32.0)))':
+  '@cloudflare/vitest-pool-workers@0.18.4(patch_hash=cdab43066b3570ece100db1a6d5b010218ef0402ee80cae51fff60df63e9b403)(@vitest/runner@4.1.10)(@vitest/snapshot@4.1.10)(vitest@4.1.10(@types/node@26.1.1)(vite@7.3.6(@types/node@26.1.1)(jiti@2.7.0)(lightningcss@1.32.0)))':
     dependencies:
       '@vitest/runner': 4.1.10
       '@vitest/snapshot': 4.1.10

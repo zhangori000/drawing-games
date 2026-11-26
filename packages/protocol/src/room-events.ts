@@ -11,6 +11,7 @@ import { canvasIdSchema, strokeIdSchema } from './shared'
 export const ROOM_DOMAIN_EVENT_NAMES = Object.freeze({
   sessionIssued: 'session.issued',
   canvasSnapshot: 'canvas.snapshot',
+  canvasHistoryReset: 'canvas.history.reset',
   canvasOps: 'canvas.ops',
   canvasPreview: 'canvas.preview',
   guessFeedback: 'guess.feedback',
@@ -41,6 +42,10 @@ export const canvasSnapshotPayloadSchema = z.strictObject({
   document: drawingDocumentSchema,
 })
 
+export const canvasHistoryResetPayloadSchema = z.strictObject({
+  canvasId: canvasIdSchema,
+})
+
 export const canvasOpsPayloadSchema = z.strictObject({
   canvasId: canvasIdSchema,
   team: teamSchema,
@@ -63,6 +68,9 @@ export const guessFeedbackPayloadSchema = z.strictObject({
 export type SessionIssuedPayload = z.infer<typeof sessionIssuedPayloadSchema>
 export type DrawingDocumentPayload = z.infer<typeof drawingDocumentSchema>
 export type CanvasSnapshotPayload = z.infer<typeof canvasSnapshotPayloadSchema>
+export type CanvasHistoryResetPayload = z.infer<
+  typeof canvasHistoryResetPayloadSchema
+>
 export type CanvasOpsPayload = z.infer<typeof canvasOpsPayloadSchema>
 export type CanvasPreviewPayload = z.infer<typeof canvasPreviewPayloadSchema>
 export type GuessFeedbackPayload = z.infer<typeof guessFeedbackPayloadSchema>

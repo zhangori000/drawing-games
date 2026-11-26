@@ -85,6 +85,14 @@ export type DrawingAction =
   | UndoDrawingAction
   | RedoDrawingAction
 
+export function isStrokeAction(action: DrawingAction): boolean {
+  return (
+    action.type === 'stroke.begin' ||
+    action.type === 'stroke.append' ||
+    action.type === 'stroke.end'
+  )
+}
+
 export const DEFAULT_HISTORY_LIMIT = 100
 export const MAX_STROKES_PER_CANVAS = 400
 const TIMES_A_FULL_CANVAS_CAN_BE_ERASED_AND_REDRAWN = 10

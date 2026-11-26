@@ -147,6 +147,45 @@ describe('per-client HTTP limits', { timeout: 30_000 }, () => {
 		expect((await postJson('/accounts/session', address, { username, password: PASSWORD })).status).toBe(200);
 	});
 
+	it('limits bearer-token account requests per address; malformed tokens cost nothing; loopback is exempt', async () => {
+		const address = '198.51.100.22';
+		const { capacity } = CLIENT_RATE_LIMITS.accountSession;
+		const token = `${uniqueUsername('nobody')}.${'a'.repeat(43)}`;
+		const bearer = (value: string) => ({ Authorization: `Bearer ${value}` });
+		const getMe = (from: string | null) => request('/accounts/me', from, { headers: bearer(token) });
+		const patchMe = (from: string) =>
+			request('/accounts/me', from, {
+				method: 'PATCH',
+				headers: { ...bearer(token), 'Content-Type': 'application/json' },
+				body: JSON.stringify({ displayName: 'Nope' }),
+			});
+		const logout = (from: string) => request('/accounts/session', from, { method: 'DELETE', headers: bearer(token) });
+
+		expect(new Set(await statuses(capacity + 5, () => request('/accounts/me', address, { headers: bearer('not-a-token') })))).toEqual(
+			new Set([401]),
+		);
+		expect(new Set(await statuses(capacity, () => getMe(address)))).toEqual(new Set([401]));
+		for (const send of [getMe, patchMe, logout]) {
+			const limited = await send(address);
+			expect(limited.status).toBe(429);
+			expect(limited.headers.get('Retry-After')).toBe('1');
+			expect(limited.headers.get('Access-Control-Allow-Origin')).toBe('*');
+			expect((await limited.json()) as AccountErrorBody).toEqual({
+				code: 'RATE_LIMITED',
+				error: 'Too many account requests from this network. Try again in a moment.',
+			});
+		}
+		expect((await getMe('198.51.100.23')).status).toBe(401);
+
+		vi.setSystemTime(Date.now() + 1_000);
+		expect((await getMe(address)).status).toBe(401);
+		expect((await getMe(address)).status).toBe(429);
+
+		for (const loopback of ['127.0.0.1', null]) {
+			expect(new Set(await statuses(capacity + 5, () => getMe(loopback)))).toEqual(new Set([401]));
+		}
+	});
+
 	it('limits sign-in attempts per address across usernames', async () => {
 		const address = '198.51.100.21';
 		const { capacity } = CLIENT_RATE_LIMITS.login;

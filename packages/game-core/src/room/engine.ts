@@ -2,6 +2,7 @@ import { canvasAccessFor } from './access'
 import { nextWakeAtMs, runDueWork } from './advance'
 import { dispatchCommand } from './commands'
 import { createContext, finishContext, RoomRejection } from './context'
+import { changedOnlyIn, INK_FIELDS } from './ink-changes'
 import { projectView } from './projection'
 import { normalizeSeed } from './rng'
 import { DEFAULT_ROOM_SETTINGS } from './settings'
@@ -72,6 +73,13 @@ export function applyRoomCommand(
   let next = finishContext(ctx)
   if (next === advanced.state) {
     return { ok: true, state: next, effects: advanced.effects }
+  }
+  if (changedOnlyIn(advanced.state, next, INK_FIELDS)) {
+    return {
+      ok: true,
+      state: next,
+      effects: [...advanced.effects, ...ctx.effects],
+    }
   }
   next = {
     ...next,

@@ -68,6 +68,7 @@ export interface RoomActions {
   replaceWord(optionId: string, reason: DraftReplacementReason): Promise<void>
   guess(text: string): Promise<void>
   voteHint(approve: boolean): Promise<void>
+  skipFrenzyWord(canvasId: string): Promise<void>
   voteSurrender(approve: boolean): Promise<void>
   continueRound(): Promise<void>
   devSkipPhase(outcome?: 'win' | 'lose'): Promise<void>
@@ -155,8 +156,7 @@ export class RoomClient {
           {
             timeoutMs: null,
             resendWhenRateLimited: true,
-            isCurrent: () =>
-              drawableCanvasId(connection.getState().view) === canvasId,
+            isCurrent: () => canDrawOn(connection.getState().view, canvasId),
           },
         )
       },
@@ -303,6 +303,9 @@ export class RoomClient {
           event.payload.document,
         )
         return
+      case 'canvas.history.reset':
+        this.canvasStore.resetHistoryAtNextSnapshot(event.payload.canvasId)
+        return
       case 'canvas.ops':
         this.canvasStore.applyRemoteOps(
           event.payload.canvasId,
@@ -442,6 +445,7 @@ export class RoomClient {
       },
       voteHint: (approve) =>
         this.run({ type: 'hint.vote', hint: 'word-length', approve }),
+      skipFrenzyWord: (canvasId) => this.run({ type: 'frenzy.skip', canvasId }),
       voteSurrender: (approve) => this.run({ type: 'surrender.vote', approve }),
       continueRound: () => this.run({ type: 'round.continue' }),
       devSkipPhase: (outcome) =>
@@ -492,7 +496,25 @@ export function drawableCanvasId(view: RoomView | null): string | null {
   return null
 }
 
+export function canDrawOn(view: RoomView | null, canvasId: string): boolean {
+  const frenzy = view?.phase === 'drawing' ? view.round?.mine?.frenzy : null
+  if (frenzy) {
+    return (
+      view?.round?.mine?.canDraw === true &&
+      frenzy.boards.some((board) => board.canvasId === canvasId)
+    )
+  }
+  return drawableCanvasId(view) === canvasId
+}
+
+export function frenzyScopeId(round: { readonly number: number }): string {
+  return `frenzy-round-${round.number}`
+}
+
 export function teamCanvasId(view: RoomView | null): string | null {
+  if (view?.phase === 'drawing' && view.round?.mode === 'frenzy') {
+    return frenzyScopeId(view.round)
+  }
   if (view?.phase === 'drawing') return view.round?.mine?.canvasId ?? null
   if (view?.phase === 'showdown') return view.showdown?.mine?.canvasId ?? null
   return null

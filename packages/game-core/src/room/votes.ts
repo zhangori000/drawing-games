@@ -72,7 +72,7 @@ export function surrenderEligible(state: RoomState, team: TeamId): boolean {
     team,
     scores: match.scores,
     completedRounds: match.completedRounds,
-    phase: state.phase,
+    phase: state.phase === 'mode-pick' ? 'lobby' : state.phase,
     settings: SURRENDER_RULES,
   }).eligible
 }

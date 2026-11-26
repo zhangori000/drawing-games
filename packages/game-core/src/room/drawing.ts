@@ -1,4 +1,13 @@
 import {
+  closeOpenBoardsAtRoundEnd,
+  countBoardStrokes,
+  FRENZY_POINTS_PER_BOARD,
+  frenzyDealtWordIds,
+  frenzyPoints,
+  isFrenzyRound,
+  openBoards,
+} from './frenzy'
+import {
   isNormalizedPoint,
   isStrokeId,
   isStrokeStyle,
@@ -235,13 +244,12 @@ export function applyDrawerOps(
       }),
     )
   } else {
-    updateTeamRound(
-      ctx,
-      team,
-      ({ inkTail: _strokeOpenBefore, ...teamRound }) => ({
-        ...teamRound,
-        ...counters,
-      }),
+    updateTeamRound(ctx, team, ({ inkTail: _strokeOpenBefore, ...teamRound }) =>
+      countBoardStrokes(
+        { ...teamRound, ...counters },
+        canvasId,
+        accepted.strokesEnded,
+      ),
     )
   }
   emit(ctx, { type: 'canvas.ops', canvasId, team, ops, origin, actorId })
@@ -255,7 +263,19 @@ export function handleDrawingOps(
   if (actor === undefined) reject('NOT_ALLOWED', 'You are not in this room.')
   const match = ctx.state.match
   let canvasId: string | null = null
-  if (ctx.state.phase === 'drawing' && match?.round) {
+  if (ctx.state.phase === 'drawing' && isFrenzyRound(match?.round)) {
+    const teamRound = match.round.teams[actor.team]
+    if (teamRound.drawerId !== actor.id) {
+      reject('NOT_ALLOWED', 'Only the drawer can draw.')
+    }
+    const open = openBoards(teamRound).some(
+      (board) => board.canvasId === command.canvasId,
+    )
+    if (command.canvasId === undefined || !open) {
+      reject('STALE_CLIENT', 'That board already has a new word.')
+    }
+    canvasId = command.canvasId
+  } else if (ctx.state.phase === 'drawing' && match?.round) {
     const teamRound = match.round.teams[actor.team]
     if (teamRound.drawerId === actor.id) canvasId = teamRound.canvasId
   } else if (ctx.state.phase === 'showdown' && match?.showdown) {
@@ -296,6 +316,9 @@ export function handleHintVote(
   }
   if (ctx.state.phase !== 'drawing') {
     reject('NOT_ALLOWED', 'Hint votes happen while drawing.')
+  }
+  if (isFrenzyRound(ctx.state.match?.round)) {
+    reject('NOT_ALLOWED', 'Frenzy rounds have no hints.')
   }
   if (effectiveWordLengthMode(ctx.state.settings) !== 'hidden-vote') {
     reject('NOT_ALLOWED', 'Length hints are not voted on in this room.')
@@ -339,6 +362,7 @@ export function handleHintVote(
 }
 
 function roundPoints(round: RoundState, team: TeamId): number {
+  if (isFrenzyRound(round)) return frenzyPoints(round.teams[team])
   return round.teams[team].solution?.points ?? 0
 }
 
@@ -369,6 +393,18 @@ function creditAwardedPointsToSolvers(
   ctx: RoomContext,
   scoredRound: RoundState,
 ): void {
+  if (isFrenzyRound(scoredRound)) {
+    for (const team of TEAM_IDS) {
+      for (const result of scoredRound.teams[team].frenzy?.results ?? []) {
+        if (result.outcome !== 'solved' || result.guesserId === null) continue
+        updateStats(ctx, result.guesserId, (stats) => ({
+          ...stats,
+          pointsWon: stats.pointsWon + FRENZY_POINTS_PER_BOARD,
+        }))
+      }
+    }
+    return
+  }
   for (const team of TEAM_IDS) {
     const solution = scoredRound.teams[team].solution
     if (solution === null) continue
@@ -379,7 +415,26 @@ function creditAwardedPointsToSolvers(
   }
 }
 
+function updateFrenzyMemory(ctx: RoomContext, round: RoundState): void {
+  const words = frenzyDealtWordIds(round)
+  const drawers = new Set(TEAM_IDS.map((team) => round.teams[team].drawerId))
+  for (const member of ctx.state.members) {
+    if (member.kind !== 'human' || member.left === true) continue
+    updateMember(ctx, member.id, (current) => {
+      let memory = rememberWords(current.memory, 'soft', words)
+      if (drawers.has(member.id)) {
+        memory = rememberWords(memory, 'avoid', words)
+      }
+      return { ...current, memory }
+    })
+  }
+}
+
 function updateRoundMemory(ctx: RoomContext, round: RoundState): void {
+  if (isFrenzyRound(round)) {
+    updateFrenzyMemory(ctx, round)
+    return
+  }
   const words = TEAM_IDS.flatMap((team) => {
     const chosen = chosenOption(round.teams[team])
     return chosen === null ? [] : [chosen.wordId]
@@ -419,20 +474,20 @@ export function endRound(ctx: RoomContext): void {
   const winner: TeamId | null =
     points.A === points.B ? null : points.A > points.B ? 'A' : 'B'
   const shutdownBonus =
-    winner === null
+    winner === null || isFrenzyRound(live)
       ? 0
       : calculateShutdownBounty({
           roundWinner: winner,
           scoresBeforeRound: live.scoresBeforeRound,
           activeStreakBeforeRound: live.streakBeforeRound,
         })
-  const round: RoundState = {
+  const round: RoundState = closeOpenBoardsAtRoundEnd({
     ...live,
     endedAtMs: ctx.now,
     winner,
     shutdownBonus,
     absentIds: absentForDrawing(ctx, live),
-  }
+  })
   const scores = {
     A: match.scores.A + points.A + (winner === 'A' ? shutdownBonus : 0),
     B: match.scores.B + points.B + (winner === 'B' ? shutdownBonus : 0),
@@ -457,10 +512,12 @@ export function endRound(ctx: RoomContext): void {
   updateRoundStats(ctx, round)
   creditAwardedPointsToSolvers(ctx, round)
   updateRoundMemory(ctx, round)
-  emitWordEvents(
-    ctx,
-    roundWordEvents(ctx.state, round, roomPool(ctx.state.settings), ctx.now),
-  )
+  if (!isFrenzyRound(round)) {
+    emitWordEvents(
+      ctx,
+      roundWordEvents(ctx.state, round, roomPool(ctx.state.settings), ctx.now),
+    )
+  }
   clearBots(ctx)
   patchState(ctx, {
     phase: 'round-results',

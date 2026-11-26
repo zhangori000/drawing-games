@@ -1,4 +1,5 @@
 import type { OpponentDraftVisibility } from '../settings'
+import type { RoundMode } from './types'
 
 export type DifficultyMix = 'balanced' | 'easy' | 'mixed' | 'hard'
 
@@ -28,6 +29,28 @@ export interface RoomSettings {
   readonly categoryHint: boolean
   readonly showdown: boolean
   readonly showdownSeconds: number
+  readonly roundModes?: readonly RoundMode[]
+  readonly frenzySeconds?: number
+}
+
+export const ROUND_MODES: readonly RoundMode[] = Object.freeze([
+  'normal',
+  'frenzy',
+])
+
+export const OFFERED_ROUND_MODES: readonly RoundMode[] = ROUND_MODES
+
+export const MIX_OFFERED = true
+
+export const DEFAULT_FRENZY_SECONDS = 60
+
+export function roundModesOf(settings: RoomSettings): readonly RoundMode[] {
+  const modes = settings.roundModes
+  return modes === undefined || modes.length === 0 ? ['normal'] : modes
+}
+
+export function frenzySecondsOf(settings: RoomSettings): number {
+  return settings.frenzySeconds ?? DEFAULT_FRENZY_SECONDS
 }
 
 export const ROOM_SETTINGS_LIMITS = Object.freeze({
@@ -40,6 +63,7 @@ export const ROOM_SETTINGS_LIMITS = Object.freeze({
   hintUnlockSeconds: Object.freeze({ min: 0, max: 90 }),
   hintCost: Object.freeze({ min: 0, max: 500 }),
   showdownSeconds: Object.freeze([60, 90, 120, 180] as const),
+  frenzySeconds: Object.freeze([45, 60, 90, 120] as const),
   customWords: Object.freeze({
     maxCount: 300,
     minLength: 2,
@@ -96,6 +120,8 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = Object.freeze({
   categoryHint: true,
   showdown: true,
   showdownSeconds: 120,
+  roundModes: Object.freeze(['normal']) as readonly RoundMode[],
+  frenzySeconds: DEFAULT_FRENZY_SECONDS,
 })
 
 export const TEAM_NAMES = Object.freeze({ A: 'Team 1', B: 'Team 2' } as const)

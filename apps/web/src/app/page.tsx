@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { AccountChip } from '@/components/home/account-chip'
+import { FreePlanNote } from '@/components/home/free-plan-note'
 import { HomeActions } from '@/components/home/home-actions'
 
 const FOOTER_LINK_CLASS =
@@ -33,6 +34,7 @@ export default function Home() {
         <div className="mt-6">
           <HomeActions />
         </div>
+        <FreePlanNote />
       </section>
 
       <footer className="mx-auto w-full max-w-xl px-4 pb-4 text-sm text-black/60">

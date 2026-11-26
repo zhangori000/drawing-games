@@ -120,6 +120,10 @@ export const lobbyReadyCommandSchema = z.strictObject({
   ready: z.boolean(),
 })
 
+export const ROUND_MODE_IDS = ['normal', 'frenzy'] as const
+
+export const roundModeSchema = z.enum(ROUND_MODE_IDS)
+
 export const roomSettingsPatchSchema = z.strictObject({
   rounds: z.number().int().min(1).max(32).optional(),
   drawingSeconds: z.number().int().min(10).max(600).optional(),
@@ -149,6 +153,15 @@ export const roomSettingsPatchSchema = z.strictObject({
   categoryHint: z.boolean().optional(),
   showdown: z.boolean().optional(),
   showdownSeconds: z.number().int().min(10).max(600).optional(),
+  roundModes: z
+    .array(roundModeSchema)
+    .min(1)
+    .max(ROUND_MODE_IDS.length)
+    .refine((modes) => new Set(modes).size === modes.length, {
+      message: 'Each mode can be listed once.',
+    })
+    .optional(),
+  frenzySeconds: z.number().int().min(10).max(600).optional(),
 })
 
 export const lobbySettingsCommandSchema = z.strictObject({
@@ -225,6 +238,11 @@ export const drawingBatchCommandSchema = z.strictObject({
     .max(MAX_DRAWING_OPERATIONS_PER_BATCH),
 })
 
+export const frenzySkipCommandSchema = z.strictObject({
+  type: z.literal('frenzy.skip'),
+  canvasId: canvasIdSchema,
+})
+
 export const canvasSyncCommandSchema = z.strictObject({
   type: z.literal('canvas.sync'),
 })
@@ -261,6 +279,7 @@ export const clientCommandSchema = z.discriminatedUnion('type', [
   guessCommandSchema,
   hintCommandSchema,
   drawingBatchCommandSchema,
+  frenzySkipCommandSchema,
   canvasSyncCommandSchema,
   surrenderCommandSchema,
   rematchCommandSchema,
@@ -299,6 +318,8 @@ export type DraftHighlightCommand = z.infer<typeof draftHighlightCommandSchema>
 export type GuessCommand = z.infer<typeof guessCommandSchema>
 export type HintCommand = z.infer<typeof hintCommandSchema>
 export type DrawingBatchCommand = z.infer<typeof drawingBatchCommandSchema>
+export type FrenzySkipCommand = z.infer<typeof frenzySkipCommandSchema>
+export type RoundModeId = z.infer<typeof roundModeSchema>
 export type RematchCommand = z.infer<typeof rematchCommandSchema>
 export type ClientCommand = z.infer<typeof clientCommandSchema>
 export type CommandEnvelopeV1 = z.infer<typeof commandEnvelopeV1Schema>

@@ -3,13 +3,15 @@ import { roomCodeSchema, sessionIdSchema } from '@drawing-games/protocol';
 import { takeClientToken } from '../client-limits';
 import type { Env } from '../env';
 import { isWebSocketUpgrade, jsonResponse, methodNotAllowed, notFound, tooManyRequests, upgradeRequired } from '../http';
-import { ROOM_CODE_ATTEMPTS } from './constants';
+import type { UsageTally } from '../usage/tally';
+import { ROOM_CODE_ATTEMPTS, ROOM_MISSING_HEADER } from './constants';
+import { countMissingRoomRequest } from './game-room';
 import { generateRoomCode } from './secrets';
 
 const ROOM_ROUTE = /^\/rooms(?:\/([^/]+)(\/socket)?)?\/?$/;
 const LOOKUP_LIMITED = 'Too many room lookups from this network. Try again in a moment.';
 
-export async function handleRoomsRequest(request: Request, env: Env, url: URL): Promise<Response> {
+export async function handleRoomsRequest(request: Request, env: Env, url: URL, usage: UsageTally): Promise<Response> {
 	const match = ROOM_ROUTE.exec(url.pathname);
 	if (match === null) return notFound();
 	const [, rawCode, socketSuffix] = match;
@@ -22,7 +24,7 @@ export async function handleRoomsRequest(request: Request, env: Env, url: URL): 
 	if (socketSuffix === undefined) {
 		if (request.method !== 'GET') return methodNotAllowed('GET');
 		const retryAfterMs = takeClientToken(request, 'roomLookup');
-		return retryAfterMs > 0 ? rateLimited(LOOKUP_LIMITED, retryAfterMs) : roomInfo(env, rawCode);
+		return retryAfterMs > 0 ? rateLimited(LOOKUP_LIMITED, retryAfterMs) : roomInfo(env, rawCode, usage);
 	}
 
 	if (request.method !== 'GET') return methodNotAllowed('GET');
@@ -40,7 +42,12 @@ export async function handleRoomsRequest(request: Request, env: Env, url: URL): 
 	internalUrl.searchParams.set('roomCode', roomCode);
 	internalUrl.searchParams.set('sessionId', sessionIdResult.data);
 	const stub = env.GAME_ROOM.getByName(roomCode);
-	return stub.fetch(new Request(internalUrl, { method: 'GET', headers: request.headers }));
+	const response = await stub.fetch(new Request(internalUrl, { method: 'GET', headers: request.headers }));
+	if (!response.headers.has(ROOM_MISSING_HEADER)) return response;
+	countMissingRoomRequest(usage);
+	const headers = new Headers(response.headers);
+	headers.delete(ROOM_MISSING_HEADER);
+	return new Response(response.body, { status: response.status, statusText: response.statusText, headers, webSocket: response.webSocket });
 }
 
 async function createRoom(env: Env): Promise<Response> {
@@ -53,10 +60,11 @@ async function createRoom(env: Env): Promise<Response> {
 	return jsonResponse({ error: 'Could not allocate a room code. Try again.' }, 503);
 }
 
-async function roomInfo(env: Env, rawCode: string): Promise<Response> {
+async function roomInfo(env: Env, rawCode: string, usage: UsageTally): Promise<Response> {
 	const roomCode = normalizeRoomCode(rawCode);
 	if (roomCode === null) return jsonResponse({ error: 'Invalid room code' }, 400);
 	const info = await env.GAME_ROOM.getByName(roomCode).info();
+	if (!info.exists) countMissingRoomRequest(usage);
 	return jsonResponse(info, 200);
 }
 

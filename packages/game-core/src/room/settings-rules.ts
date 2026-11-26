@@ -13,7 +13,13 @@ import type {
   SharedWordPicker,
   WordLengthMode,
 } from './settings'
-import { ROOM_SETTINGS_LIMITS } from './settings'
+import {
+  MIX_OFFERED,
+  OFFERED_ROUND_MODES,
+  ROOM_SETTINGS_LIMITS,
+  ROUND_MODES,
+} from './settings'
+import type { RoundMode } from './types'
 import { cleanText, codePointLength } from './text'
 import { countCustomWords } from './words'
 
@@ -287,6 +293,20 @@ export function applySettingsPatch(
     }
   }
 
+  if (patch.roundModes !== undefined) {
+    next = { ...next, roundModes: validRoundModes(patch.roundModes) }
+  }
+  if (patch.frenzySeconds !== undefined) {
+    next = {
+      ...next,
+      frenzySeconds: oneOf(
+        patch.frenzySeconds,
+        limits.frenzySeconds,
+        `Frenzy round time must be one of ${limits.frenzySeconds.join(', ')} seconds.`,
+      ),
+    }
+  }
+
   const minCustom = 2 * next.wordChoiceCount
   const customOnlyIsEnough =
     next.customWordsMode === 'only' &&
@@ -298,6 +318,28 @@ export function applySettingsPatch(
     )
   }
   return next
+}
+
+function validRoundModes(raw: unknown): readonly RoundMode[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return reject('BAD_COMMAND', 'Pick at least one game mode.')
+  }
+  const picked = new Set<unknown>(raw)
+  if (picked.size !== raw.length) {
+    return reject('BAD_COMMAND', 'Each mode can be listed once.')
+  }
+  for (const mode of picked) {
+    if (!ROUND_MODES.includes(mode as RoundMode)) {
+      return reject('BAD_COMMAND', 'Unknown game mode.')
+    }
+    if (!OFFERED_ROUND_MODES.includes(mode as RoundMode)) {
+      return reject('BAD_COMMAND', 'That game mode is not available yet.')
+    }
+  }
+  if (picked.size > 1 && !MIX_OFFERED) {
+    return reject('BAD_COMMAND', 'Mixing modes is not available yet.')
+  }
+  return ROUND_MODES.filter((mode) => picked.has(mode))
 }
 
 export function settingsEqual(

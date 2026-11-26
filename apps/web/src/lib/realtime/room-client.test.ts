@@ -440,6 +440,56 @@ test('drawing batches name their canvas, and a stale refusal is dropped quietly'
   ).toHaveLength(1)
 })
 
+test('a history reset from the room makes the next snapshot of that canvas drop undo history', async () => {
+  const ctx = accountClient(null)
+  ctx.client.start()
+  ctx.socket().open()
+  const resume = ctx.socket().lastEnvelope()
+  ctx.socket().receive(ack(resume.commandId, resume.clientSeq))
+  const drawing = seatedView(null, 'drawing')
+  drawing.me.role = 'drawer'
+  drawing.round = { number: 1, mine: { canvasId: 'm1-r1-A', canDraw: true } }
+  ctx.socket().receive({ type: 'room.snapshot', state: drawing })
+
+  ctx.client.actions.sendDrawing('m1-r1-A', [
+    {
+      type: 'stroke.begin',
+      strokeId: 's1',
+      point: { x: 0.2, y: 0.2 },
+      style: { color: '#181713', width: 0.01, opacity: 1 },
+    },
+    { type: 'stroke.end', strokeId: 's1', pointCount: 1 },
+  ])
+  ctx.client.canvasStore.flush()
+  const batch = ctx.socket().lastEnvelope()
+  ctx.socket().receive(ack(batch.commandId, batch.clientSeq))
+  await flushPromises()
+  const drawn = ctx.client.canvasStore.getSnapshot('m1-r1-A')
+  expect(drawn.history.past).toHaveLength(1)
+  const snapshot = domainEvent('canvas.snapshot', {
+    canvasId: 'm1-r1-A',
+    team: 'A',
+    document: JSON.parse(JSON.stringify(drawn.document)),
+  })
+
+  ctx.socket().receive(snapshot)
+  expect(ctx.client.canvasStore.getSnapshot('m1-r1-A')).toBe(drawn)
+
+  ctx
+    .socket()
+    .receive(domainEvent('canvas.history.reset', { canvasId: 'm1-r1-B' }))
+  ctx.socket().receive(snapshot)
+  expect(ctx.client.canvasStore.getSnapshot('m1-r1-A')).toBe(drawn)
+
+  ctx
+    .socket()
+    .receive(domainEvent('canvas.history.reset', { canvasId: 'm1-r1-A' }))
+  ctx.socket().receive(snapshot)
+  const reset = ctx.client.canvasStore.getSnapshot('m1-r1-A')
+  expect(reset.document).toBe(drawn.document)
+  expect(reset.history.past).toEqual([])
+})
+
 test('a guess still waiting when a teammate clears the card is not sent against the next card', async () => {
   const ctx = accountClient(null)
   ctx.client.start()

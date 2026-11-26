@@ -4,6 +4,7 @@ import { isRecord } from '../browser-storage'
 
 const PHASES: ReadonlySet<string> = new Set<RoomPhase>([
   'lobby',
+  'mode-pick',
   'word-draft',
   'drawing',
   'round-results',

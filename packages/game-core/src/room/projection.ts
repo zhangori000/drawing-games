@@ -10,6 +10,19 @@ import {
   SHOWDOWN_POINTS_PER_CARD,
 } from '../scoring'
 import { SURRENDER_PHASES } from '../state-machine'
+import {
+  boardWord,
+  FRENZY_FEED_ENTRIES,
+  FRENZY_SKIPS_PER_ROUND,
+  frenzyCleared,
+  frenzyFeatureResult,
+  frenzyPairs,
+  frenzyPoints,
+  frenzySolvedCount,
+  isFrenzyRound,
+  openBoards,
+} from './frenzy'
+import { MODE_PICK_MS } from './mode-pick'
 import type { TeamId, TeamScores } from '../types'
 import { otherTeam } from '../types'
 import { matchCreditFor } from './account-effects'
@@ -30,6 +43,7 @@ import {
   MIN_MEMBERS_PER_TEAM,
   opponentCardsVisible,
   ownWordCluesAllowed,
+  roundModesOf,
   TEAM_NAMES,
 } from './settings'
 import { nextPhaseAfterResults } from './results'
@@ -44,6 +58,7 @@ import {
   twoThirdsNeeded,
 } from './selectors'
 import type {
+  MyFrenzyView,
   DraftOption,
   DraftOptionView,
   FinalRoundView,
@@ -232,7 +247,10 @@ function matchSummaryView(
 ): MatchSummaryView {
   return {
     number: match.number,
-    roundNumber: match.round?.number ?? 0,
+    roundNumber:
+      state.phase === 'mode-pick' && match.modePick
+        ? match.modePick.roundNumber
+        : (match.round?.number ?? 0),
     totalRounds: state.settings.rounds,
     completedRounds: match.completedRounds,
     scores: match.scores,
@@ -303,10 +321,115 @@ function hintView(
   }
 }
 
+function myFrenzyView(
+  viewer: Viewer & { readonly member: RoomMember },
+  round: RoundState,
+  teamRound: TeamRoundState,
+): MyFrenzyView {
+  const { state, member } = viewer
+  const amDrawer = teamRound.drawerId === member.id
+  const frenzy = teamRound.frenzy
+  const words = round.frenzyWords ?? []
+  const skipsLeft = Math.max(
+    0,
+    FRENZY_SKIPS_PER_ROUND - (frenzy?.skipsUsed ?? 0),
+  )
+  const termOf = (wordIndex: number | null) =>
+    wordIndex === null ? null : (words[wordIndex]?.term ?? null)
+  return {
+    boards: (frenzy?.boards ?? []).map((board) => ({
+      slot: board.slot,
+      canvasId: board.canvasId,
+      term: amDrawer ? termOf(board.wordIndex) : null,
+      dealtAtMs: board.dealtAtMs,
+    })),
+    solves: (frenzy?.results ?? []).flatMap((result) =>
+      result.outcome === 'open'
+        ? []
+        : [
+            {
+              slot: result.slot,
+              canvasId: result.canvasId,
+              outcome: result.outcome,
+              guesserId: result.guesserId,
+              guesserName:
+                result.guesserId === null
+                  ? null
+                  : memberName(state, result.guesserId),
+              term: amDrawer ? termOf(result.wordIndex) : null,
+              atMs: result.atMs,
+            },
+          ],
+    ),
+    solvedCount: frenzySolvedCount(teamRound),
+    skipsLeft: amDrawer ? skipsLeft : 0,
+    canSkip:
+      amDrawer &&
+      state.phase === 'drawing' &&
+      skipsLeft > 0 &&
+      (frenzy?.pointer ?? 0) < words.length,
+    cleared: frenzyCleared(teamRound),
+  }
+}
+
+function frenzyTeamRoundView(
+  viewer: Viewer & { readonly member: RoomMember },
+  round: RoundState,
+): MyTeamRoundView {
+  const { state, member } = viewer
+  const teamRound = round.teams[member.team]
+  const amDrawer = teamRound.drawerId === member.id
+  const sittingOut = amDrawer ? null : sitOutReason(teamRound, member.id)
+  const drawing = state.phase === 'drawing'
+  const open = openBoards(teamRound)
+  const first = open[0]
+  const firstWord = first === undefined ? null : boardWord(round, first)
+  return {
+    team: member.team,
+    drawerId: teamRound.drawerId,
+    drawerName: memberName(state, teamRound.drawerId),
+    amDrawer,
+    options: null,
+    highlightedWordId: null,
+    replacementsLeft: null,
+    chosen: true,
+    word:
+      amDrawer && firstWord !== null
+        ? {
+            wordId: firstWord.wordId,
+            term: firstWord.term,
+            difficulty: firstWord.difficulty,
+            definition: firstWord.definition,
+            unrated: firstWord.unrated === true,
+            packName: firstWord.packName,
+            autoPicked: false,
+          }
+        : null,
+    difficulty: 'easy',
+    category: null,
+    pattern: null,
+    letterCount: null,
+    canvasId: first?.canvasId ?? teamRound.canvasId,
+    guesses: guessViews(
+      viewer,
+      teamRound.guesses.slice(-FRENZY_FEED_ENTRIES),
+      amDrawer,
+    ),
+    solved: false,
+    solution: null,
+    hint: { ...hintView(viewer, round, teamRound), canVote: false, cost: 0 },
+    canGuess: drawing && !amDrawer && sittingOut === null && open.length > 0,
+    sittingOut,
+    canDraw: drawing && amDrawer && open.length > 0,
+    frenzy: myFrenzyView(viewer, round, teamRound),
+  }
+}
+
 function myTeamRoundView(
   viewer: Viewer & { readonly member: RoomMember },
   round: RoundState,
 ): MyTeamRoundView {
+  if (isFrenzyRound(round)) return frenzyTeamRoundView(viewer, round)
   const { state, member } = viewer
   const settings = state.settings
   const teamRound = round.teams[member.team]
@@ -410,6 +533,24 @@ function opponentRoundView(
     round.wordPicker === team &&
     round.teams[otherTeam(team)].drawerId === member.id
   const highlighted = teamRound.highlightedWordId ?? null
+  if (isFrenzyRound(round)) {
+    return {
+      team,
+      drawerId: teamRound.drawerId,
+      drawerName: memberName(state, teamRound.drawerId),
+      options: null,
+      actions: null,
+      chosen: true,
+      solved: false,
+      guessCount: 0,
+      canvasId: teamRound.canvasId,
+      canvasAccess: 'none',
+      frenzy: {
+        solvedCount: frenzySolvedCount(teamRound),
+        cleared: frenzyCleared(teamRound),
+      },
+    }
+  }
   const ownSolved =
     member !== null &&
     state.phase === 'drawing' &&
@@ -447,6 +588,7 @@ function roundView(viewer: Viewer, round: RoundState): RoundView {
     drawingStartedAtMs: round.drawingStartedAtMs,
     drawingDeadlineAtMs: round.drawingDeadlineAtMs,
     wordPicker: round.wordPicker ?? null,
+    mode: round.mode ?? 'normal',
     mine:
       member === null ? null : myTeamRoundView({ ...viewer, member }, round),
     opponent: opponentRoundView(
@@ -457,11 +599,59 @@ function roundView(viewer: Viewer, round: RoundState): RoundView {
   }
 }
 
+function frenzyResultTeamView(
+  state: RoomState,
+  round: RoundState,
+  team: TeamId,
+): RoundResultTeamView {
+  const teamRound = round.teams[team]
+  const words = round.frenzyWords ?? []
+  const feature = frenzyFeatureResult(round, team)
+  const featureWord =
+    feature === null ? (words[0] ?? null) : (words[feature.wordIndex] ?? null)
+  const solved = feature?.outcome === 'solved'
+  const solverId = solved ? (feature?.guesserId ?? null) : null
+  const results = [...(teamRound.frenzy?.results ?? [])].sort(
+    (left, right) => left.wordIndex - right.wordIndex,
+  )
+  return {
+    team,
+    drawerId: teamRound.drawerId,
+    drawerName: memberName(state, teamRound.drawerId),
+    wordId: featureWord?.wordId ?? '',
+    term: featureWord?.term ?? '',
+    difficulty: featureWord?.difficulty ?? 'easy',
+    unrated: featureWord?.unrated === true,
+    packName: featureWord?.packName ?? '',
+    solved,
+    solverId,
+    solverName: solverId === null ? null : memberName(state, solverId),
+    solveSeconds: null,
+    points: frenzyPoints(teamRound),
+    breakdown: null,
+    hintUsed: false,
+    canvasId: feature?.canvasId ?? teamRound.canvasId,
+    frenzy: {
+      solvedCount: frenzySolvedCount(teamRound),
+      words: results.map((result) => ({
+        term: words[result.wordIndex]?.term ?? '',
+        outcome: result.outcome,
+        solverName:
+          result.guesserId === null
+            ? null
+            : memberName(state, result.guesserId),
+        canvasId: result.canvasId,
+      })),
+    },
+  }
+}
+
 function resultTeamView(
   state: RoomState,
   round: RoundState,
   team: TeamId,
 ): RoundResultTeamView {
+  if (isFrenzyRound(round)) return frenzyResultTeamView(state, round, team)
   const teamRound = round.teams[team]
   const word = requireChosen(teamRound)
   const solution = teamRound.solution
@@ -506,6 +696,16 @@ function resultsView(
     shutdownBonus: round.shutdownBonus,
     scores: match.scores,
     nextPhase: nextPhaseAfterResults(state),
+    nextIsModePick:
+      nextPhaseAfterResults(state) === 'word-draft' &&
+      roundModesOf(state.settings).length > 1,
+    mode: round.mode ?? 'normal',
+    frenzyPairs: isFrenzyRound(round)
+      ? frenzyPairs(round).map((pair) => ({
+          term: round.frenzyWords?.[pair.wordIndex]?.term ?? '',
+          canvasIds: pair.canvasIds,
+        }))
+      : [],
     canContinue:
       heldBy === null &&
       viewer.member !== null &&
@@ -740,6 +940,16 @@ export function projectView(
     surrender:
       forfeitPhase(phase) && match !== null && viewer.member !== null
         ? surrenderView({ ...viewer, member: viewer.member })
+        : null,
+    modePick:
+      phase === 'mode-pick' && match?.modePick
+        ? {
+            roundNumber: match.modePick.roundNumber,
+            modes: match.modePick.modes,
+            picked: match.modePick.picked,
+            startedAtMs: match.modePick.startedAtMs,
+            durationMs: MODE_PICK_MS,
+          }
         : null,
   }
 }

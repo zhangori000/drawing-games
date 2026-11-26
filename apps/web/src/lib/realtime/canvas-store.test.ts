@@ -1,12 +1,16 @@
-import type {
-  DrawingAction,
-  DrawingDocument,
-  NormalizedPoint,
+import {
+  createDrawingState,
+  drawingReducer,
+  type DrawingAction,
+  type DrawingDocument,
+  type NormalizedPoint,
 } from '@drawing-games/drawing-model'
 import { expect, test } from 'vitest'
 
+import { drawingHistoryState } from '@/components/drawing/use-drawing-tools'
+
 import { ManualTimers } from '../testing/manual-timers'
-import { CanvasStore } from './canvas-store'
+import { CanvasStore, DRAWING_FLUSH_INTERVAL_MS } from './canvas-store'
 import { RoomCommandError } from './command-error'
 import {
   MAX_DRAWING_BATCH_BYTES,
@@ -175,7 +179,7 @@ test('an append too large for one batch is split into contiguous appends', () =>
   ).toEqual(points)
 })
 
-test('local ops apply immediately and flush as one batch after ~50 ms', () => {
+test('local ops apply immediately and flush as one batch after the flush interval', () => {
   const { store, timers, sent } = setup()
   let notified = 0
   store.subscribe('m1-r1-A', () => (notified += 1))
@@ -186,7 +190,9 @@ test('local ops apply immediately and flush as one batch after ~50 ms', () => {
   expect(notified).toBe(2)
   expect(sent).toHaveLength(0)
 
-  timers.advance(50)
+  timers.advance(DRAWING_FLUSH_INTERVAL_MS - 1)
+  expect(sent).toHaveLength(0)
+  timers.advance(1)
   expect(sent).toHaveLength(1)
   expect(sent[0]?.ops.map((op) => op.type)).toEqual([
     'stroke.begin',
@@ -229,7 +235,7 @@ test('ops are held and coalesced while the connection cannot send', () => {
 test('a snapshot keeps unacknowledged local ink on top', () => {
   const { store, timers, settlers } = setup()
   store.queueLocalOps('c', stroke('mine', 2))
-  timers.advance(50)
+  timers.advance(DRAWING_FLUSH_INTERVAL_MS)
 
   const server: DrawingDocument = {
     strokesById: { old: { id: 'old', style: STYLE, points: points(1) } },
@@ -247,7 +253,7 @@ test('a snapshot keeps unacknowledged local ink on top', () => {
 test('an identical snapshot keeps local undo history', () => {
   const { store, timers, settlers } = setup()
   store.queueLocalOps('c', stroke('a', 2))
-  timers.advance(50)
+  timers.advance(DRAWING_FLUSH_INTERVAL_MS)
   settlers[0]?.resolve()
   const before = store.getSnapshot('c')
   expect(before.history.past).toHaveLength(1)
@@ -261,7 +267,7 @@ test('a snapshot mid-stroke keeps the stroke the drawer is still dragging', asyn
   const [begin] = stroke('drag', 3)
   if (!begin) throw new Error('missing begin')
   store.queueLocalOps('c', [begin])
-  timers.advance(50)
+  timers.advance(DRAWING_FLUSH_INTERVAL_MS)
   settlers[0]?.resolve()
   await Promise.resolve()
 
@@ -276,6 +282,280 @@ test('a snapshot mid-stroke keeps the stroke the drawer is still dragging', asyn
     { type: 'stroke.end', strokeId: 'drag', pointCount: 3 },
   ])
   expect(store.getSnapshot('c').document.strokeOrder).toEqual(['drag'])
+})
+
+function watcherWithAGhostStroke() {
+  const context = setup()
+  context.store.applyRemoteOps('c', stroke('a', 2))
+  context.store.applyRemoteOps('c', stroke('ghost', 3).slice(0, 2))
+  const before = context.store.getSnapshot('c')
+  expect(before.inProgressOrder).toEqual(['ghost'])
+  return { ...context, before }
+}
+
+test('a same-document snapshot drops another tab’s unfinished stroke and keeps the document and undo history', () => {
+  const { store, before } = watcherWithAGhostStroke()
+
+  store.applySnapshot('c', before.document)
+
+  const after = store.getSnapshot('c')
+  expect(after.inProgressOrder).toEqual([])
+  expect(after.inProgressById).toEqual({})
+  expect(after.document).toBe(before.document)
+  expect(after.history).toBe(before.history)
+  expect(after.history.past).toHaveLength(1)
+})
+
+test('a differing-document snapshot also drops another tab’s unfinished stroke', () => {
+  const { store } = watcherWithAGhostStroke()
+  const server: DrawingDocument = {
+    strokesById: { old: { id: 'old', style: STYLE, points: points(1) } },
+    strokeOrder: ['old'],
+  }
+
+  store.applySnapshot('c', server)
+
+  const after = store.getSnapshot('c')
+  expect(after.inProgressOrder).toEqual([])
+  expect(after.document).toBe(server)
+  expect(after.history.past).toHaveLength(0)
+})
+
+test('the room’s in-progress catch-up after a same-document snapshot rebuilds the stroke it still holds', () => {
+  const { store } = setup()
+  store.applyRemoteOps('c', stroke('a', 2))
+  const [begin] = stroke('live', 1)
+  if (!begin) throw new Error('missing begin')
+  store.applyRemoteOps('c', [begin])
+
+  store.applySnapshot('c', store.getSnapshot('c').document)
+  expect(store.getSnapshot('c').inProgressOrder).toEqual([])
+
+  store.applyRemoteOps('c', [
+    begin,
+    {
+      type: 'stroke.append',
+      strokeId: 'live',
+      startPointIndex: 1,
+      points: points(2, 1),
+    },
+  ])
+  expect(store.getSnapshot('c').inProgressById.live?.points).toHaveLength(3)
+
+  store.applyRemoteOps('c', [
+    {
+      type: 'stroke.append',
+      strokeId: 'live',
+      startPointIndex: 3,
+      points: points(1, 3),
+    },
+  ])
+  expect(store.getSnapshot('c').inProgressById.live?.points).toHaveLength(4)
+})
+
+test('a snapshot keeps the unfinished stroke this tab began and drops the ghost beside it', async () => {
+  const { store, timers, settlers } = setup()
+  const [begin] = stroke('mine', 3)
+  if (!begin) throw new Error('missing begin')
+  store.queueLocalOps('c', [begin])
+  timers.advance(DRAWING_FLUSH_INTERVAL_MS)
+  settlers[0]?.resolve()
+  await Promise.resolve()
+  store.applyRemoteOps('c', stroke('ghost', 3).slice(0, 1))
+  expect(store.getSnapshot('c').inProgressOrder).toEqual(['mine', 'ghost'])
+
+  store.applySnapshot('c', { strokesById: {}, strokeOrder: [] })
+
+  expect(store.getSnapshot('c').inProgressOrder).toEqual(['mine'])
+})
+
+test('a watcher who becomes the drawer can undo once the snapshot drops the ghost', () => {
+  const { store, before } = watcherWithAGhostStroke()
+  expect(drawingHistoryState(before).canUndo).toBe(false)
+
+  store.applySnapshot('c', before.document)
+
+  const after = store.getSnapshot('c')
+  expect(after.inProgressOrder).toEqual([])
+  expect(after.history.past.length).toBeGreaterThanOrEqual(1)
+  expect(drawingHistoryState(after).canUndo).toBe(true)
+  store.queueLocalOps('c', [{ type: 'drawing.undo' }])
+  expect(store.getSnapshot('c').document.strokeOrder).toEqual([])
+})
+
+function drawerAfterARestart() {
+  const context = setup()
+  const { store, timers, settlers } = context
+  const send = (ops: readonly DrawingAction[]) => {
+    store.queueLocalOps('c', ops)
+    timers.advance(DRAWING_FLUSH_INTERVAL_MS)
+  }
+  const ack = async (count = settlers.length) => {
+    for (const settler of settlers.splice(0, count)) settler.resolve()
+    await Promise.resolve()
+  }
+  const roomDocument = (...ops: DrawingAction[][]) =>
+    ops.flat().reduce(drawingReducer, createDrawingState()).document
+  const cancelLost = () =>
+    store.applyRemoteOps('c', [{ type: 'stroke.delete', strokeId: 'lost' }])
+  const correctWith = (document: DrawingDocument) => {
+    store.resetHistoryAtNextSnapshot('c')
+    store.applySnapshot('c', document)
+  }
+  const [beginLost, appendLost, endLost] = stroke('lost', 3)
+  if (!beginLost || appendLost?.type !== 'stroke.append' || !endLost)
+    throw new Error('missing lost stroke ops')
+  const drawUntilTheRestart = async (finished: DrawingAction[]) => {
+    send(finished)
+    send([beginLost])
+    send([{ ...appendLost, points: appendLost.points.slice(0, 1) }])
+    await ack()
+  }
+  const restOfLost = {
+    ...appendLost,
+    startPointIndex: 2,
+    points: appendLost.points.slice(1),
+  }
+  return {
+    ...context,
+    send,
+    ack,
+    roomDocument,
+    cancelLost,
+    correctWith,
+    drawUntilTheRestart,
+    restOfLost,
+    endLost,
+  }
+}
+
+test('a history reset makes the next snapshot drop undo history even when the document matches', async () => {
+  const { store, send, ack, roomDocument, correctWith } = drawerAfterARestart()
+  send(stroke('a', 2))
+  await ack()
+  send(stroke('b', 2))
+  const local = store.getSnapshot('c')
+  expect(local.history.past).toHaveLength(2)
+
+  correctWith(roomDocument(stroke('a', 2)))
+
+  const reset = store.getSnapshot('c')
+  expect(reset.document).toBe(local.document)
+  expect(reset.history.past.map((step) => step.strokeOrder)).toEqual([['a']])
+  store.applySnapshot('c', reset.document)
+  expect(store.getSnapshot('c')).toBe(reset)
+})
+
+test('a drawer who finishes a stroke the room lost at a restart, next to a new one, is left with nothing stale to undo', async () => {
+  const {
+    store,
+    send,
+    ack,
+    roomDocument,
+    cancelLost,
+    correctWith,
+    drawUntilTheRestart,
+    restOfLost,
+    endLost,
+  } = drawerAfterARestart()
+  await drawUntilTheRestart(stroke('s0', 2))
+
+  send([restOfLost])
+  send([endLost, ...stroke('s6', 1)])
+  await ack(1)
+  cancelLost()
+  await ack()
+  correctWith(roomDocument(stroke('s0', 2), stroke('s6', 1)))
+  cancelLost()
+
+  const after = store.getSnapshot('c')
+  expect(after.document.strokeOrder).toEqual(['s0', 's6'])
+  expect(drawingHistoryState(after)).toMatchObject({
+    canUndo: false,
+    canRedo: false,
+  })
+})
+
+test('a drawer who clears right after lifting a lost stroke undoes the clear, as the room does', async () => {
+  const {
+    store,
+    send,
+    ack,
+    roomDocument,
+    cancelLost,
+    correctWith,
+    drawUntilTheRestart,
+    restOfLost,
+    endLost,
+  } = drawerAfterARestart()
+  await drawUntilTheRestart(stroke('r', 2))
+
+  send([restOfLost])
+  send([endLost])
+  send([{ type: 'drawing.clear' }])
+  await ack(2)
+  correctWith(roomDocument(stroke('r', 2)))
+  cancelLost()
+  await ack()
+  expect(store.getSnapshot('c').document.strokeOrder).toEqual([])
+
+  store.queueLocalOps('c', [{ type: 'drawing.undo' }])
+  expect(store.getSnapshot('c').document.strokeOrder).toEqual(['r'])
+  expect(drawingHistoryState(store.getSnapshot('c')).canUndo).toBe(false)
+})
+
+test('a drawer who erases a lost stroke before the correction arrives undoes the newer stroke, as the room does', async () => {
+  const {
+    store,
+    send,
+    ack,
+    roomDocument,
+    cancelLost,
+    correctWith,
+    drawUntilTheRestart,
+    restOfLost,
+    endLost,
+  } = drawerAfterARestart()
+  await drawUntilTheRestart(stroke('s0', 2))
+
+  send([restOfLost, endLost])
+  send(stroke('s6', 1))
+  send([{ type: 'stroke.delete', strokeId: 'lost' }])
+  await ack(1)
+  correctWith(roomDocument(stroke('s0', 2)))
+  cancelLost()
+  await ack()
+  expect(store.getSnapshot('c').document.strokeOrder).toEqual(['s0', 's6'])
+
+  store.queueLocalOps('c', [{ type: 'drawing.undo' }])
+  expect(store.getSnapshot('c').document.strokeOrder).toEqual(['s0'])
+  expect(drawingHistoryState(store.getSnapshot('c')).canUndo).toBe(false)
+})
+
+test('own stroke ids are forgotten once their strokes finish, are erased, cleared or cancelled', () => {
+  const { store } = setup()
+  for (let index = 0; index < 500; index += 1) {
+    store.queueLocalOps('c', stroke(`done${index}`, 2))
+  }
+  expect(store.getSnapshot('c').document.strokeOrder).toHaveLength(500)
+  expect(store.ownUnfinishedStrokeIds('c')).toEqual([])
+
+  const beginOf = (id: string) => stroke(id, 2).slice(0, 1)
+  store.queueLocalOps('c', beginOf('erased'))
+  expect(store.ownUnfinishedStrokeIds('c')).toEqual(['erased'])
+  store.queueLocalOps('c', [{ type: 'stroke.delete', strokeId: 'erased' }])
+  expect(store.ownUnfinishedStrokeIds('c')).toEqual([])
+
+  store.queueLocalOps('c', beginOf('cleared'))
+  store.queueLocalOps('c', [{ type: 'drawing.clear' }])
+  expect(store.ownUnfinishedStrokeIds('c')).toEqual([])
+
+  store.queueLocalOps('c', beginOf('cancelled'))
+  store.applySnapshot('c', { strokesById: {}, strokeOrder: [] })
+  expect(store.ownUnfinishedStrokeIds('c')).toEqual(['cancelled'])
+  store.applyRemoteOps('c', [{ type: 'stroke.delete', strokeId: 'cancelled' }])
+  expect(store.ownUnfinishedStrokeIds('c')).toEqual([])
+  expect(store.getSnapshot('c').inProgressOrder).toEqual([])
 })
 
 test('remote ops and previews notify only their canvas', () => {
@@ -300,7 +580,7 @@ test('remote ops and previews notify only their canvas', () => {
 test('a batch refused as TOO_LARGE is dropped and asks for fresh snapshots', async () => {
   const { store, timers, sent, settlers, resyncs } = setup()
   store.queueLocalOps('c', stroke('lost', 3))
-  timers.advance(50)
+  timers.advance(DRAWING_FLUSH_INTERVAL_MS)
   expect(sent).toHaveLength(1)
 
   settlers[0]?.reject(new RoomCommandError('TOO_LARGE', 'too big'))
@@ -317,7 +597,7 @@ test('a batch refused as TOO_LARGE is dropped and asks for fresh snapshots', asy
 test('other refusals drop the batch without a resync', async () => {
   const { store, timers, settlers, resyncs } = setup()
   store.queueLocalOps('c', stroke('late', 2))
-  timers.advance(50)
+  timers.advance(DRAWING_FLUSH_INTERVAL_MS)
   settlers[0]?.reject(new RoomCommandError('NOT_ALLOWED', 'round over'))
   await Promise.resolve()
   expect(store.hasUnsentOps('c')).toBe(false)

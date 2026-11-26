@@ -1,5 +1,7 @@
+import { isStrokeAction } from '@drawing-games/drawing-model';
 import type { CommandEnvelopeV1 } from '@drawing-games/protocol';
 
+import type { MemberCommand } from './command-map';
 import { COMMAND_LOG_RECORDS_PER_MEMBER } from './constants';
 import { sha256Hex } from './secrets';
 
@@ -29,8 +31,13 @@ export function isExactResend(logged: CommandRecord, memberId: string, signature
 	return logged.memberId === memberId && logged.signature === signature;
 }
 
+export function needsStoredDedupe(command: MemberCommand): boolean {
+	return command.type !== 'drawing.batch' || !command.operations.every(isStrokeAction);
+}
+
 export class CommandLog {
 	private readonly recordCountByMember = new Map<string, number>();
+	private readonly rememberedByMember = new Map<string, Map<string, CommandRecord>>();
 
 	constructor(
 		private readonly sql: SqlStorage,
@@ -38,6 +45,10 @@ export class CommandLog {
 	) {}
 
 	find(commandId: string): CommandRecord | null {
+		for (const remembered of this.rememberedByMember.values()) {
+			const record = remembered.get(commandId);
+			if (record !== undefined) return record;
+		}
 		const row = this.sql
 			.exec<{ member_id: string; signature: string; ack: string }>(
 				`SELECT member_id, signature, ack FROM commands WHERE command_id = ?`,
@@ -66,10 +77,21 @@ export class CommandLog {
 		this.recordCountByMember.set(record.memberId, Math.min(count, this.recordsKeptPerMember));
 	}
 
+	remember(record: CommandRecord): void {
+		const remembered = this.rememberedByMember.get(record.memberId) ?? new Map<string, CommandRecord>();
+		remembered.set(record.commandId, record);
+		for (const oldest of remembered.keys()) {
+			if (remembered.size <= this.recordsKeptPerMember) break;
+			remembered.delete(oldest);
+		}
+		this.rememberedByMember.set(record.memberId, remembered);
+	}
+
 	forgetMembers(memberIds: readonly string[]): void {
 		for (const memberId of memberIds) {
 			this.sql.exec(`DELETE FROM commands WHERE member_id = ?`, memberId);
 			this.recordCountByMember.delete(memberId);
+			this.rememberedByMember.delete(memberId);
 		}
 	}
 
@@ -85,6 +107,7 @@ export class CommandLog {
 
 	reset(): void {
 		this.recordCountByMember.clear();
+		this.rememberedByMember.clear();
 	}
 
 	private countRecordsOf(memberId: string): number {

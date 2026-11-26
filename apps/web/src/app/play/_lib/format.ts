@@ -108,6 +108,8 @@ export function phaseLabel(view: RoomView): string {
   switch (view.phase) {
     case 'lobby':
       return 'Lobby'
+    case 'mode-pick':
+      return `Round ${round}/${total} · Hamster picks`
     case 'word-draft':
       return `Round ${round}/${total} · Pick`
     case 'drawing':
@@ -127,6 +129,7 @@ export function shortPhaseLabel(view: RoomView): string {
   switch (view.phase) {
     case 'lobby':
       return 'Lobby'
+    case 'mode-pick':
     case 'word-draft':
     case 'drawing':
     case 'round-results':
@@ -140,6 +143,8 @@ export function shortPhaseLabel(view: RoomView): string {
 
 export function timerLabel(view: RoomView): string {
   switch (view.phase) {
+    case 'mode-pick':
+      return 'Next round in'
     case 'word-draft':
       return 'Time to pick a word'
     case 'drawing':
@@ -173,7 +178,18 @@ export function phaseAnnouncement(view: RoomView): string {
         ? `Round ${round}. Pick your team's word.`
         : `Round ${round}. Your drawer is picking a word.`
     }
+    case 'mode-pick': {
+      const picked = view.modePick?.picked
+      return picked === undefined
+        ? `Round ${round}. The hamster is picking the mode.`
+        : `Round ${round}. Next round: ${picked === 'frenzy' ? 'Frenzy' : 'Normal'}.`
+    }
     case 'drawing':
+      if (view.round?.mode === 'frenzy') {
+        return view.me?.role === 'drawer'
+          ? `Round ${round}. Frenzy! Draw on all three boards.`
+          : `Round ${round}. Frenzy! Guess any of the three boards.`
+      }
       return view.me?.role === 'drawer'
         ? `Round ${round}. Start drawing!`
         : `Round ${round}. Start guessing!`

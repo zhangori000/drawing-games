@@ -2,12 +2,14 @@ import type { RoomView, TeamId } from '@drawing-games/game-core';
 import {
 	PROTOCOL_VERSION,
 	ROOM_DOMAIN_EVENT_NAMES,
+	canvasHistoryResetPayloadSchema,
 	canvasOpsPayloadSchema,
 	canvasPreviewPayloadSchema,
 	canvasSnapshotPayloadSchema,
 	guessFeedbackPayloadSchema,
 	parseServerEventEnvelopeV1,
 	sessionIssuedPayloadSchema,
+	type CanvasHistoryResetPayload,
 	type CanvasOpsPayload,
 	type CanvasPreviewPayload,
 	type CanvasSnapshotPayload,
@@ -27,6 +29,7 @@ const DEFAULT_TIMEOUT_MS = 4_000;
 const PAYLOAD_SCHEMAS = {
 	[ROOM_DOMAIN_EVENT_NAMES.sessionIssued]: sessionIssuedPayloadSchema,
 	[ROOM_DOMAIN_EVENT_NAMES.canvasSnapshot]: canvasSnapshotPayloadSchema,
+	[ROOM_DOMAIN_EVENT_NAMES.canvasHistoryReset]: canvasHistoryResetPayloadSchema,
 	[ROOM_DOMAIN_EVENT_NAMES.canvasOps]: canvasOpsPayloadSchema,
 	[ROOM_DOMAIN_EVENT_NAMES.canvasPreview]: canvasPreviewPayloadSchema,
 	[ROOM_DOMAIN_EVENT_NAMES.guessFeedback]: guessFeedbackPayloadSchema,
@@ -35,6 +38,7 @@ const PAYLOAD_SCHEMAS = {
 interface PayloadByName {
 	'session.issued': SessionIssuedPayload;
 	'canvas.snapshot': CanvasSnapshotPayload;
+	'canvas.history.reset': CanvasHistoryResetPayload;
 	'canvas.ops': CanvasOpsPayload;
 	'canvas.preview': CanvasPreviewPayload;
 	'guess.feedback': GuessFeedbackPayload;
@@ -184,6 +188,10 @@ export class RoomSocket {
 
 	has(predicate: (envelope: Envelope) => boolean): boolean {
 		return this.inbox.some(predicate);
+	}
+
+	indexOf(predicate: (envelope: Envelope) => boolean, fromIndex = 0): number {
+		return this.inbox.findIndex((envelope, index) => index >= fromIndex && predicate(envelope));
 	}
 
 	count(predicate: (envelope: Envelope) => boolean): number {

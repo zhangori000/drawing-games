@@ -1,3 +1,4 @@
+import type { DrawingAction } from '@drawing-games/drawing-model'
 import { describe, expect, it } from 'vitest'
 
 import { RECONNECT_GRACE_MS, SURRENDER_VOTE_WINDOW_MS } from './constants'
@@ -223,6 +224,113 @@ describe('surrender vote after the electorate shrinks', () => {
     driver.advanceTo(driver.state.phaseDeadlineAtMs!)
     expect(driver.state.phase).toBe('word-draft')
     expect(driver.state.match?.endedReason).toBeNull()
+  })
+})
+
+function stroke(id: string): DrawingAction[] {
+  return [
+    {
+      type: 'stroke.begin',
+      strokeId: id,
+      point: { x: 0.1, y: 0.1 },
+      style: { color: '#112233', width: 0.01, opacity: 1 },
+    },
+    {
+      type: 'stroke.append',
+      strokeId: id,
+      startPointIndex: 1,
+      points: [{ x: 0.2, y: 0.2 }],
+    },
+    { type: 'stroke.end', strokeId: id, pointCount: 2 },
+  ]
+}
+
+type MeanwhileTheDrawer = 'waits' | 'draws' | 'draws and moves changedAtMs'
+
+const MEANWHILE: readonly MeanwhileTheDrawer[] = [
+  'waits',
+  'draws',
+  'draws and moves changedAtMs',
+]
+
+function drawUntilExpiry(
+  driver: RoomDriver,
+  drawer: string,
+  expiry: number,
+  meanwhile: MeanwhileTheDrawer,
+): void {
+  if (meanwhile === 'waits') return
+  const drawAt = [driver.now + 1, driver.now + 4_000, expiry - 1]
+  for (const [index, atMs] of drawAt.entries()) {
+    const { seq, changedAtMs } = driver.state
+    driver.now = atMs
+    driver.ok({
+      type: 'drawing.ops',
+      actorId: drawer,
+      ops: stroke(`s${index}`),
+    })
+    expect(driver.state).toMatchObject({ seq, changedAtMs })
+    if (meanwhile === 'draws and moves changedAtMs') {
+      driver.state = { ...driver.state, changedAtMs: atMs }
+    }
+    expect(getNextWakeAtMs(driver.state)).toBe(expiry)
+  }
+}
+
+describe('votes while the drawer draws', () => {
+  it('reveals a length hint at the same grace expiry with or without drawing', () => {
+    const outcomes = MEANWHILE.map((meanwhile) => {
+      const { driver, drawer, guessers } = hintRoom()
+      const [yes1, yes2, quiet] = guessers as [string, string, string, string]
+      voteYes(driver, [yes1, yes2])
+      driver.ok({ type: 'member.presence', memberId: quiet, connected: false })
+      const expiry = driver.now + RECONNECT_GRACE_MS + 1
+      expect(getNextWakeAtMs(driver.state)).toBe(expiry)
+
+      drawUntilExpiry(driver, drawer, expiry, meanwhile)
+      expect(driver.teamRound('A').hint.revealed).toBe(false)
+      driver.advanceTo(expiry + 10_000)
+      expect(driver.teamRound('A').hint).toMatchObject({
+        revealed: true,
+        revealedAtMs: expiry,
+      })
+      return {
+        hint: driver.teamRound('A').hint,
+        nextWakeAtMs: getNextWakeAtMs(driver.state),
+      }
+    })
+    expect(outcomes[1]).toEqual(outcomes[0])
+    expect(outcomes[2]).toEqual(outcomes[0])
+  })
+
+  it('ends a forfeited match at the same grace expiry with or without drawing', () => {
+    const outcomes = MEANWHILE.map((meanwhile) => {
+      const driver = surrenderRoom()
+      driver.advanceTo(driver.state.phaseDeadlineAtMs!)
+      driver.pickWords('hard')
+      expect(driver.state.phase).toBe('drawing')
+      const drawer = driver.drawer('A')
+      const [yes1, yes2, quiet] = ['h', 'g1', 'g2', 'g3'].filter(
+        (id) => id !== drawer,
+      ) as [string, string, string]
+      driver.ok({ type: 'surrender.vote', actorId: yes1, approve: true })
+      driver.ok({ type: 'surrender.vote', actorId: yes2, approve: true })
+      driver.ok({ type: 'member.presence', memberId: quiet, connected: false })
+      const expiry = driver.now + RECONNECT_GRACE_MS + 1
+      expect(getNextWakeAtMs(driver.state)).toBe(expiry)
+
+      drawUntilExpiry(driver, drawer, expiry, meanwhile)
+      expect(driver.state.phase).toBe('drawing')
+      driver.advanceTo(expiry + 10_000)
+      expect(driver.state.phase).toBe('stats')
+      expect(driver.state.match).toMatchObject({
+        endedReason: 'surrender',
+        winner: 'B',
+        endedAtMs: expiry,
+      })
+      return driver.state.match!.endedAtMs
+    })
+    expect(outcomes).toEqual([outcomes[0], outcomes[0], outcomes[0]])
   })
 })
 

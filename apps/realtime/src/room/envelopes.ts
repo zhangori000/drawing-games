@@ -14,6 +14,10 @@ export type DomainMessage =
 			readonly payload: { readonly canvasId: string; readonly team: TeamId; readonly document: DrawingDocument };
 	  }
 	| {
+			readonly name: typeof ROOM_DOMAIN_EVENT_NAMES.canvasHistoryReset;
+			readonly payload: { readonly canvasId: string };
+	  }
+	| {
 			readonly name: typeof ROOM_DOMAIN_EVENT_NAMES.canvasOps;
 			readonly payload: { readonly canvasId: string; readonly team: TeamId; readonly ops: readonly DrawingAction[] };
 	  }

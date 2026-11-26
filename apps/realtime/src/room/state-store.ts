@@ -5,36 +5,52 @@ type MatchWithoutHistory = Omit<MatchState, 'history'>;
 
 interface StatePart {
 	readonly key: string;
-	readonly select: (state: RoomState) => unknown;
+	readonly unchanged: (prev: RoomState, next: RoomState) => boolean;
 	readonly encode: (state: RoomState) => unknown;
 }
 
 const KEY_PREFIX = 'state.';
 
+function encodeCore({ members: _members, match: _match, wordMemory: _wordMemory, bots: _bots, ...core }: RoomState): CoreState {
+	return core;
+}
+
+function sameReference(select: (state: RoomState) => unknown): StatePart['unchanged'] {
+	return (prev, next) => select(prev) === select(next);
+}
+
+function shallowEqual(left: object, right: object): boolean {
+	const leftFields = left as Readonly<Record<string, unknown>>;
+	const rightFields = right as Readonly<Record<string, unknown>>;
+	const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+	for (const key of keys) if (leftFields[key] !== rightFields[key]) return false;
+	return true;
+}
+
 const PARTS: readonly StatePart[] = [
-	{
-		key: 'core',
-		select: (state) => state,
-		encode: ({ members: _members, match: _match, wordMemory: _wordMemory, bots: _bots, ...core }): CoreState => core,
-	},
-	{ key: 'members', select: (state) => state.members, encode: (state) => state.members },
+	{ key: 'core', unchanged: (prev, next) => shallowEqual(encodeCore(prev), encodeCore(next)), encode: encodeCore },
+	{ key: 'members', unchanged: sameReference((state) => state.members), encode: (state) => state.members },
 	{
 		key: 'match',
-		select: (state) => state.match,
+		unchanged: sameReference((state) => state.match),
 		encode: (state): MatchWithoutHistory | null => {
 			if (state.match === null) return null;
 			const { history: _history, ...rest } = state.match;
 			return rest;
 		},
 	},
-	{ key: 'history', select: (state) => state.match?.history ?? null, encode: (state) => state.match?.history ?? null },
-	{ key: 'wordMemory', select: (state) => state.wordMemory, encode: (state) => state.wordMemory },
-	{ key: 'bots', select: (state) => state.bots, encode: (state) => state.bots },
+	{
+		key: 'history',
+		unchanged: sameReference((state) => state.match?.history ?? null),
+		encode: (state) => state.match?.history ?? null,
+	},
+	{ key: 'wordMemory', unchanged: sameReference((state) => state.wordMemory), encode: (state) => state.wordMemory },
+	{ key: 'bots', unchanged: sameReference((state) => state.bots), encode: (state) => state.bots },
 ];
 
 export function saveRoomState(sql: SqlStorage, prev: RoomState | null, next: RoomState): void {
 	for (const part of PARTS) {
-		if (prev !== null && part.select(prev) === part.select(next)) continue;
+		if (prev !== null && part.unchanged(prev, next)) continue;
 		sql.exec(
 			`INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
 			KEY_PREFIX + part.key,

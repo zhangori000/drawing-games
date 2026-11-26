@@ -1,8 +1,26 @@
+import type { DrawingAction } from '@drawing-games/drawing-model'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { HOST_TRANSFER_AFTER_DISCONNECT_MS } from './constants'
 import { advanceRoom, applyRoomCommand, getNextWakeAtMs } from './engine'
-import { RoomDriver } from './test-driver'
+import { RoomDriver, startHumanRoom } from './test-driver'
 import type { RoomEffect, RoomState } from './types'
+
+const STROKE: DrawingAction[] = [
+  {
+    type: 'stroke.begin',
+    strokeId: 's1',
+    point: { x: 0.1, y: 0.1 },
+    style: { color: '#112233', width: 0.01, opacity: 1 },
+  },
+  {
+    type: 'stroke.append',
+    strokeId: 's1',
+    startPointIndex: 1,
+    points: [{ x: 0.2, y: 0.2 }],
+  },
+  { type: 'stroke.end', strokeId: 's1', pointCount: 2 },
+]
 
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
@@ -142,5 +160,52 @@ describe('determinism', () => {
     const idle = advanceRoom(driver.state, driver.now + 1_000_000)
     expect(idle.state).toBe(driver.state)
     expect(idle.effects).toEqual([])
+  })
+
+  it('leaves seq alone for drawing', () => {
+    const driver = startHumanRoom()
+    driver.pickWords()
+    const seq = driver.state.seq
+    driver.now += 1_000
+    const effects = driver.ok({
+      type: 'drawing.ops',
+      actorId: driver.drawer('A'),
+      ops: STROKE.slice(0, 2),
+    })
+    expect(effects.map((effect) => effect.type)).toEqual(['canvas.ops'])
+    driver.now += 1_000
+    driver.ok({
+      type: 'drawing.ops',
+      actorId: driver.drawer('A'),
+      ops: STROKE.slice(2),
+    })
+    expect(driver.teamRound('A').strokeCount).toBe(1)
+    expect(driver.state.seq).toBe(seq)
+  })
+
+  it('still bumps seq for due work that a drawing command runs', () => {
+    const driver = startHumanRoom()
+    driver.pickWords()
+    driver.ok({ type: 'member.presence', memberId: 'ana', connected: false })
+    const before = driver.state
+    const dueAt = driver.now + HOST_TRANSFER_AFTER_DISCONNECT_MS
+    expect(getNextWakeAtMs(before)).toBe(dueAt)
+    const dueWorkOnly = advanceRoom(before, dueAt).state
+    expect(dueWorkOnly.seq).toBe(before.seq + 1)
+
+    driver.now = dueAt
+    const effects = driver.ok({
+      type: 'drawing.ops',
+      actorId: driver.drawer('B'),
+      ops: STROKE,
+    })
+    expect(effects.map((effect) => effect.type)).toContain('canvas.ops')
+    expect(driver.state.hostId).not.toBe('ana')
+    expect(driver.state.hostId).toBe(dueWorkOnly.hostId)
+    expect(driver.teamRound('B').strokeCount).toBe(1)
+    expect(driver.state).toMatchObject({
+      seq: before.seq + 1,
+      changedAtMs: dueAt,
+    })
   })
 })

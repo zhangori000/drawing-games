@@ -1,3 +1,5 @@
+import { frenzyPoints } from './frenzy'
+import { MODE_PICK_MS } from './mode-pick'
 import {
   SHOWDOWN_FIRST_CLEAR_BONUS,
   SHOWDOWN_POINTS_PER_CARD,
@@ -94,6 +96,38 @@ function expectedDeadline(state: RoomState): number | null {
     }
     case 'showdown':
       return match?.showdown?.deadlineAtMs ?? Number.NaN
+    case 'mode-pick':
+      return (match?.modePick?.startedAtMs ?? Number.NaN) + MODE_PICK_MS
+  }
+}
+
+function checkFrenzyRound(state: RoomState, round: RoundState): void {
+  const words = round.frenzyWords ?? []
+  for (const team of TEAM_IDS) {
+    const teamRound = round.teams[team]
+    const frenzy = teamRound.frenzy
+    check(frenzy !== undefined, `team ${team} has no Frenzy boards`)
+    check(teamRound.solution === null, 'Frenzy rounds have no single solution')
+    const drawer = findMember(state, teamRound.drawerId)
+    check(drawer?.team === team, `team ${team} drawer must be on the team`)
+    check(teamRound.guesses.length <= GUESS_FEED_LIMIT, 'guess feed over limit')
+    const dealt = [
+      ...frenzy.results.map((result) => result.wordIndex),
+      ...(round.endedAtMs === null
+        ? frenzy.boards.flatMap((board) =>
+            board.wordIndex === null ? [] : [board.wordIndex],
+          )
+        : []),
+    ]
+    check(
+      new Set(dealt).size === dealt.length,
+      `team ${team} dealt a Frenzy word twice`,
+    )
+    check(
+      dealt.every((index) => index >= 0 && index < words.length),
+      `team ${team} dealt a word outside the list`,
+    )
+    check(frenzy.pointer <= words.length, `team ${team} pointer past the list`)
   }
 }
 
@@ -102,6 +136,10 @@ function checkRound(
   round: RoundState,
   drafting: boolean,
 ): void {
+  if (round.mode === 'frenzy') {
+    checkFrenzyRound(state, round)
+    return
+  }
   const picker = round.wordPicker
   if (picker !== undefined) {
     const pickerRound = round.teams[picker]
@@ -179,6 +217,7 @@ function checkRoundFitsSettings(
   settings: RoomSettings,
   round: RoundState,
 ): void {
+  if (round.mode === 'frenzy') return
   if (round.wordPicker === undefined && poolFitsSeparateHands(settings)) {
     const opponentCardIds = new Set(
       round.teams.B.options.map((option) => option.wordId),
@@ -233,7 +272,10 @@ function settingsMayHaveChangedSinceTheMatch(state: RoomState): boolean {
 
 function expectedScore(match: MatchState, team: TeamId): number {
   const rounds = match.history.reduce((sum, round) => {
-    const points = round.teams[team].solution?.points ?? 0
+    const points =
+      round.mode === 'frenzy'
+        ? frenzyPoints(round.teams[team])
+        : (round.teams[team].solution?.points ?? 0)
     return sum + points + (round.winner === team ? round.shutdownBonus : 0)
   }, 0)
   return rounds + match.showdownPoints[team]

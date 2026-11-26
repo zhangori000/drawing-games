@@ -1,3 +1,4 @@
+import { handleFrenzySkip } from './frenzy'
 import type { RoomContext } from './context'
 import { reject } from './context'
 import { handleDevSkipPhase } from './dev'
@@ -64,6 +65,8 @@ export function dispatchCommand(ctx: RoomContext, command: RoomCommand): void {
       return handleGuess(ctx, command)
     case 'hint.vote':
       return handleHintVote(ctx, command)
+    case 'frenzy.skip':
+      return handleFrenzySkip(ctx, command)
     case 'surrender.vote':
       return handleSurrenderVote(ctx, command)
     case 'round.continue':

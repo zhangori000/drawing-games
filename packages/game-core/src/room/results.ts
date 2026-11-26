@@ -4,7 +4,7 @@ import type { RoomContext } from './context'
 import { patchState, reject, updateMatch } from './context'
 import { endMatch } from './match'
 import { findActiveMember } from './members'
-import { startRound } from './round-start'
+import { startNextRound } from './mode-pick'
 import { TEAM_NAMES } from './settings'
 import { startShowdown } from './showdown'
 import type { RoomCommand, RoomState, SurrenderVoteState } from './types'
@@ -35,7 +35,7 @@ export function nextPhaseAfterResults(
 export function continueAfterResults(ctx: RoomContext): void {
   switch (nextPhaseAfterResults(ctx.state)) {
     case 'word-draft':
-      startRound(ctx)
+      startNextRound(ctx)
       return
     case 'showdown':
       startShowdown(ctx)

@@ -1,10 +1,12 @@
 import {
   ROOM_DOMAIN_EVENT_NAMES,
+  canvasHistoryResetPayloadSchema,
   canvasOpsPayloadSchema,
   canvasPreviewPayloadSchema,
   canvasSnapshotPayloadSchema,
   guessFeedbackPayloadSchema,
   sessionIssuedPayloadSchema,
+  type CanvasHistoryResetPayload,
   type CanvasOpsPayload,
   type CanvasPreviewPayload,
   type CanvasSnapshotPayload,
@@ -17,6 +19,10 @@ export type DecodedDomainEvent =
   | {
       readonly type: 'canvas.snapshot'
       readonly payload: CanvasSnapshotPayload
+    }
+  | {
+      readonly type: 'canvas.history.reset'
+      readonly payload: CanvasHistoryResetPayload
     }
   | { readonly type: 'canvas.ops'; readonly payload: CanvasOpsPayload }
   | { readonly type: 'canvas.preview'; readonly payload: CanvasPreviewPayload }
@@ -37,6 +43,12 @@ export function decodeDomainEvent(
       const parsed = canvasSnapshotPayloadSchema.safeParse(payload)
       return parsed.success
         ? { type: 'canvas.snapshot', payload: parsed.data }
+        : null
+    }
+    case ROOM_DOMAIN_EVENT_NAMES.canvasHistoryReset: {
+      const parsed = canvasHistoryResetPayloadSchema.safeParse(payload)
+      return parsed.success
+        ? { type: 'canvas.history.reset', payload: parsed.data }
         : null
     }
     case ROOM_DOMAIN_EVENT_NAMES.canvasOps: {

@@ -5,6 +5,8 @@ export const CLIENT_RATE_LIMITS = Object.freeze({
 	roomLookup: { capacity: 120, refillPerSecond: 2 },
 	signup: { capacity: 20, refillPerSecond: 1 / 30 },
 	login: { capacity: 30, refillPerSecond: 1 / 5 },
+	usageRead: { capacity: 30, refillPerSecond: 1 / 2 },
+	accountSession: { capacity: 60, refillPerSecond: 1 },
 } satisfies Record<string, TokenBucketPolicy>);
 
 export type ClientLimitName = keyof typeof CLIENT_RATE_LIMITS;
@@ -32,6 +34,8 @@ const limiters: Readonly<Record<ClientLimitName, ClientLimiters>> = {
 	roomLookup: clientLimiters(CLIENT_RATE_LIMITS.roomLookup),
 	signup: clientLimiters(CLIENT_RATE_LIMITS.signup),
 	login: clientLimiters(CLIENT_RATE_LIMITS.login),
+	usageRead: clientLimiters(CLIENT_RATE_LIMITS.usageRead),
+	accountSession: clientLimiters(CLIENT_RATE_LIMITS.accountSession),
 };
 
 export function takeClientToken(request: Request, name: ClientLimitName, nowMs = Date.now()): number {

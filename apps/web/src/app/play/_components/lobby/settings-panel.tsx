@@ -4,7 +4,9 @@ import {
   DEFAULT_ROOM_SETTINGS,
   effectiveHintUnlockSeconds,
   ownWordCluesAllowed,
+  roundModesOf,
   type RoomSettings,
+  type RoundMode,
 } from '@drawing-games/game-core'
 import type { ReactNode } from 'react'
 
@@ -48,6 +50,34 @@ const DRAWING_SECONDS = numberChoices(
 const WORD_CHOICES = numberChoices(WORD_CHOICE_COUNT_CHOICES)
 const REPLACEMENTS = numberChoices(REPLACEMENT_CHOICES)
 const SHOWDOWN_SECONDS = numberChoices(SHOWDOWN_SECONDS_CHOICES, formatSeconds)
+const FRENZY_SECONDS = numberChoices([45, 60, 90, 120], (value) => `${value}s`)
+
+type ModeChoice = 'normal' | 'frenzy' | 'mix'
+
+const MODE_CHOICES: Choice<ModeChoice>[] = [
+  { value: 'normal', label: 'Normal' },
+  { value: 'frenzy', label: 'Frenzy' },
+  { value: 'mix', label: 'Mix' },
+]
+
+const MODE_VALUES: Readonly<Record<ModeChoice, readonly RoundMode[]>> = {
+  normal: ['normal'],
+  frenzy: ['frenzy'],
+  mix: ['normal', 'frenzy'],
+}
+
+const MODE_HINTS: Readonly<Record<ModeChoice, string>> = {
+  normal: 'One word per team. Guess fast for more points.',
+  frenzy:
+    "Three boards each, easy words, 100 per word. Teams can't see each other.",
+  mix: 'A hamster picks Normal or Frenzy before each round.',
+}
+
+function modeChoice(settings: RoomSettings): ModeChoice {
+  const modes = roundModesOf(settings)
+  if (modes.length > 1) return 'mix'
+  return modes[0] === 'frenzy' ? 'frenzy' : 'normal'
+}
 
 const ADVANCED_SETTING_KEYS = [
   'sharedWord',
@@ -89,6 +119,29 @@ export function SettingsPanel({
       </div>
 
       <div className="border-y border-black/10 bg-[#fffdf7] sm:rounded-xl sm:border">
+        <div
+          className="grid gap-3 border-b border-black/10 px-4 py-3 sm:px-3"
+          data-testid="mode-settings"
+        >
+          <ChoiceGroup
+            label="Game mode"
+            value={modeChoice(settings)}
+            choices={MODE_CHOICES}
+            readOnly={readOnly}
+            onChange={(value) => set('roundModes', MODE_VALUES[value])}
+            hint={MODE_HINTS[modeChoice(settings)]}
+          />
+          {modeChoice(settings) === 'normal' ? null : (
+            <ChoiceGroup
+              label="Frenzy round time"
+              value={settings.frenzySeconds ?? 60}
+              choices={FRENZY_SECONDS}
+              readOnly={readOnly}
+              onChange={(value) => set('frenzySeconds', value)}
+              hint="Draw and guess as many easy words as you can."
+            />
+          )}
+        </div>
         <WordSources
           draft={draft}
           editable={editable}

@@ -1,0 +1,28 @@
+diff --git a/dist/worker/lib/cloudflare/test-internal.mjs b/dist/worker/lib/cloudflare/test-internal.mjs
+index cc655131dfb1b3752dcf7c8761273578931c4ac4..71904a1446adb296c7fc1581079eae8a2fa34135 100644
+--- a/dist/worker/lib/cloudflare/test-internal.mjs
++++ b/dist/worker/lib/cloudflare/test-internal.mjs
+@@ -310,13 +310,17 @@ const IGNORED_KEYS = ["self"];
+ * things a little trickier for us...
+ */
+ function createProxyPrototypeClass(superClass, getUnknownPrototypeKey) {
++	let prototypeWrapped = false;
+ 	function Class(...args) {
+-		Class.prototype = new Proxy(Class.prototype, { get(target, key, receiver) {
+-			const value = Reflect.get(target, key, receiver);
+-			if (value !== void 0) return value;
+-			if (typeof key === "symbol" || IGNORED_KEYS.includes(key)) return;
+-			return getUnknownPrototypeKey.call(receiver, key);
+-		} });
++		if (!prototypeWrapped) {
++			Class.prototype = new Proxy(Class.prototype, { get(target, key, receiver) {
++				const value = Reflect.get(target, key, receiver);
++				if (value !== void 0) return value;
++				if (typeof key === "symbol" || IGNORED_KEYS.includes(key)) return;
++				return getUnknownPrototypeKey.call(receiver, key);
++			} });
++			prototypeWrapped = true;
++		}
+ 		return Reflect.construct(superClass, args, Class);
+ 	}
+ 	Reflect.setPrototypeOf(Class.prototype, superClass.prototype);

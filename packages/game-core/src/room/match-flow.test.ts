@@ -6,8 +6,9 @@ import { DIFFICULTY_MULTIPLIERS } from '../scoring'
 import type { TeamId } from '../types'
 import { getCanvasAccess, getNextWakeAtMs } from './engine'
 import { MAX_STORED_MEMBERS_INCLUDING_LEFT } from './constants'
+import { forgetUnfinishedStrokes } from './ink-changes'
 import { customWordList, RoomDriver, startHumanRoom } from './test-driver'
-import type { RoomEffect } from './types'
+import type { RoomEffect, RoomState } from './types'
 
 function ofType<T extends RoomEffect['type']>(
   effects: readonly RoomEffect[],
@@ -349,6 +350,120 @@ describe('drawing operations', () => {
     expect(driver.teamRound('A')).toMatchObject({
       strokeCount: 1,
       inkLength: 0.5,
+    })
+  })
+
+  it('keeps seq and the activity clocks still while only ink moves', () => {
+    const driver = startHumanRoom()
+    driver.pickWords()
+    const drawer = driver.drawer('A')
+    const before = driver.state
+    const [begin, append, end] = stroke('s1') as [
+      DrawingAction,
+      DrawingAction,
+      DrawingAction,
+    ]
+
+    driver.now += 1_000
+    const opened = driver.ok({
+      type: 'drawing.ops',
+      actorId: drawer,
+      ops: [begin, append],
+    })
+    expect(ofType(opened, 'canvas.ops')).toEqual([
+      {
+        type: 'canvas.ops',
+        canvasId: 'm1-r1-A',
+        team: 'A',
+        ops: [begin, append],
+        origin: 'member',
+        actorId: drawer,
+      },
+    ])
+    expect(driver.teamRound('A')).toMatchObject({
+      strokeCount: 0,
+      inkLength: 0.1414,
+      inkTail: { strokeId: 's1', x: 0.2, y: 0.2, pointCount: 2 },
+      firstStrokeAtMs: driver.now,
+    })
+
+    driver.now += 1_000
+    const ended = driver.ok({
+      type: 'drawing.ops',
+      actorId: drawer,
+      ops: [end],
+    })
+    expect(ofType(ended, 'canvas.ops')).toHaveLength(1)
+    expect(driver.teamRound('A')).toMatchObject({
+      strokeCount: 1,
+      inkLength: 0.1414,
+      firstStrokeAtMs: driver.now - 1_000,
+    })
+    expect(driver.teamRound('A').inkTail).toBeUndefined()
+    expect(driver.state).toMatchObject({
+      seq: before.seq,
+      lastActivityAtMs: before.lastActivityAtMs,
+      changedAtMs: before.changedAtMs,
+    })
+  })
+
+  it('counts nothing more of a stroke lost on reload, then counts the next', () => {
+    const driver = startHumanRoom()
+    driver.pickWords()
+    const drawer = driver.drawer('A')
+    const [begin, append] = stroke('lost')
+    driver.ok({
+      type: 'drawing.ops',
+      actorId: drawer,
+      ops: [begin!, append!],
+    })
+    expect(driver.teamRound('A').inkTail).toBeDefined()
+
+    const stored = JSON.parse(JSON.stringify(driver.state)) as RoomState
+    driver.state = forgetUnfinishedStrokes(stored)
+    expect(driver.teamRound('A').inkTail).toBeUndefined()
+    driver.ok({
+      type: 'drawing.ops',
+      actorId: drawer,
+      ops: [
+        {
+          type: 'stroke.append',
+          strokeId: 'lost',
+          startPointIndex: 2,
+          points: [{ x: 0.5, y: 0.2 }],
+        },
+        { type: 'stroke.end', strokeId: 'lost', pointCount: 3 },
+      ],
+    })
+    expect(driver.teamRound('A')).toMatchObject({
+      strokeCount: 0,
+      inkLength: 0.1414,
+    })
+
+    driver.ok({ type: 'drawing.ops', actorId: drawer, ops: stroke('next') })
+    expect(driver.teamRound('A')).toMatchObject({
+      strokeCount: 1,
+      inkLength: 0.2828,
+    })
+  })
+
+  it('counts a whole stroke again when it is replayed after a reload', () => {
+    const driver = startHumanRoom()
+    driver.pickWords()
+    const drawer = driver.drawer('A')
+    driver.ok({ type: 'drawing.ops', actorId: drawer, ops: stroke('s1') })
+    expect(driver.teamRound('A')).toMatchObject({
+      strokeCount: 1,
+      inkLength: 0.1414,
+    })
+
+    const stored = JSON.parse(JSON.stringify(driver.state)) as RoomState
+    driver.state = forgetUnfinishedStrokes(stored)
+    expect(driver.state).toBe(stored)
+    driver.ok({ type: 'drawing.ops', actorId: drawer, ops: stroke('s1') })
+    expect(driver.teamRound('A')).toMatchObject({
+      strokeCount: 2,
+      inkLength: 0.2828,
     })
   })
 })

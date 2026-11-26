@@ -9,7 +9,9 @@ import { DraftScreen } from './draft/draft-screen'
 import { FinalScreen } from './final/final-screen'
 import { ForfeitVotePrompt } from './forfeit'
 import { LobbyScreen } from './lobby/lobby-screen'
+import { ModePickScreen } from './mode-pick/mode-pick-screen'
 import { DrawingScreen } from './play/drawing-screen'
+import { FrenzyScreen } from './play/frenzy-screen'
 import { ShowdownScreen } from './play/showdown-screen'
 import { ResultsScreen } from './results/results-screen'
 import { useRoomSession } from './room-session'
@@ -46,10 +48,21 @@ function PhaseScreen({ view }: { readonly view: RoomView }) {
   switch (view.phase) {
     case 'lobby':
       return <LobbyScreen />
+    case 'mode-pick':
+      return view.modePick ? (
+        <ModePickScreen pick={view.modePick} />
+      ) : (
+        <Waiting />
+      )
     case 'word-draft':
       return view.round ? <DraftScreen round={view.round} /> : <Waiting />
     case 'drawing':
-      return view.round ? <DrawingScreen round={view.round} /> : <Waiting />
+      if (!view.round) return <Waiting />
+      return view.round.mode === 'frenzy' ? (
+        <FrenzyScreen round={view.round} />
+      ) : (
+        <DrawingScreen round={view.round} />
+      )
     case 'round-results':
       return view.results ? (
         <ResultsScreen results={view.results} />

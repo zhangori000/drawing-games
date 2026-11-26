@@ -33,3 +33,5 @@ export const CLOSE_CODES = Object.freeze({
 	tooLarge: 1009,
 	internal: 1011,
 });
+
+export const ROOM_MISSING_HEADER = 'X-Room-Missing';

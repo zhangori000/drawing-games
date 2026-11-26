@@ -6,6 +6,13 @@ export {
 } from './constants'
 export * from './canvas-preview'
 export * from './engine'
+export {
+  INK_FIELDS,
+  LIVE_INK_FIELDS,
+  changedOnlyIn,
+  forgetUnfinishedStrokes,
+  type InkField,
+} from './ink-changes'
 export * from './phases'
 export * from './records'
 export * from './settings'

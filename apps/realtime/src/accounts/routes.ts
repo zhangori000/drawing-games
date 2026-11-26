@@ -10,9 +10,18 @@ import { takeClientToken, widestClientNetworkKey, type ClientLimitName } from '.
 import type { Env } from '../env';
 import { bearerToken, CORS_HEADERS, jsonResponse, methodNotAllowed, preflightResponse, readJsonBody, type JsonBodyResult } from '../http';
 import { retryAfterSeconds } from '../rate-limit';
+import type { UsageTally } from '../usage/tally';
+import { countRefusedAccountCall } from './account-actor';
 import { accountActor } from './actor-name';
 import { describeError } from './log';
-import { ACCOUNT_MESSAGES, rateLimitedMessage, tooManySignupsMessage, type AccountErrorCode, type AccountFailure } from './results';
+import {
+	ACCOUNT_MESSAGES,
+	accountFailure,
+	rateLimitedMessage,
+	tooManySignupsMessage,
+	type AccountErrorCode,
+	type AccountFailure,
+} from './results';
 
 const STATUS_BY_CODE: Readonly<Record<AccountErrorCode, number>> = Object.freeze({
 	INVALID_INPUT: 400,
@@ -24,35 +33,46 @@ const STATUS_BY_CODE: Readonly<Record<AccountErrorCode, number>> = Object.freeze
 	INTERNAL: 500,
 });
 
-export async function handleAccountsRequest(request: Request, env: Env, url: URL): Promise<Response> {
+const ACCOUNT_REQUESTS_LIMITED = 'Too many account requests from this network. Try again in a moment.';
+
+type AccountRouteLimit = Extract<ClientLimitName, 'signup' | 'login' | 'accountSession'>;
+
+const LIMITED_MESSAGE: Readonly<Record<AccountRouteLimit, (retryAfterMs: number) => string>> = Object.freeze({
+	signup: tooManySignupsMessage,
+	login: rateLimitedMessage,
+	accountSession: () => ACCOUNT_REQUESTS_LIMITED,
+});
+
+export async function handleAccountsRequest(request: Request, env: Env, url: URL, usage: UsageTally): Promise<Response> {
 	if (request.method === 'OPTIONS') return preflightResponse();
 	try {
-		return await route(request, env, normalizePath(url.pathname));
+		return await route(request, env, normalizePath(url.pathname), usage);
 	} catch (error) {
 		console.error('accounts: request failed', describeError(error));
+		countRefusedAccountCall(usage);
 		return accountError('INTERNAL', ACCOUNT_MESSAGES.internal);
 	}
 }
 
-async function route(request: Request, env: Env, path: string): Promise<Response> {
+async function route(request: Request, env: Env, path: string, usage: UsageTally): Promise<Response> {
 	const method = request.method;
 	switch (path) {
 		case '/accounts':
-			return method === 'POST' ? signup(request, env) : methodNotAllowed('POST');
+			return method === 'POST' ? signup(request, env, usage) : methodNotAllowed('POST');
 		case '/accounts/session':
-			if (method === 'POST') return login(request, env);
-			if (method === 'DELETE') return logout(request, env);
+			if (method === 'POST') return login(request, env, usage);
+			if (method === 'DELETE') return logout(request, env, usage);
 			return methodNotAllowed('POST, DELETE');
 		case '/accounts/me':
-			if (method === 'GET') return getMe(request, env);
-			if (method === 'PATCH') return updateMe(request, env);
+			if (method === 'GET') return getMe(request, env, usage);
+			if (method === 'PATCH') return updateMe(request, env, usage);
 			return methodNotAllowed('GET, PATCH');
 		default:
 			return accountError('NOT_FOUND', 'Not found');
 	}
 }
 
-async function signup(request: Request, env: Env): Promise<Response> {
+async function signup(request: Request, env: Env, usage: UsageTally): Promise<Response> {
 	const body = await readJsonBody(request);
 	if (!body.ok) return unreadableBody(body);
 	const parsed = signupRequestSchema.safeParse(body.value);
@@ -60,10 +80,10 @@ async function signup(request: Request, env: Env): Promise<Response> {
 	const limited = clientLimited(request, 'signup');
 	if (limited !== null) return limited;
 	const result = await accountActor(env, parsed.data.username).signup(parsed.data);
-	return result.ok ? jsonResponse({ token: result.token, profile: result.profile }, 201) : failureResponse(result);
+	return result.ok ? jsonResponse({ token: result.token, profile: result.profile }, 201) : refusedByActor(usage, result);
 }
 
-async function login(request: Request, env: Env): Promise<Response> {
+async function login(request: Request, env: Env, usage: UsageTally): Promise<Response> {
 	const body = await readJsonBody(request);
 	if (!body.ok) return unreadableBody(body);
 	const parsed = loginRequestSchema.safeParse(body.value);
@@ -71,32 +91,41 @@ async function login(request: Request, env: Env): Promise<Response> {
 	const limited = clientLimited(request, 'login');
 	if (limited !== null) return limited;
 	const result = await accountActor(env, parsed.data.username).login(parsed.data, widestClientNetworkKey(request));
-	return result.ok ? jsonResponse({ token: result.token, profile: result.profile }, 200) : failureResponse(result);
+	return result.ok ? jsonResponse({ token: result.token, profile: result.profile }, 200) : refusedByActor(usage, result);
 }
 
-async function logout(request: Request, env: Env): Promise<Response> {
+async function logout(request: Request, env: Env, usage: UsageTally): Promise<Response> {
 	const session = sessionFrom(request);
 	if (session === null) return unauthorized();
-	await accountActor(env, session.accountId).logout(session.token);
+	const limited = clientLimited(request, 'accountSession');
+	if (limited !== null) return limited;
+	const signedOut = await accountActor(env, session.accountId).logout(session.token);
+	if (!signedOut) countRefusedAccountCall(usage);
 	return new Response(null, { status: 204, headers: { ...CORS_HEADERS, 'Cache-Control': 'no-store' } });
 }
 
-async function getMe(request: Request, env: Env): Promise<Response> {
+async function getMe(request: Request, env: Env, usage: UsageTally): Promise<Response> {
 	const session = sessionFrom(request);
 	if (session === null) return unauthorized();
+	const limited = clientLimited(request, 'accountSession');
+	if (limited !== null) return limited;
 	const profile = await accountActor(env, session.accountId).getProfile(session.token);
-	return profile === null ? unauthorized() : jsonResponse(profile, 200);
+	return profile === null
+		? refusedByActor(usage, accountFailure('UNAUTHORIZED', ACCOUNT_MESSAGES.unauthorized))
+		: jsonResponse(profile, 200);
 }
 
-async function updateMe(request: Request, env: Env): Promise<Response> {
+async function updateMe(request: Request, env: Env, usage: UsageTally): Promise<Response> {
 	const session = sessionFrom(request);
 	if (session === null) return unauthorized();
 	const body = await readJsonBody(request);
 	if (!body.ok) return unreadableBody(body);
 	const parsed = updateProfileRequestSchema.safeParse(body.value);
 	if (!parsed.success) return invalidInput(parsed.error.issues);
+	const limited = clientLimited(request, 'accountSession');
+	if (limited !== null) return limited;
 	const result = await accountActor(env, session.accountId).updateDisplayName(session.token, parsed.data.displayName);
-	return result.ok ? jsonResponse(result.profile, 200) : failureResponse(result);
+	return result.ok ? jsonResponse(result.profile, 200) : refusedByActor(usage, result);
 }
 
 interface BearerSession {
@@ -127,11 +156,15 @@ function failureResponse(failure: AccountFailure): Response {
 	return accountError(failure.code, failure.error, headers);
 }
 
-function clientLimited(request: Request, name: Extract<ClientLimitName, 'signup' | 'login'>): Response | null {
+function refusedByActor(usage: UsageTally, failure: AccountFailure): Response {
+	countRefusedAccountCall(usage);
+	return failureResponse(failure);
+}
+
+function clientLimited(request: Request, name: AccountRouteLimit): Response | null {
 	const retryAfterMs = takeClientToken(request, name);
 	if (retryAfterMs === 0) return null;
-	const message = name === 'signup' ? tooManySignupsMessage(retryAfterMs) : rateLimitedMessage(retryAfterMs);
-	return failureResponse({ ok: false, code: 'RATE_LIMITED', error: message, retryAfterMs });
+	return failureResponse({ ok: false, code: 'RATE_LIMITED', error: LIMITED_MESSAGE[name](retryAfterMs), retryAfterMs });
 }
 
 function unauthorized(): Response {

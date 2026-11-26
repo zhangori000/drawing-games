@@ -9,12 +9,15 @@ import { ACCOUNT_TOKEN_PATTERN } from '@drawing-games/protocol';
 import { env, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { ACCOUNT_USAGE_FLUSH_DELAY_MS } from '../src/accounts/account-actor';
 import { recordAccountMatch, recordAccountWords, verifyAccountToken } from '../src/accounts/client';
 import { MAX_JSON_BODY_BYTES, readJsonBody } from '../src/http';
 import { ACCOUNT_LIMITS } from '../src/accounts/limits';
+import { handleAccountsRequest } from '../src/accounts/routes';
 import { migrateAccountSchema } from '../src/accounts/schema';
 import { deriveWordMemory, foldMatchIntoStats, parseStoredStats } from '../src/accounts/stats';
 import { sanitizeDisplayName, sanitizeMatchSummary, sanitizeWordEvent } from '../src/accounts/validate';
+import { ACTIVE_GAP_CAP_MS, NO_USAGE, UsageTally, addUsage, utcDay, type DayUsage, type UsageCounts } from '../src/usage/tally';
 import {
 	actorStub,
 	call,
@@ -413,6 +416,143 @@ describe('quick account sessions', () => {
 		await expectError(await call('GET', '/accounts/me', { token }), 401, 'UNAUTHORIZED');
 		expect(await verifyAccountToken(env, token)).toBeNull();
 		expect(await countRows(username, 'sessions')).toBe(0);
+	});
+});
+
+const FRONT_DOOR_REPORT_EVERY_MS = 30_000;
+
+function totalOf(days: readonly DayUsage[]): UsageCounts {
+	return days.reduce((sum, { counts }) => addUsage(sum, counts), NO_USAGE);
+}
+
+function forgedToken(username: string): string {
+	return `${username}.${'f'.repeat(43)}`;
+}
+
+function accountsRequest(
+	usage: UsageTally,
+	method: string,
+	path: string,
+	options: { readonly token?: string; readonly body?: unknown } = {},
+): Promise<Response> {
+	const url = new URL(`https://example.com${path}`);
+	const headers = new Headers();
+	if (options.token !== undefined) headers.set('Authorization', `Bearer ${options.token}`);
+	if (options.body !== undefined) headers.set('Content-Type', 'application/json');
+	const body = options.body === undefined ? undefined : JSON.stringify(options.body);
+	return handleAccountsRequest(new Request(url, { method, headers, body }), env, url, usage);
+}
+
+function actorMeter(username: string): Promise<{ readonly flushArmed: boolean; readonly pending: UsageCounts }> {
+	return runInDurableObject(actorStub(username), (actor) => ({
+		flushArmed: actor['flushArmed'],
+		pending: totalOf(actor['usage'].pending()),
+	}));
+}
+
+function spyOnActorReports(username: string) {
+	return runInDurableObject(actorStub(username), (actor) => vi.spyOn(actor['usage'], 'takeReport'));
+}
+
+type ActorReports = Awaited<ReturnType<typeof spyOnActorReports>>;
+
+function reportedCounts(reports: ActorReports): UsageCounts {
+	return totalOf(reports.mock.results.flatMap((result) => (result.type === 'return' ? result.value : [])));
+}
+
+function refusedCalls(day: string, calls: number): DayUsage[] {
+	return [{ day, counts: { ...NO_USAGE, doRequests: calls, activeMs: calls * ACTIVE_GAP_CAP_MS } }];
+}
+
+async function untilActorReported(username: string): Promise<void> {
+	await vi.waitFor(async () => expect((await actorMeter(username)).flushArmed).toBe(false), { timeout: ACCOUNT_USAGE_FLUSH_DELAY_MS * 4 });
+}
+
+describe('account calls on the free-plan meter', () => {
+	const spies: ActorReports[] = [];
+
+	afterEach(() => {
+		for (const spy of spies.splice(0)) spy.mockRestore();
+		vi.useRealTimers();
+	});
+
+	async function watchReports(username: string): Promise<ActorReports> {
+		const reports = await spyOnActorReports(username);
+		spies.push(reports);
+		return reports;
+	}
+
+	it('keeps forged-token profile reads off the meter and counts each one where it was refused', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+		const day = utcDay(Date.now());
+		const callerUsage = new UsageTally(FRONT_DOOR_REPORT_EVERY_MS);
+		const usernames = Array.from({ length: 10 }, () => uniqueUsername('forged'));
+		const reports = await Promise.all(usernames.map(watchReports));
+
+		for (const username of usernames) {
+			await expectError(await accountsRequest(callerUsage, 'GET', '/accounts/me', { token: forgedToken(username) }), 401, 'UNAUTHORIZED');
+			const { flushArmed, pending } = await actorMeter(username);
+			expect({ flushArmed, doRequests: pending.doRequests, rowsWritten: pending.rowsWritten }).toEqual({
+				flushArmed: false,
+				doRequests: 0,
+				rowsWritten: 0,
+			});
+		}
+
+		expect(callerUsage.pending()).toEqual(refusedCalls(day, 10));
+		await new Promise((resolve) => setTimeout(resolve, ACCOUNT_USAGE_FLUSH_DELAY_MS * 1.5));
+		expect(reports.map((spy) => spy.mock.calls.length)).toEqual(usernames.map(() => 0));
+		expect(await tableNames(usernames[0] ?? '')).toEqual([]);
+	});
+
+	it('meters a signed-in session in its actor and leaves the caller nothing to count', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+		const day = utcDay(Date.now());
+		const callerUsage = new UsageTally(FRONT_DOOR_REPORT_EVERY_MS);
+		const username = uniqueUsername('metered');
+		const reports = await watchReports(username);
+
+		const created = await accountsRequest(callerUsage, 'POST', '/accounts', { body: { username, password: PASSWORD } });
+		expect(created.status).toBe(201);
+		const { token } = await readJson<SessionBody>(created);
+		expect((await accountsRequest(callerUsage, 'GET', '/accounts/me', { token })).status).toBe(200);
+		expect((await accountsRequest(callerUsage, 'PATCH', '/accounts/me', { token, body: { displayName: 'Metered' } })).status).toBe(200);
+		expect((await accountsRequest(callerUsage, 'DELETE', '/accounts/session', { token })).status).toBe(204);
+
+		expect(callerUsage.pending()).toEqual([]);
+		await untilActorReported(username);
+		expect(reportedCounts(reports).doRequests).toBe(4);
+
+		await expectError(await accountsRequest(callerUsage, 'GET', '/accounts/me', { token }), 401, 'UNAUTHORIZED');
+		expect((await accountsRequest(callerUsage, 'DELETE', '/accounts/session', { token })).status).toBe(204);
+		expect(callerUsage.pending()).toEqual(refusedCalls(day, 2));
+		const { flushArmed, pending } = await actorMeter(username);
+		expect({ flushArmed, doRequests: pending.doRequests, rowsWritten: pending.rowsWritten }).toEqual({
+			flushArmed: false,
+			doRequests: 0,
+			rowsWritten: 0,
+		});
+	});
+
+	it('reports the rows a refused sign-in wrote without counting the call in the actor too', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+		const day = utcDay(Date.now());
+		const callerUsage = new UsageTally(FRONT_DOOR_REPORT_EVERY_MS);
+		const username = uniqueUsername('wrongpw');
+		expect((await accountsRequest(callerUsage, 'POST', '/accounts', { body: { username, password: PASSWORD } })).status).toBe(201);
+		await untilActorReported(username);
+		const reports = await watchReports(username);
+
+		const refused = await accountsRequest(callerUsage, 'POST', '/accounts/session', { body: { username, password: `${PASSWORD}!` } });
+		await expectError(refused, 401, 'INVALID_CREDENTIALS');
+
+		expect(callerUsage.pending()).toEqual(refusedCalls(day, 1));
+		const { flushArmed, pending } = await actorMeter(username);
+		expect(flushArmed).toBe(true);
+		expect(pending.doRequests).toBe(0);
+		expect(pending.rowsWritten).toBeGreaterThanOrEqual(2);
+		await untilActorReported(username);
+		expect(reportedCounts(reports)).toMatchObject({ doRequests: 0, rowsWritten: pending.rowsWritten });
 	});
 });
 

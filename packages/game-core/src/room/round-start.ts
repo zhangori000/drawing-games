@@ -4,11 +4,13 @@ import type { TeamId } from '../types'
 import { planBotDraftPick } from './bots'
 import type { RoomContext } from './context'
 import { emit, patchState, requireMatch, updateMatch } from './context'
+import { startFrenzyRound } from './frenzy'
 import { nextRotationDrawer } from './members'
 import { chooseWordPicker, wordAudience } from './shared-word'
 import type {
   DraftOption,
   RoomMember,
+  RoundMode,
   RoundState,
   TeamRoundState,
 } from './types'
@@ -86,10 +88,36 @@ function teamRound(
   }
 }
 
-export function startRound(ctx: RoomContext): void {
+export function startRound(ctx: RoomContext, mode: RoundMode = 'normal'): void {
   const match = requireMatch(ctx.state)
   const number = match.completedRounds + 1
   const settings = ctx.state.settings
+  if (mode === 'frenzy') {
+    const previousRound = match.history[match.history.length - 1]
+    const drawers = {
+      A: nextRotationDrawer(
+        ctx.state,
+        'A',
+        previousRound?.teams.A.drawerId ?? null,
+        ctx.now,
+      ),
+      B: nextRotationDrawer(
+        ctx.state,
+        'B',
+        previousRound?.teams.B.drawerId ?? null,
+        ctx.now,
+      ),
+    }
+    startFrenzyRound(ctx, {
+      number,
+      drawers,
+      canvasIds: {
+        A: roundCanvasId(match.number, number, 'A'),
+        B: roundCanvasId(match.number, number, 'B'),
+      },
+    })
+    return
+  }
   const pool = roomPool(settings)
   const wordPicker = chooseWordPicker(settings, match.scores, match.history)
 
@@ -155,6 +183,7 @@ export function startRound(ctx: RoomContext): void {
   updateMatch(ctx, (current) => ({
     ...current,
     round,
+    ...(current.modePick === undefined ? {} : { modePick: null }),
     surrender: null,
     surrenderVotes: {},
   }))

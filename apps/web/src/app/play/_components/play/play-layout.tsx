@@ -227,7 +227,7 @@ export function PlayLayout(props: PlayLayoutProps) {
                   {feed}
                 </div>
               ) : null}
-              {showOpponent ? (
+              {showOpponent && opponent !== null ? (
                 <div
                   className={cx(
                     'shrink-0',

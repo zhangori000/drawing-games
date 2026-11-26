@@ -78,6 +78,101 @@ Exercise:
 - stale socket replacement and reconnect snapshots;
 - delayed alarms, malformed frames, bounded payloads, and slow receivers.
 
+Restarts are reproduced in `room-writes.test.ts` under both evictions
+(`hibernate` and `close`). Message order is checked with
+`RoomSocket.indexOf` before `next()` or `domain()` consume the envelopes it
+compares. `flood` and `sendInOrder` take the acks first; the room sends
+each ack before its reset, and a reset and its snapshot are sent back to
+back, so the reset is checked to sit right before the snapshot.
+
+- 'undo and redo after the restart': an undo and a redo of work from before
+  the restart each get the ack, then a `canvas.history.reset` right before a
+  snapshot, both to the drawer only, and write only the log entry (3 rows).
+  An undo and a redo sent back to back are both refused and resynced, so
+  the room never redoes a step the drawer did not. A resent undo gets
+  `duplicate` and no snapshot. An undo of a stroke drawn after the restart
+  fans out, with no snapshot.
+- 'resends': a stroke lost at the restart is cancelled for the drawer and
+  the teammate, its end resets and resyncs the drawer before the cancel,
+  and the batches write nothing (`NO_WRITES`). The same cancels, reset and
+  resync, and `NO_WRITES`, hold when a batch acked before the restart is
+  resent after a teammate woke the room. An erase of the lost stroke is
+  cancelled with no reset and writes only its log entry. A lost stroke
+  finished in one batch with a new one gets the drawer a reset right before
+  the snapshot, and the room forgets the new stroke's undo step, so the
+  next undo is refused and resynced. A resent begin rebuilds the stroke,
+  with no cancel.
+- The refused undo and redo and the lost-stroke cases timed out before the
+  fixes, under both evictions. The back-to-back redo and every reset check
+  failed when their fix was taken out.
+
+Three pins run without an eviction. A flood of 221 batches of one stroke
+is applied in order with no cancel, which pins the in-order processing
+across `await commandSignature` that the cancel rule relies on. A drag the
+full canvas refuses gets one correction and one snapshot with the reset
+right before it, and the teammate gets no ops or reset about it. On a full
+canvas, an undo sent right after a refused stroke (alone, or after an erase
+in the same batch) is refused and resynced, and an undo in the same batch
+as the refused stroke is refused too, so the room never undoes an older
+stroke than the drawer meant.
+
+Below them, `room-units.test.ts` covers `CanvasStore` refused undo and
+redo, lost strokes, the memory of refused begins, the room forgetting its
+history at every author resync (a cap refusal, the point cap abandoning a
+stroke, a cancelled end, a refused undo or redo, and steps added later in
+the same batch, but not a cancelled append), and `applyCanvasEffects`;
+drawing-model `reducer.test.ts` covers `knowsStroke` and `forgetHistory`;
+and web `canvas-store.test.ts` covers snapshots that drop other tabs'
+unfinished strokes, keep the document and history when the document is
+unchanged, keep this tab's own strokes, forget own ids once their strokes
+finish, and, after a `canvas.history.reset`, take the rebuilt undo history
+even when the document matches. Three web tests replay the streams a
+restart produces. In the Clear and erase cases they check that the next
+Undo removes the same step as the room. In the finished-lost-stroke case
+they check that Undo and Redo are off: the tab's rebuilt history is empty,
+as the room's is. Each fails with the reset switched off.
+`room-client.test.ts` checks that the event reaches only its own canvas,
+and `room-connection.test.ts` that an unknown domain event name is dropped,
+which is what older web builds do with the reset.
+
+The randomized scripted replay still sends undos and redos its own
+reducer refuses, which a tab never sends (Undo and Redo are off then). Its player applies the room's rule: when
+its reducer would refuse an undo or redo, it forgets its history at that op
+and again at the end of the batch (`forgetHistory`), so its documents are
+the ones the room must store. The rule matters only in the first pass,
+since every batch with an undo or redo is answered `duplicate` after a
+restart, and few seeds' final documents depend on it; the unit tests pin
+the rule itself.
+
+The realtime suite runs every file in one workerd runtime (`isolate: false`,
+`maxWorkers: 1` in `apps/realtime/vitest.config.ts`), so Durable Objects,
+fake clocks and the shared usage meter's day carry across files. Assert on
+the object under test (its own tally or rows), not on a shared object other
+files also write to. A scratch room that a unit test fills with values that
+are not JSON on purpose (`withSql` in `room-units.test.ts`) deletes its
+storage when the test ends: `usage.test.ts` later opens every room, and a
+room that was evicted and reloaded in between would otherwise fail to load
+and fail that file's setup, depending on file order and timing. `usage.test.ts` has to read the shared meter, so it first
+deletes the alarms of rooms that earlier files left behind. Dozens are still
+due within a minute, and one that fires under its far-future clock ends that
+room's match and reports it on the test's day.
+
+`@cloudflare/vitest-pool-workers` 0.18.4 is patched. Its
+`createProxyPrototypeClass` wrapped the class prototype in one more `Proxy`
+on every construction, and the Worker entrypoint is constructed on every
+request, so each request made the next one slower. The suite took about
+97 s, and a fresh runtime threw `RangeError: Maximum call stack size
+exceeded` after about 2,100 requests. The patch wraps the prototype once, on
+the first construction; the suite now takes about 20 s, and 3,000
+back-to-back requests stay flat at about 0.2 ms each. It is recorded in
+three places that must be committed together, or a frozen-lockfile install
+fails: `patches/@cloudflare__vitest-pool-workers@0.18.4.patch`, the
+`patchedDependencies` entry in `pnpm-workspace.yaml`, and the patch hash in
+`pnpm-lock.yaml`. `apps/realtime/package.json` asks for exactly 0.18.4 (no
+`^`), so a lockfile refresh cannot move past the patched version; port or
+drop the patch when the pool is upgraded (by the ADR 0010 review's reading of its source, 0.23.0 still
+wraps on every construction).
+
 ### Headless room runs
 
 The room reducer is pure, so a test can play whole matches without a server or

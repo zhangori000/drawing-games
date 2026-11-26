@@ -3,6 +3,7 @@ import { env, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountActor } from '../src/accounts/account-actor';
+import { NO_USAGE, addUsage, type UsageCounts } from '../src/usage/tally';
 import { closeAll, createRoom, fetchWorker, joinRoom, resumeRoom, RoomSocket, run } from './room/harness';
 
 const PASSWORD = 'correct horse battery';
@@ -26,6 +27,20 @@ async function profile(token: string): Promise<AccountProfileView> {
 }
 
 const SLOW_VERIFICATION_MS = 300;
+const ACCOUNT_FLUSH_WAIT_MS = 4_000;
+
+function roomUsage(roomCode: string): Promise<UsageCounts> {
+	return runInDurableObject(env.GAME_ROOM.getByName(roomCode), (room) =>
+		room['usage'].pending().reduce((sum, { counts }) => addUsage(sum, counts), NO_USAGE),
+	);
+}
+
+function actorMeter(username: string): Promise<{ readonly flushArmed: boolean; readonly doRequests: number }> {
+	return runInDurableObject(env.ACCOUNTS.getByName(`user:${username}`), (actor) => ({
+		flushArmed: actor['flushArmed'],
+		doRequests: actor['usage'].pending().reduce((sum, { counts }) => sum + counts.doRequests, 0),
+	}));
+}
 
 function slowAccountVerification() {
 	const verifySession = AccountActor.prototype.verifySession;
@@ -109,6 +124,43 @@ describe('quick accounts in rooms', () => {
 			expect((await resumed.view()).me).toMatchObject({ memberId: first.memberId, accountId: account.username });
 		} finally {
 			resumed.close();
+		}
+	});
+
+	it('counts account checks the actor refused in the room, and leaves the ones it served to the actor', async () => {
+		const account = await signup('meter');
+		const roomCode = await createRoom();
+		const ghost = `ghost_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
+		const plain = await joinRoom(roomCode, 'Pia');
+		const sockets = [plain];
+		try {
+			const afterPlain = await roomUsage(roomCode);
+			const second = await joinRoom(roomCode, 'Gus');
+			sockets.push(second);
+			const afterSecond = await roomUsage(roomCode);
+			sockets.push(await joinRoom(roomCode, 'Ghost', { accountToken: `${ghost}.${'g'.repeat(43)}` }));
+			const afterGhost = await roomUsage(roomCode);
+			expect(afterGhost.doRequests - afterSecond.doRequests).toBe(afterSecond.doRequests - afterPlain.doRequests + 1);
+			expect(afterGhost.socketMessages - afterSecond.socketMessages).toBe(afterSecond.socketMessages - afterPlain.socketMessages);
+			expect(await actorMeter(ghost)).toEqual({ flushArmed: false, doRequests: 0 });
+
+			await vi.waitFor(async () => expect(await actorMeter(account.username)).toEqual({ flushArmed: false, doRequests: 0 }), {
+				timeout: ACCOUNT_FLUSH_WAIT_MS,
+			});
+			const wrongSecret = plain.send({ type: 'account.link', accountToken: `${account.username}.${'g'.repeat(43)}` });
+			expect(await plain.error(wrongSecret)).toMatchObject({ code: 'UNAUTHORIZED' });
+			const afterWrongSecret = await roomUsage(roomCode);
+			expect(afterWrongSecret.doRequests - afterGhost.doRequests).toBe(1);
+			expect(await actorMeter(account.username)).toEqual({ flushArmed: false, doRequests: 0 });
+
+			await run(plain, { type: 'account.link', accountToken: account.token });
+			expect((await roomUsage(roomCode)).doRequests).toBe(afterWrongSecret.doRequests);
+			expect(await actorMeter(account.username)).toEqual({ flushArmed: true, doRequests: 1 });
+			await vi.waitFor(async () => expect(await actorMeter(account.username)).toEqual({ flushArmed: false, doRequests: 0 }), {
+				timeout: ACCOUNT_FLUSH_WAIT_MS,
+			});
+		} finally {
+			closeAll(...sockets);
 		}
 	});
 

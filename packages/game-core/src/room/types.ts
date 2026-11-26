@@ -19,7 +19,49 @@ import type { RoomSettings, WordLengthMode } from './settings'
 export const ROOM_STATE_VERSION = 1 as const
 
 export type RoomPhase =
-  'lobby' | 'word-draft' | 'drawing' | 'round-results' | 'showdown' | 'stats'
+  | 'lobby'
+  | 'mode-pick'
+  | 'word-draft'
+  | 'drawing'
+  | 'round-results'
+  | 'showdown'
+  | 'stats'
+
+export type RoundMode = 'normal' | 'frenzy'
+
+export interface FrenzyBoard {
+  readonly slot: number
+  readonly wordIndex: number | null
+  readonly canvasId: string | null
+  readonly dealtAtMs: number
+  readonly strokeCount?: number
+}
+
+export type FrenzyOutcome = 'solved' | 'skipped' | 'open'
+
+export interface FrenzyResult {
+  readonly slot: number
+  readonly wordIndex: number
+  readonly canvasId: string
+  readonly outcome: FrenzyOutcome
+  readonly drawerId: string
+  readonly guesserId: string | null
+  readonly atMs: number
+}
+
+export interface FrenzyTeamState {
+  readonly boards: readonly FrenzyBoard[]
+  readonly pointer: number
+  readonly skipsUsed: number
+  readonly results: readonly FrenzyResult[]
+}
+
+export interface ModePickState {
+  readonly roundNumber: number
+  readonly modes: readonly RoundMode[]
+  readonly picked: RoundMode
+  readonly startedAtMs: number
+}
 
 export type MemberKind = 'human' | 'bot'
 
@@ -97,6 +139,7 @@ export interface TeamRoundState {
   readonly hint: HintState
   readonly formerDrawerIds?: readonly string[]
   readonly lateJoinerIds?: readonly string[]
+  readonly frenzy?: FrenzyTeamState
 }
 
 export interface InkTail {
@@ -120,6 +163,8 @@ export interface RoundState {
   readonly winner: TeamId | null
   readonly shutdownBonus: number
   readonly absentIds?: readonly string[]
+  readonly mode?: RoundMode
+  readonly frenzyWords?: readonly DraftOption[]
 }
 
 export interface ShowdownTeamState {
@@ -174,6 +219,7 @@ export interface MatchState {
   readonly winStreak: WinStreak | null
   readonly drawerTurns: Readonly<Record<TeamId, number>>
   readonly round: RoundState | null
+  readonly modePick?: ModePickState | null
   readonly history: readonly RoundState[]
   readonly showdown: ShowdownState | null
   readonly showdownPoints: TeamScores
@@ -345,6 +391,11 @@ export type RoomCommand =
       readonly approve: boolean
     }
   | {
+      readonly type: 'frenzy.skip'
+      readonly actorId: string
+      readonly canvasId: string
+    }
+  | {
       readonly type: 'surrender.vote'
       readonly actorId: string
       readonly approve: boolean
@@ -447,6 +498,15 @@ export interface RoomView {
   readonly showdown: ShowdownView | null
   readonly final: FinalView | null
   readonly surrender: SurrenderView | null
+  readonly modePick?: ModePickView | null
+}
+
+export interface ModePickView {
+  readonly roundNumber: number
+  readonly modes: readonly RoundMode[]
+  readonly picked: RoundMode
+  readonly startedAtMs: number
+  readonly durationMs: number
 }
 
 export interface RoomSettingsView extends RoomSettings {
@@ -581,6 +641,38 @@ export interface MyTeamRoundView {
   readonly canGuess: boolean
   readonly sittingOut: SitOutReason | null
   readonly canDraw: boolean
+  readonly frenzy?: MyFrenzyView | null
+}
+
+export interface FrenzyBoardView {
+  readonly slot: number
+  readonly canvasId: string | null
+  readonly term: string | null
+  readonly dealtAtMs: number
+}
+
+export interface FrenzySolveView {
+  readonly slot: number
+  readonly canvasId: string
+  readonly outcome: 'solved' | 'skipped'
+  readonly guesserId: string | null
+  readonly guesserName: string | null
+  readonly term: string | null
+  readonly atMs: number
+}
+
+export interface MyFrenzyView {
+  readonly boards: readonly FrenzyBoardView[]
+  readonly solves: readonly FrenzySolveView[]
+  readonly solvedCount: number
+  readonly skipsLeft: number
+  readonly canSkip: boolean
+  readonly cleared: boolean
+}
+
+export interface OpponentFrenzyView {
+  readonly solvedCount: number
+  readonly cleared: boolean
 }
 
 export type SitOutReason = 'former-drawer' | 'joined-mid-turn'
@@ -602,7 +694,8 @@ export interface OpponentRoundView {
   readonly solved: boolean
   readonly guessCount: number
   readonly canvasId: string
-  readonly canvasAccess: 'full' | 'preview'
+  readonly canvasAccess: 'full' | 'preview' | 'none'
+  readonly frenzy?: OpponentFrenzyView | null
 }
 
 export interface RoundView {
@@ -613,6 +706,19 @@ export interface RoundView {
   readonly wordPicker: TeamId | null
   readonly mine: MyTeamRoundView | null
   readonly opponent: OpponentRoundView | null
+  readonly mode?: RoundMode
+}
+
+export interface FrenzyResultWordView {
+  readonly term: string
+  readonly outcome: FrenzyOutcome
+  readonly solverName: string | null
+  readonly canvasId: string
+}
+
+export interface FrenzyPairView {
+  readonly term: string
+  readonly canvasIds: Readonly<Record<TeamId, string>>
 }
 
 export interface RoundResultTeamView {
@@ -632,6 +738,10 @@ export interface RoundResultTeamView {
   readonly breakdown: GuessScoreBreakdown | null
   readonly hintUsed: boolean
   readonly canvasId: string
+  readonly frenzy?: {
+    readonly solvedCount: number
+    readonly words: readonly FrenzyResultWordView[]
+  } | null
 }
 
 export interface RoundResultsView {
@@ -641,6 +751,9 @@ export interface RoundResultsView {
   readonly shutdownBonus: number
   readonly scores: TeamScores
   readonly nextPhase: 'word-draft' | 'showdown' | 'stats'
+  readonly nextIsModePick?: boolean
+  readonly mode?: RoundMode
+  readonly frenzyPairs?: readonly FrenzyPairView[]
   readonly canContinue: boolean
   readonly continueHeldBy: TeamId | null
 }

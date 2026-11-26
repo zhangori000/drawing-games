@@ -7,7 +7,7 @@ import { patchState, reject, requireMatch, updateMatch } from './context'
 import { activeMembers, chooseHost, teamRoster } from './members'
 import type { MemberMatchStats } from './records'
 import { EMPTY_MEMBER_MATCH_STATS } from './records'
-import { startRound } from './round-start'
+import { startNextRound } from './mode-pick'
 import { MAX_MEMBERS_PER_TEAM, MIN_MEMBERS_PER_TEAM } from './settings'
 import type { MatchState, RoomCommand } from './types'
 
@@ -65,7 +65,7 @@ export function startMatch(ctx: RoomContext): void {
     summaryAccountIds: {},
   }
   patchState(ctx, { match })
-  startRound(ctx)
+  startNextRound(ctx)
 }
 
 export function endMatch(

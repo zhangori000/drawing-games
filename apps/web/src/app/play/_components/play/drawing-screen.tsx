@@ -177,7 +177,9 @@ export function DrawingScreen({ round }: { readonly round: RoundView }) {
         <OpponentTile
           team={opponent.team}
           canvasId={opponent.canvasId}
-          access={opponent.canvasAccess}
+          access={
+            opponent.canvasAccess === 'none' ? 'preview' : opponent.canvasAccess
+          }
           drawerName={opponent.drawerName}
           done={opponent.solved}
           status={opponentStatus}

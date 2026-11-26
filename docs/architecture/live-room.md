@@ -30,6 +30,7 @@ rules, and look. The v1 goals, in priority order:
 | Wire protocol | `packages/protocol/src/*.ts`                        | Commands, domain-event payloads, account HTTP schemas. |
 | Room server   | `apps/realtime/src/room/*.ts`                       | `GameRoom` Durable Object + `/rooms` routes.           |
 | Accounts      | `apps/realtime/src/accounts/*.ts`                   | `AccountActor` Durable Object + `/accounts` routes.    |
+| Usage meter   | `apps/realtime/src/usage/*.ts`                      | `UsageMeter` Durable Object + `/usage` route.          |
 | Web platform  | `apps/web/src/lib/**`, `apps/web/src/components/**` | Connection, identity, canvas, keyboard, accounts.      |
 | Web game      | `apps/web/src/app/play/**`                          | All match screens.                                     |
 
@@ -56,7 +57,8 @@ browser ──HTTP──▶ Next.js (apps/web, :3000)
    │
    └──HTTP + WebSocket──▶ Worker (apps/realtime, wrangler dev :8787)
                             ├─ GameRoom DO  (one per room code)
-                            └─ AccountActor DO (one per username)
+                            ├─ AccountActor DO (one per username)
+                            └─ UsageMeter DO (one, named free-plan)
 ```
 
 `pnpm dev` runs both. The browser derives the realtime base URL from
@@ -320,6 +322,10 @@ increments per team draft. `canvas.reset` is emitted for both team canvases
   showdown card). The reducer counts `stroke.end` ops into `strokeCount`,
   stamps `firstStrokeAtMs`, and emits `canvas.ops` unchanged. Ops from anyone
   else are rejected. Canvas content itself lives in the realtime layer.
+  A command whose only effect is on the ink counters (`strokeCount`,
+  `inkLength`, `inkTail`, `firstStrokeAtMs`; `changedOnlyIn` in
+  `ink-changes.ts`) keeps `seq`, `lastActivityAtMs` and `changedAtMs`; due
+  work run in the same call still bumps `seq` (ADR 0010).
   `drawing.batch` names the canvas it was drawn on (`canvasId`, optional on
   the wire for older clients; the web always sends it). A batch whose
   `canvasId` is not the sender's drawable canvas right now (the round ended,
@@ -584,9 +590,26 @@ Non-members get previews during play and full access in results/stats.
 ## Room server (`GameRoom`)
 
 - Storage uses `ctx.storage.sql` (small key/value table for the state JSON,
-  plus `sessions`, `canvases`, and `commands` tables) to avoid KV value-size
-  limits. State is loaded in the constructor inside `blockConcurrencyWhile`;
-  memory is only a cache.
+  plus `sessions`, `canvases`, `canvas_retired_strokes` and `commands`
+  tables) to avoid KV value-size limits. State is loaded in the constructor
+  inside `blockConcurrencyWhile`; memory is only a cache. The state is
+  stored in six parts (`state.core`, `members`, `match`, `history`,
+  `wordMemory`, `bots`), and a commit rewrites only the parts that changed
+  (the core compared field by field, the rest by reference). A `canvases`
+  row holds the finished document. A `canvas_retired_strokes` row
+  (`WITHOUT ROWID`, only for a canvas that has any) holds the canvas's team
+  and its retired stroke ids as a JSON list: ids known to the canvas but
+  neither finished nor in progress. The team lets a canvas whose only change
+  was an erase of a stroke still open on the room load without a `canvases`
+  row. Apart, neither row nears the
+  SQLite row cap: the largest legal document is 2,122,033 characters and
+  4,000 retired 128-character ids 524,001, while local workerd refuses a
+  row over about 2.2 million (one row holding both could pass it). A room
+  stored by older code gets the table on load
+  (`upgradeSchemaOfRoomStoredByOlderCode`, `CREATE TABLE IF NOT EXISTS`).
+  Loading forgets every team's `inkTail` (`forgetUnfinishedStrokes`), since
+  the canvas never stores unfinished strokes. All room SQL runs through
+  `meterSql`, which counts rows for the usage meter (below).
 - `POST /rooms` creates a room with a random 5-character code from
   `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (retrying on collision via the DO's
   `create` RPC). `GET /rooms/:code` returns `{ exists, phase, memberCount }`.
@@ -600,7 +623,8 @@ Non-members get previews during play and full access in results/stats.
   buckets keyed by `CF-Connecting-IP`; IPv6 by /64, plus a second bucket per
   /48 site worth 16 subscribers, so rotating through one site's /64s does
   not multiply the limit): `POST /rooms` 30 back to back then one per 2 s; room lookups (`GET /rooms/:code` and socket
-  upgrades together, against code probing) 120 then 2/s. Over the limit:
+  upgrades together, against code probing) 120 then 2/s; `GET /usage` 30
+  then one per 2 s. Over the limit:
   `429 {error, code: 'RATE_LIMITED', retryAfterMs}` with `Retry-After`
   (exposed to browsers via `Access-Control-Expose-Headers`); a refused
   upgrade is retried by the client's backoff. Requests without an address
@@ -638,33 +662,158 @@ Non-members get previews during play and full access in results/stats.
   budget (so reconnecting never refills it), an unbound socket its own.
   Control lane (everything but drawing): 20 back to back, then 5/s. Drawing
   lane (`drawing.batch`): 240, then 30/s (the web client flushes at most
-  20/s and resends its whole backlog after a reconnect). Over budget the
-  command gets `protocol.error` `RATE_LIMITED`, `retryable: true`,
+  20/s, every `DRAWING_FLUSH_INTERVAL_MS` = 50 ms, and resends its whole
+  backlog after a reconnect). Over budget the command gets
+  `protocol.error` `RATE_LIMITED`, `retryable: true`,
   `details: {retryAfterMs}` (`rateLimitDetailsSchema`); it is not applied or
   logged, so resending it unchanged after the delay is safe. Only an exact
   resend (same member, same signature) of a logged command is answered
   without spending budget. Any other reuse of a logged command id is
   charged, then refused with `BAD_COMMAND`.
   Budgets are memory only (a woken room starts full).
-- Every command is de-duplicated by `commandId`, including drawing batches,
-  because undo/redo/clear are not idempotent. The log keeps each member's
+- Every command is de-duplicated by `commandId`, drawing batches included.
+  A stroke batch (only `stroke.begin`, `stroke.append` and `stroke.end`;
+  `needsStoredDedupe` is false) is remembered in memory only. Every other
+  command, including any batch with an erase, clear, undo or redo (these are
+  not idempotent), is stored in `commands`. Both tiers keep each member's
   newest 1,040 records (`COMMAND_LOG_RECORDS_PER_MEMBER`, four full bursts),
   so one member's flood cannot push another member's records out, and a
-  member's records go when they leave.
+  member's records go when they leave. A resend in the same object lifetime
+  gets `duplicate` from either tier. After a restart (a deploy, an eviction,
+  or hibernation, which discards memory) a resent stroke batch is applied
+  again. That is safe: the reloaded canvas refuses the begin of every
+  finished or retired stroke, and appends and ends touch only strokes in
+  progress, so a settled stroke never changes; at most a stroke that was
+  unfinished at the restart is rebuilt. game-core's ink tally knows no
+  stroke ids, so a resent whole stroke counts again in `strokeCount` and
+  `inkLength`; only the practice bots' ink gate reads them (ADR 0010).
 - A command that awaited anything (its signature hash, an account check) is
   applied only if its socket is still bound to the same member afterwards
   (`isStillBoundTo`), and the command log is read again before the write.
 - After each accepted change: persist state, run effects, ack the sender,
   then send each bound socket its own `projectRoomView` — skipped when
-  identical to the last view sent to that socket.
+  identical to the last view sent to that socket. One transaction writes the
+  changed state parts, dirty canvases, the command (stored commands only)
+  and session changes. The state is compared with the state as last saved,
+  not the previous one, and is not written when only live ink moved
+  (`inkLength`, `inkTail`, `firstStrokeAtMs`: `LIVE_INK_FIELDS`). Such a
+  commit never moves `seq`, so an ack's `roomSeq` is always a stored `seq`.
+  Measured rows written: a batch that only begins or extends a stroke 0,
+  one that finishes a stroke on a stored canvas 2, an erase, a clear, or an
+  undo or redo that takes an id out of the document 5 (log 3, canvas 1,
+  retired ids 1), an undo or redo that only puts ids back (undo of an erase
+  or clear, redo of an end) 4 (log 3, canvas 1), an erase of a stroke still
+  open on the room (a cancelled drag) 4 (log 3, retired ids 1), a guess 5.
+  The room's own cancels (below) are outgoing messages, and a cancelled op
+  adds no rows to its batch: a batch that only touches the lost stroke
+  writes 0 (3, its log entry, for an erase), and the rest of a batch writes
+  what it would anyway (2 when it also finishes a stroke on a stored
+  canvas).
 - Canvas effects apply ops with the drawing-model reducer, cap each canvas at
   400 strokes / 20,000 points and 4,000 stroke ids over its life
   (`MAX_STROKE_IDS_EVER_ACCEPTED_PER_CANVAS`; `__proto__` is never a stroke
-  id), persist the document (without undo history)
-  after semantic ops, and fan out ops to sockets with full access except the
-  sender's own socket. Previews are computed with `computeCanvasPreview` and
-  throttled to at most one per canvas per 800 ms. When access widens (a team
-  solves, results reveal) the newly allowed canvases are sent as snapshots.
+  id), persist the document (without undo history) when an op changes it,
+  persist its retired stroke ids when an op takes an id out of the
+  document, drops an unfinished stroke (an erase of an open stroke, or a
+  clear of unfinished strokes), or the point cap abandons a stroke, and fan out ops to sockets
+  with full access except the sender's own socket. A stroke end writes only
+  the document, and an empty retired list is deleted, not stored. An undo
+  or redo that only puts ids back leaves the stored list as it was, so it
+  may still hold ids now in the document; loading takes the document and
+  the list together as the known ids, so the reloaded canvas knows and
+  refuses the same ids (ADR 0010). The check runs per op, so `[end x, undo]`
+  in one batch still writes. Both rows are written before fan-out, so
+  everything a teammate receives is already stored, except unfinished ink.
+  Previews are computed with `computeCanvasPreview` and throttled to at most
+  one per canvas per 800 ms. When access widens (a team solves, results
+  reveal) the newly allowed canvases are sent as snapshots.
+- A stroke a cap refuses (a begin past the stroke, point or id cap, or an
+  append past the point cap) gets its author a `stroke.delete` correction
+  and a fresh `canvas.snapshot` (`overLimit`). The resync goes through
+  `resyncAuthorByCanvasId`: the outbox forgets that it sent the author that
+  canvas, so the snapshot loop sends it again with the in-progress
+  catch-up. Every author resync is preceded by a `canvas.history.reset`
+  event (`{canvasId}`), which tells the tab that its undo history for that
+  canvas may no longer match the room's, so the snapshot that follows
+  rebuilds it even when the document is unchanged (Canvas store, below).
+  The room cannot tell whether the tab already finished, erased or undid
+  the refused stroke, so at every author resync it also empties that
+  canvas's undo history (`forgetHistory`): at the refused op, so an undo
+  later in the same batch is refused rather than applied to an older step,
+  and again at the end of the batch, so steps the batch added after the
+  refusal are gone too. The snapshot is taken after the batch, so the tab's
+  rebuilt history (its in-flight and queued ops replayed on the snapshot)
+  is what the room builds from the same ops, and an undo or redo still in
+  flight is refused and resynced in turn. The exception is an in-flight
+  end or erase of a stroke the room still holds open (Known issues). After
+  a cap refusal,
+  Undo and Redo therefore turn off until the next change; at the stroke cap
+  only an erase or a clear makes one, so the drawer cannot undo back below
+  the cap.
+  The author's socket gets the ack, then its view if it changed, then the
+  reset, the snapshot and catch-up, then corrections, then cancels (below).
+  Watchers never get a reset. Bots are never resynced. Web builds older than
+  the event skip it, since they ignore domain events they do not know, and
+  keep their old behaviour.
+- An undo or redo the canvas refuses is still acked `applied`, and the room
+  resyncs its author the same way (`authorNeedsSnapshot`). Watchers get
+  nothing, because nothing changed. The canvas refuses one when it has no
+  history since the room's last restart or its last author resync (above),
+  or while a stroke is open on the room. The room can undo only changes
+  made since its last restart (a deploy, an eviction, hibernation after
+  about 10 s of quiet, or a reload after an internal error) or its last
+  author resync, while the web keeps up to 100 steps. So after a
+  restart, Undo of older work removes the stroke on the drawer's screen at
+  once, the snapshot puts it back about one round trip later, and Undo and
+  Redo turn off until the next change. Undo and redo of changes made after
+  the restart work as usual. A refused undo or redo also makes the room
+  forget the rest of that canvas's history (`forgetHistory`), because the
+  drawer's tab has just moved one step the room did not. Without that, a
+  redo the drawer sends before the snapshot arrives would redo a step on
+  the room that the drawer never undid; now it is refused and resynced the
+  same way. The batch writes only its log entry (3 rows); history is never
+  stored. A resent undo or redo gets `duplicate` from the stored log and no
+  second snapshot. A refused erase or clear gets no snapshot, because the
+  documents already match. When a refused undo and a redo are both in
+  flight, the redo's replay onto the snapshot changes nothing, so the
+  snapshot can equal the drawer's screen; the reset still drops the stale
+  history, so Undo and Redo turn off as above.
+- An append, end or erase that names a stroke id the canvas never knew
+  changes nothing. An append or end writes nothing; an erase writes only
+  its log entry (3 rows), like any erase batch. That happens when its stroke
+  was open at a restart: only finished ink is stored, so it is gone. The
+  batch is still acked `applied`, and the room cancels the stroke: it sends
+  `canvas.ops` with `stroke.delete` of that id to every socket with full
+  access to the canvas, the author included, after the snapshots and
+  corrections. It sends one per id per batch, and again for every later
+  batch that names the id, so a drag cut by a restart repeats it until the
+  lift. The author needs the cancel too: a drag that the turn cuts off never
+  sends an end, and without the cancel its tab would carry the unfinished
+  stroke into every later snapshot. A cancel that reaches the author after
+  it finished the stroke on its tab becomes an undo step there that the
+  room never took, and an erase or clear the drawer makes before the
+  correction arrives does the same. So a cancelled end resets and resyncs
+  the author, and the room empties its own history for the canvas as at
+  every author resync: the tab rebuilds the canvas and its undo history
+  from the snapshot and the batches still in flight, which the room
+  applies on top of the same document. The drawer's next Undo then removes
+  the same step on both sides, with the same exception for an in-flight
+  end or erase of a stroke the room still holds open. "Never knew" means
+  not
+  in the document, not in progress and not retired (`knowsStroke`), so
+  stale resends of finished, erased or cancelled ids stay quiet. The rest of
+  a stroke whose begin a cap refused stays quiet too: each canvas remembers
+  its last 32 refused begins in memory (`MAX_DRAWING_OPERATIONS_PER_BATCH`,
+  as many as one batch holds) and forgets them at a reset, a reload or a
+  restart. Bots get the same cancels and no resync. Watchers drop the
+  frozen stroke at their next snapshot (after a hibernation the first
+  commit sends everyone one; after a close their resume does), or at the
+  first cancel on older web builds. The drawer keeps seeing the live stroke
+  under the finger; it vanishes at the lift, or about one round trip after
+  it when the cancel arrives late, and the drawer redraws it. Unfinished ink lost at a restart is not
+  recovered. A cancelled op adds no rows to its batch. Cancels and
+  resyncs are outgoing socket messages, which the Durable Objects pricing
+  page does not bill (read 2026-11-26).
 - `canvas.sync` (no fields) resends one socket every canvas its member may
   see right now, under the same `getCanvasAccess` rules: a snapshot (plus
   in-progress strokes as `canvas.ops`) for each canvas with full access, a
@@ -699,6 +848,126 @@ Non-members get previews during play and full access in results/stats.
 - Account effects call `apps/realtime/src/accounts/client.ts` inside
   `ctx.waitUntil` and never block or fail the game loop.
 
+### Known issues
+
+None of these is fixed. Unless an entry says otherwise, each was found by
+reading code and was not reproduced. A restart here means a deploy, an eviction, hibernation (a
+quiet stretch of about 10 s can cause it mid-round), or a reload after an
+internal error. The two restart bugs this section used to list (an undo
+after a restart acked but dropped, and a frozen ghost of a stroke open at a
+restart) are fixed by the author resync, the history reset and the cancel
+above, and by the web `CanvasStore` below.
+
+- **A watcher rebuilt from a snapshot can keep a stroke the drawer undid.**
+  A late joiner, an opponent whose team solved, or a reconnect whose
+  snapshot differed gets the canvas with no undo history, while the room
+  keeps its own. The room fans out the drawer's raw `drawing.undo` and
+  `drawing.redo`, and that watcher's reducer ignores the ones for older
+  steps, so it keeps a stroke everyone else lost until its next snapshot.
+  Fix sketch: the room keeps, per socket and canvas, a floor on the history
+  that socket holds (0 after each snapshot), and sends a fresh snapshot
+  instead of a raw undo or redo that would go below it.
+- **An undo in flight across a plain reconnect can split the drawer from
+  the room.** If the socket drops after the drawer sent an undo and before
+  the room got it, the resume snapshot differs from the drawer's screen, so
+  the web rebuilds the canvas with no history and replays the undo as a
+  no-op: the stroke comes back. The resent undo then reaches the room,
+  which kept its history (there was no restart), and removes the stroke for
+  everyone but its author, until the drawer's next snapshot.
+- **A stroke finished or erased while its end or erase was in flight
+  across a snapshot stays unfinished on the drawer.** The snapshot (a plain
+  reconnect's resume, or any author resync) cannot replay that end or
+  erase, because the room still holds the stroke open, so the stroke
+  vanishes and the room's catch-up adds it back unfinished. The end or
+  erase then reaches the room and goes to everyone but its author. The
+  drawer keeps the unfinished stroke, with Undo and Redo off (a stroke is
+  in progress), until its next snapshot. An undo or redo the drawer sent
+  after that end or erase is applied by the room and sent to everyone but
+  its author instead of being refused, so until that snapshot the room's
+  history is a step ahead of the drawer's (the drawer cannot undo, so no
+  step splits). A reviewer reproduced the erase
+  case: Undo and a new stroke in one 50 ms flush after a restart, then a
+  pointercancel before the correction arrives. Fix sketch for the erase
+  case: the rebuild marks the ids of in-flight and queued erases as known,
+  so the catch-up's begin is refused.
+- **A rate-limited drawing batch resent after later ones can be applied
+  out of order.** The room charges each message as it arrives (240 drawing
+  batches, refilling 30 per second). If a socket stalls while the drawer
+  keeps drawing, more than 240 batches pile up and are written back to back
+  on reconnect; one can be refused `RATE_LIMITED` while a later one wins a
+  refilled token, and the web resends the refused one after it. An append
+  then lands before the one it follows (the stroke stays open on the room,
+  and the room refuses Undo while it is open), or an undo lands after a
+  stroke drawn later (the room undoes that stroke while the tab undid the
+  earlier one). A reviewer reproduced both against the room with a fake
+  clock; the real refill timing was not. Fix sketch: while a drawing batch
+  is held for budget on a socket, the room answers that socket's later
+  drawing batches for the same canvas `RATE_LIMITED` too, without spending
+  a token.
+- **A drawer who leaves, drops out or reloads mid-stroke leaves that stroke
+  open on the room until the canvas resets.** `member.leave`, and a
+  takeover once the drawer has been disconnected for `RECONNECT_GRACE_MS`
+  (10 s), hand the turn to the next drawer on the same canvas, and a reload
+  loses the tab's own ink. The room refuses undo while a stroke is open,
+  and every screen shows it unfinished, so Undo stays off for whoever draws
+  next on that canvas, the reloaded drawer included.
+- **A teammate who takes over the canvas can see Undo or Redo bounce
+  once.** Every author resync (a cap refusal, a stroke the point cap
+  abandons, a cancelled end, a refused undo or redo) empties the room's
+  history for that canvas, while watchers, who never get a reset, keep
+  theirs; a cap refusal needs no restart. If a watching teammate becomes
+  the drawer (the drawer leaves, or is taken over after 10 s away) and taps
+  Undo or Redo, the stroke vanishes or appears for about one round trip,
+  then the room refuses it, resets the teammate and resyncs it, and Undo
+  and Redo turn off. Nobody's screen splits from the room. A reviewer
+  reproduced the room side for a stroke-cap refusal followed by the
+  drawer leaving; the tab side is inferred.
+- **Web builds older than `canvas.history.reset` can still undo a
+  different step than the room after a restart.** They skip the event and
+  keep their undo history whenever the correcting snapshot equals their
+  screen, so a cancel that lands after the lift, or an erase or clear made
+  before the correction arrives, leaves an undo step the room never took.
+  A reload of the page picks up the current build. The web tests reproduce
+  these cases against the store with the reset switched off.
+- **A cap that refuses a begin resent after a restart leaves a ghost on
+  older web builds.** The canvas remembers the refused begin, so the rest
+  of that stroke stays quiet and nobody gets a cancel. Watchers on older
+  web builds that got the begin before the restart keep the unfinished
+  stroke until they reload; the current web drops it at its next snapshot.
+  It needs a cap reached after the restart that was not reached before,
+  which the lost stroke itself makes unlikely.
+- **The ink tally can count a stroke the canvas refused.** game-core's
+  `tallyOpsTheCanvasAccepts` follows its own open stroke (`inkTail`), not
+  what the canvas accepted, so a stroke a full canvas refused can still add
+  to `strokeCount` and `inkLength`. Only the practice bots' ink gate reads
+  them.
+
+### Possible follow-ups (not built)
+
+Two product options were designed with the restart fixes and left for a
+decision.
+
+- **Keep undo history through restarts.** Store each canvas's undo history
+  in the rows already written: a history column on the `canvases` row, and
+  the bodies of strokes it can bring back on the `canvas_retired_strokes`
+  row. By the design's reading every history move already rewrites the
+  `canvases` row, so this adds 0 rows written (not measured). Medium
+  effort: a schema upgrade (`ALTER TABLE` to add the columns), a size
+  budget that keeps each row under the SQLite row cap, and a guard against
+  a stale history in a row older code wrote. It also needs the teammate
+  history floor (the fix sketch for the first known issue), or watchers
+  diverge once older undos work. The drawer's tab already resets its
+  history when the room drops its lost stroke (`canvas.history.reset`). In
+  return the drawer's Undo keeps
+  working after a hibernation instead of turning off.
+- **Ask the drawer's phone to resend a stroke cut off by a restart.** The
+  room would ask the author for the lost stroke instead of cancelling it,
+  so no ink is lost. It needs a new room event that older web builds do not
+  know. It also has a hazard: if another of the drawer's strokes finishes
+  on the room before the resent stroke's end, the room's stroke order and
+  undo history differ from the drawer's, and a later Undo removes different
+  strokes on each side with nothing to detect it.
+
 ## Quick accounts (`AccountActor`)
 
 - `POST /accounts {username, password, displayName?}` → `201 {token, profile}`
@@ -713,7 +982,12 @@ Non-members get previews during play and full access in results/stats.
 - Per-address limits on top of the per-account lockout, counted only once
   the body is valid (right before the PBKDF2 work): sign-ups 20 back to back
   then one per 30 s ("Too many new accounts from this network…"), sign-ins
-  30 then one per 5 s across usernames. Both answer `429 RATE_LIMITED` with
+  30 then one per 5 s across usernames. The bearer-token routes
+  (`GET /accounts/me`, `PATCH /accounts/me`, `DELETE /accounts/session`)
+  share `accountSession` ("Too many account requests from this network…"):
+  60 back to back then one per second, checked after the token format (for
+  `PATCH`, after the body) and before the actor call, so a malformed token
+  gets `401` without spending one. All three answer `429 RATE_LIMITED` with
   `Retry-After`; same keying and loopback exemption as the room routes.
 - Request bodies are JSON objects of at most 16 KiB (`readJsonBody`). A
   declared `Content-Length` over the cap is refused without reading the
@@ -754,6 +1028,99 @@ Non-members get previews during play and full access in results/stats.
   `(wordId, role, roomCode, atMs)` events and `(roomCode, matchNumber)`
   summaries, so a retried report never double counts.
 - Bearer tokens, not cookies, so the Worker can allow any origin.
+
+## Usage meter (`UsageMeter`)
+
+See [ADR 0010](../decisions/0010-free-plan-usage-meter.md). The meter
+estimates how much of the Workers Free plan today has used and how many
+matches are left.
+
+- Every `GameRoom`, `AccountActor` and Worker isolate keeps a `UsageTally`
+  in memory, per UTC day: rows read and written (each SQL cursor's own
+  `rowsRead`/`rowsWritten`, through `meterSql`), Durable Object requests,
+  socket messages, Worker requests, active time, and matches started, ended
+  and finished. A match ends when the open match gets an end time or is
+  replaced, or is still open when the room is deleted; it is finished only
+  with `endedReason` `'completed'`, so abandoned and forfeited matches are
+  ended, not finished. A match's start, end and finish all count on the UTC
+  day it started (`match.startedAtMs`), whatever day the commit or the
+  deletion runs. Rows the cursors cannot see are estimated: 1 per
+  `setAlarm`, and at room teardown `rowsWrittenByDeletingRoom` (each stored
+  row times 1 plus its table's indexes) plus 1. Active time adds the gap
+  since the object's last event, capped at 1 s.
+- Rooms count `create` and `alarm`, and `info` and `fetch` on a room that
+  exists, as requests, and each `webSocketMessage` on a room that exists as
+  a socket message (close and error events are not counted). An object
+  that holds no room counts nothing for `info`, `fetch` or socket messages,
+  so a message a client sends on a missing room's socket before its close
+  arrives is counted nowhere (one incoming message; the meter counts socket
+  messages 1 to 1, ADR 0010). The object marks its socket answer with an
+  internal `X-Room-Missing` header, and the Worker counts that socket, and
+  any lookup answered `exists: false`, in its own tally as 1 request and 1 s
+  active (`MISSING_ROOM_REQUEST_USAGE`) and strips the header, so each room
+  request is counted exactly once. An account actor counts only the calls it
+  serves (a successful sign-up, sign-in or name change, a session found by
+  `getProfile` or `verifySession`, a logout that ends a session, and
+  `alarm`, `recordWords` or `recordMatch` on an actor that holds an
+  account). A refused call is counted once by its caller as 1 request and
+  1 s active (`REFUSED_ACCOUNT_CALL_USAGE`): the Worker for the account
+  routes, the room for a refused `verifySession` of a token that names an
+  account. The Worker counts every request, preflights included.
+- Reports (metering adds no timers to rooms): a room reports on its next
+  counted event at least 15 s after its last report (or its wake's first
+  count), and at once on a match start or end, when it is deleted, and when
+  its last member with a bound socket leaves while it exists (that socket
+  closes or errors, or a commit removes the member). Sockets that never
+  joined, or were already unbound, wait for the 15 s cadence, and lookups
+  and sockets on a missing room reach the meter only through the Worker's
+  30 s cadence, never as a write of their own. A wake that hibernates sooner
+  loses its counts (ADR 0010 gives the measured size). An isolate reports on
+  its next request at least 30 s after its last report; an account actor
+  once, 1 s after the first call of a burst that it served or that wrote
+  rows, so forged tokens never reach the meter. Reports go through
+  `ctx.waitUntil` and a failure is logged and dropped; usage never blocks or
+  fails the game.
+- `UsageMeter` is one SQLite-backed object named `free-plan` (wrangler
+  migration `v3`). Table `usage_days`, one row per UTC day, added to with
+  `x = x + excluded.x`; 14 days kept. Malformed days are dropped and bad
+  counts become 0. It counts its own requests and rows. When its own write
+  fails it keeps the days in memory, logs `usage: meter write refused`,
+  and stores them with its next successful write. After two refused writes
+  in a row (`REFUSED_WRITES_BEFORE_USED_UP`), and until the next success or
+  the next UTC day, it answers `matchesLeft` 0 with `limitedBy`
+  `rowsWritten`.
+- `GET /usage` returns `usageTodaySchema` (`packages/protocol/src/usage.ts`):
+  `day`, `resetsAtMs` (next 00:00 UTC), `matchesLeft`, `limitedBy`,
+  `matchesToday`, `matchesMeasured`, `socketMessages`,
+  `socketMessagesPerRequest`, and `used`, `limits` and `perMatch` for rows
+  written, rows read, Durable Object requests, Worker requests and GB-s. It
+  is sent with `Cache-Control: public, max-age=60` and CORS `*`; other
+  methods get `405`, the rate limit `429 RATE_LIMITED`, and a meter failure
+  `503 {error: 'Usage is not available right now.'}`. No server-side cache.
+- `matchesLeft` is the smallest over the five limits of
+  (remaining − reserved) ÷ `perMatch`, rounded down, where remaining is
+  limit − used today (at least 0), reserved is live × `perMatch` but at
+  most half of remaining (`LIVE_MATCHES_RESERVE_AT_MOST`, so idle live
+  matches can at most halve the line), and live is today's matches started
+  minus ended (at least 0), both on the day each match started, so a match
+  running past midnight is in neither of the new day's counts; `limitedBy`
+  names that limit (ties go to the order above).
+  `perMatch` is the last 7 days' totals plus three assumed matches
+  (`FALLBACK_MATCH_USAGE` × `FALLBACK_WEIGHT`), divided by the 7 days'
+  finished matches plus 3, and at least half the fallback
+  (`PER_MATCH_FLOOR_OF_FALLBACK`). `matchesMeasured` is the 7 days' finished
+  matches and `matchesToday` today's starts. Socket messages count as
+  requests 1:1 (`SOCKET_MESSAGES_PER_FREE_REQUEST`); GB-s are active seconds
+  times 0.128.
+- The home page (`FreePlanNote`) shows one paragraph below the actions. It
+  renders the plain free-plan line from the first paint, fetches `/usage`
+  once, and swaps in about N more matches today, or the local time free
+  matches return when none are left. It reserves 3 lines on phones and 2
+  from 640 px up, so the swap does not move the footer. "Coffee money" in it
+  links to `NEXT_PUBLIC_DONATION_URL` when that is an https URL. The web
+  parses only `matchesLeft` and `resetsAtMs` (`usageNoteSchema`, which drops
+  other keys), so other fields can change with either app deployed first;
+  `usageTodaySchema` stays strict on the server.
 
 ## Web
 
@@ -892,6 +1259,40 @@ Non-members get previews during play and full access in results/stats.
   final screen it can say what `me.matchCredit` reports: saved here, only the
   next matches (did not play), or kept by the account that already had it.
 
+### Canvas store
+
+- The web `CanvasStore` remembers which unfinished strokes this tab began
+  (`ownStrokeIds`). `queueLocalOps` adds each begun id, and `setState`
+  forgets an id once its stroke is no longer in progress (ended, erased,
+  cleared, cancelled, or dropped by a snapshot). "Own" means this tab, not
+  this member: the room never sends an author its own ops, so a member's
+  second tab sees those strokes only through snapshots.
+- A `canvas.snapshot` rebuilds the canvas from its document, replays the
+  in-flight and queued local ops, and carries over only this tab's
+  unfinished strokes (`carryOwnInProgress`). Everyone else's unfinished
+  strokes are dropped, even when the document is unchanged; then the store
+  keeps its document object and undo history, and changes nothing at all
+  when the unfinished stroke ids already match. A snapshot whose document
+  differs resets undo history, as before. After a `canvas.history.reset`
+  for that canvas (`resetHistoryAtNextSnapshot`), the next snapshot of it
+  takes the rebuilt undo history, which holds only the steps of the
+  replayed in-flight and queued ops, even when the document is unchanged;
+  it still keeps the old document object so the painter's cache stays
+  valid. The room's in-progress catch-up,
+  sent right after every snapshot, adds back the strokes the room still
+  holds, with the room's points.
+- On the unchanged-document path the tab's known stroke ids come from the
+  snapshot, so it forgets retired ids that its kept history still names.
+  Stroke ids are random and the room never sends a begin for an id it
+  knows, so this is taken to be harmless (inferred, not tested).
+- A cancel (`stroke.delete` from the room) removes the stroke like any
+  remote op, on the author's tab too. `painter.ts` draws the live gesture
+  from the gesture, not from the store, so the drawer's cancelled stroke
+  stays under the finger until the lift; the local end is then refused and
+  the stroke vanishes. A cancel that lands after the lift erases the
+  finished stroke and adds an undo step, which the reset before the end's
+  snapshot drops.
+
 ## Tests that must exist
 
 - Word engine: selection honors slots, exclusions, determinism, and never
@@ -902,7 +1303,13 @@ Non-members get previews during play and full access in results/stats.
   properties under every visibility setting, determinism.
 - Realtime: join/resume/replace, command dedupe, alarm-driven phase changes,
   canvas fan-out and access (including `canvas.sync`), oversized and
-  malformed messages, account signup/login/verify/record.
+  malformed messages, account signup/login/verify/record, rows written per
+  kind of command, resends, refused undo and redo, and lost strokes across a
+  restart (`room-writes.test.ts`), the largest legal canvas and retired ids
+  stored and reloaded (`room-units.test.ts`), the usage meter and `/usage`
+  (`usage.test.ts`), and account calls on the meter and the bearer-token
+  rate limit (`accounts.test.ts`, `room-accounts.test.ts`,
+  `client-limits.test.ts`).
 - Browser: create → practice bots → play a round on desktop; two real
   players in two contexts; mobile keyboard stability on the play screen; on a
   390 x 664 phone the guesser's paper stays at least 250 px wide with the

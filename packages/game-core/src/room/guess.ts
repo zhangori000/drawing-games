@@ -1,5 +1,13 @@
 import { matchGuess } from '@drawing-games/word-bank'
 
+import {
+  bothTeamsCleared,
+  boardWord,
+  closeBoard,
+  FRENZY_GUESSES_PER_PLAYER,
+  isFrenzyRound,
+  openBoards,
+} from './frenzy'
 import { getGuessScoreBreakdown, type GuessScoreBreakdown } from '../scoring'
 import type { TeamId } from '../types'
 import { TEAM_IDS } from '../types'
@@ -39,6 +47,7 @@ type Command<T extends RoomCommand['type']> = Extract<RoomCommand, { type: T }>
 export interface GuessTarget {
   readonly canvas: ActiveCanvas
   readonly text: string
+  readonly frenzy?: boolean
 }
 
 export type GuessCheck =
@@ -67,6 +76,10 @@ export function checkGuess(
   }
   if (state.phase !== 'drawing' && state.phase !== 'showdown') {
     return fail('Guessing opens once drawing starts.')
+  }
+  const frenzyRound = state.match?.round
+  if (state.phase === 'drawing' && isFrenzyRound(frenzyRound)) {
+    return checkFrenzyGuess(state, member.id, member.team, rawText, now, fail)
   }
   const canvas = activeCanvas(state, member.team)
   if (canvas === null) {
@@ -193,11 +206,114 @@ export function solveRound(
   if (TEAM_IDS.every((id) => after.teams[id].solution !== null)) endRound(ctx)
 }
 
+function checkFrenzyGuess(
+  state: RoomState,
+  memberId: string,
+  team: TeamId,
+  rawText: unknown,
+  now: number,
+  fail: (
+    message: string,
+    code?: RoomError['code'],
+    rateLimited?: boolean,
+  ) => GuessCheck,
+): GuessCheck {
+  const round = requireRound(state)
+  const teamRound = round.teams[team]
+  if (teamRound.drawerId === memberId) return fail("The drawer can't guess.")
+  if (teamRound.formerDrawerIds?.includes(memberId) === true) {
+    return fail('You drew this round, so sit this one out.')
+  }
+  if (teamRound.lateJoinerIds?.includes(memberId) === true) {
+    return fail('You joined during this round, so guess from the next one.')
+  }
+  if (openBoards(teamRound).length === 0) {
+    return fail('You cleared the whole list!')
+  }
+  const text = typeof rawText === 'string' ? cleanText(rawText) : ''
+  const length = codePointLength(text)
+  if (length < 1 || length > GUESS_MAX_LENGTH) {
+    return fail(`Guesses are 1–${GUESS_MAX_LENGTH} characters.`, 'BAD_COMMAND')
+  }
+  const limit = state.match?.guessLimits?.[memberId]
+  if (limit !== undefined && limit.scope === teamRound.canvasId) {
+    if (limit.count >= FRENZY_GUESSES_PER_PLAYER) {
+      return fail("You're out of guesses for this round.")
+    }
+    if (now - limit.lastAtMs < GUESS_MIN_INTERVAL_MS) {
+      return fail('Slow down a little.', 'NOT_ALLOWED', true)
+    }
+  }
+  const canvas: ActiveCanvas = {
+    team,
+    canvasId: teamRound.canvasId,
+    drawerId: teamRound.drawerId,
+    term: '',
+    aliases: [],
+    difficulty: 'easy',
+    strokeCount: teamRound.strokeCount,
+    inkLength: teamRound.inkLength ?? 0,
+    startedAtMs: round.drawingStartedAtMs ?? round.startedAtMs,
+    formerDrawerIds: teamRound.formerDrawerIds ?? [],
+    lateJoinerIds: teamRound.lateJoinerIds ?? [],
+  }
+  return { ok: true, target: { canvas, text, frenzy: true } }
+}
+
+const VERDICT_RANK: Readonly<Record<GuessVerdict, number>> = {
+  wrong: 0,
+  partial: 1,
+  close: 2,
+  correct: 3,
+}
+
+function applyFrenzyGuess(
+  ctx: RoomContext,
+  memberId: string,
+  target: GuessTarget,
+): GuessVerdict {
+  const round = requireRound(ctx.state)
+  const team = target.canvas.team
+  const pool = roomPool(ctx.state.settings)
+  let best: { verdict: GuessVerdict; slot: number } = {
+    verdict: 'wrong',
+    slot: -1,
+  }
+  for (const board of openBoards(round.teams[team])) {
+    const word = boardWord(round, board)
+    if (word === null) continue
+    const verdict = matchGuess(target.text, {
+      term: word.term,
+      aliases: word.aliases,
+      otherWords: pool,
+    })
+    if (VERDICT_RANK[verdict] > VERDICT_RANK[best.verdict]) {
+      best = { verdict, slot: board.slot }
+    }
+  }
+  recordGuess(ctx, target, memberId, best.verdict)
+  const member = findActiveMember(ctx.state, memberId)
+  if (member?.kind === 'human') {
+    emit(ctx, {
+      type: 'guess.feedback',
+      memberId,
+      text: target.text,
+      verdict: best.verdict,
+    })
+  }
+  if (best.verdict === 'correct') {
+    closeBoard(ctx, team, best.slot, 'solved', memberId)
+    if (bothTeamsCleared(ctx.state)) endRound(ctx)
+  }
+  return best.verdict
+}
+
 export function applyGuess(
   ctx: RoomContext,
   memberId: string,
   target: GuessTarget,
 ): GuessVerdict {
+  if (target.frenzy === true) return applyFrenzyGuess(ctx, memberId, target)
   const { canvas, text } = target
   const verdict = matchGuess(text, {
     term: canvas.term,

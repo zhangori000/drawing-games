@@ -12,6 +12,8 @@ import { isRoomCommandError } from './command-error'
 import type { TimerApi } from './connection-types'
 import { planDrawingBatches } from './drawing-batches'
 
+export const DRAWING_FLUSH_INTERVAL_MS = 50
+
 export interface CanvasStoreOptions {
   readonly sendBatch: (
     canvasId: string,
@@ -28,6 +30,8 @@ interface CanvasEntry {
   state: DrawingState
   queued: DrawingAction[]
   readonly inFlight: Map<number, readonly DrawingAction[]>
+  readonly ownStrokeIds: Set<string>
+  historyResetPending: boolean
   preview: CanvasPreviewPayload | null
   readonly listeners: Set<() => void>
 }
@@ -70,15 +74,38 @@ export class CanvasStore {
     )
   }
 
+  ownUnfinishedStrokeIds(canvasId: string): readonly string[] {
+    return [...(this.entries.get(canvasId)?.ownStrokeIds ?? [])]
+  }
+
   applySnapshot(canvasId: string, document: DrawingDocument): void {
     const entry = this.entry(canvasId)
     let next = createDrawingState({ document })
     for (const ops of entry.inFlight.values()) next = applyOps(next, ops)
     next = applyOps(next, entry.queued)
+    next = carryOwnInProgress(next, entry.state, entry.ownStrokeIds)
+    const resetHistory = entry.historyResetPending
+    entry.historyResetPending = false
 
-    if (sameDocument(next.document, entry.state.document)) return
+    if (!sameDocument(next.document, entry.state.document)) {
+      this.setState(entry, next)
+      return
+    }
+    if (resetHistory) {
+      this.setState(entry, { ...next, document: entry.state.document })
+      return
+    }
+    if (sameIds(next.inProgressOrder, entry.state.inProgressOrder)) return
 
-    this.setState(entry, carryInProgress(next, entry.state))
+    this.setState(entry, {
+      ...next,
+      document: entry.state.document,
+      history: entry.state.history,
+    })
+  }
+
+  resetHistoryAtNextSnapshot(canvasId: string): void {
+    this.entry(canvasId).historyResetPending = true
   }
 
   applyRemoteOps(canvasId: string, ops: readonly DrawingAction[]): void {
@@ -95,9 +122,14 @@ export class CanvasStore {
   queueLocalOps(canvasId: string, ops: readonly DrawingAction[]): void {
     if (ops.length === 0) return
     const entry = this.entry(canvasId)
+    for (const op of ops) {
+      if (op.type === 'stroke.begin') entry.ownStrokeIds.add(op.strokeId)
+    }
     entry.queued.push(...ops)
     this.setState(entry, applyOps(entry.state, ops))
-    this.scheduleFlush(this.options.flushIntervalMs ?? 50)
+    this.scheduleFlush(
+      this.options.flushIntervalMs ?? DRAWING_FLUSH_INTERVAL_MS,
+    )
   }
 
   flush(): void {
@@ -167,6 +199,8 @@ export class CanvasStore {
         state: EMPTY_STATE,
         queued: [],
         inFlight: new Map(),
+        ownStrokeIds: new Set(),
+        historyResetPending: false,
         preview: null,
         listeners: new Set(),
       }
@@ -176,6 +210,7 @@ export class CanvasStore {
   }
 
   private setState(entry: CanvasEntry, state: DrawingState): void {
+    forgetStrokesNoLongerInProgress(entry.ownStrokeIds, state)
     if (state === entry.state) return
     entry.state = state
     this.notify(entry)
@@ -212,12 +247,29 @@ function sameDocument(a: DrawingDocument, b: DrawingDocument): boolean {
   })
 }
 
-function carryInProgress(
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, index) => b[index] === id)
+}
+
+function forgetStrokesNoLongerInProgress(
+  strokeIds: Set<string>,
+  state: DrawingState,
+): void {
+  for (const strokeId of strokeIds) {
+    if (!Object.prototype.hasOwnProperty.call(state.inProgressById, strokeId)) {
+      strokeIds.delete(strokeId)
+    }
+  }
+}
+
+function carryOwnInProgress(
   next: DrawingState,
   local: DrawingState,
+  own: ReadonlySet<string>,
 ): DrawingState {
   let result = next
   for (const strokeId of local.inProgressOrder) {
+    if (!own.has(strokeId)) continue
     const stroke = local.inProgressById[strokeId]
     const [first, ...rest] = stroke?.points ?? []
     if (!stroke || !first || result.knownStrokeIds[strokeId]) continue

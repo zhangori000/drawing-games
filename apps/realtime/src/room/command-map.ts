@@ -59,6 +59,8 @@ export function mapMemberCommand(command: MemberCommand, memberId: string): Mapp
 				ops: command.operations,
 				...(command.canvasId === undefined ? {} : { canvasId: command.canvasId }),
 			});
+		case 'frenzy.skip':
+			return room({ type: 'frenzy.skip', actorId, canvasId: command.canvasId });
 		case 'canvas.sync':
 			return { kind: 'canvas-sync' };
 		case 'surrender.vote':
