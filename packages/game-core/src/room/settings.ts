@@ -45,7 +45,7 @@ export const ROOM_SETTINGS_LIMITS = Object.freeze({
     minLength: 2,
     maxLength: 32,
   }),
-  packIds: Object.freeze({ maxCount: 32 }),
+  packIds: Object.freeze({ maxCount: 64 }),
 })
 
 export const MIN_MEMBERS_PER_TEAM = 2

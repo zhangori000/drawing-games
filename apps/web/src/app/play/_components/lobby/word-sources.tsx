@@ -24,7 +24,7 @@ import type { SettingsDraft } from '../../_lib/use-settings-draft'
 import { useRoomSession } from '../room-session'
 import { Toggle } from '../shared/controls'
 import { LibraryImport } from './library-import'
-import { PackPicker } from './pack-picker'
+import { NewCategoriesNote, PackPicker } from './pack-picker'
 import { SettingsSection } from './settings-section'
 
 export function WordSources({
@@ -114,6 +114,7 @@ export function WordSources({
           plural(settings.packIds.length, 'pack')
         )
       }
+      summaryExtra={<NewCategoriesNote packs={packs} />}
     >
       {lobby && !repeats ? (
         <p className="text-sm leading-6 text-black/60">

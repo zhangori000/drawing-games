@@ -186,6 +186,90 @@ export const WORD_PACKS: readonly WordPackInfo[] = Object.freeze([
     defaultEnabled: false,
     kidFriendly: false,
   },
+  {
+    id: 'computer-science',
+    name: 'Computer Science',
+    description: 'Code, data structures, algorithms, and programmer life.',
+    defaultEnabled: false,
+    kidFriendly: false,
+    categoryId: 'study',
+  },
+  {
+    id: 'med-school',
+    name: 'Med School',
+    description:
+      'Anatomy, diseases, tests, and hospital life for medical students.',
+    defaultEnabled: false,
+    kidFriendly: false,
+    categoryId: 'study',
+  },
+  {
+    id: 'law-school',
+    name: 'Law School',
+    description: 'Legal terms and courtroom ideas for law students.',
+    defaultEnabled: false,
+    kidFriendly: false,
+    categoryId: 'study',
+  },
+  {
+    id: 'soda-snacks',
+    name: 'Soda & Snacks',
+    description: 'Sodas, chips, candy, and gum from the big snack makers.',
+    defaultEnabled: false,
+    kidFriendly: true,
+    categoryId: 'brands',
+  },
+  {
+    id: 'grocery-brands',
+    name: 'Grocery & Milk',
+    description: 'Milk, cereal, sauces, and other supermarket brands.',
+    defaultEnabled: false,
+    kidFriendly: true,
+    categoryId: 'brands',
+  },
+  {
+    id: 'fast-food',
+    name: 'Fast Food',
+    description:
+      'Burger, pizza, taco, and coffee chains and their famous orders.',
+    defaultEnabled: false,
+    kidFriendly: true,
+    categoryId: 'brands',
+  },
+  {
+    id: 'tech-brands',
+    name: 'Tech & Gadgets',
+    description:
+      'Phones, laptops, consoles, and gadgets from big tech companies.',
+    defaultEnabled: false,
+    kidFriendly: true,
+    categoryId: 'brands',
+  },
+  {
+    id: 'apps',
+    name: 'Apps & Internet',
+    description: 'Apps, websites, social networks, and streaming services.',
+    defaultEnabled: false,
+    kidFriendly: true,
+    categoryId: 'brands',
+  },
+  {
+    id: 'ai',
+    name: 'AI',
+    description: 'AI assistants, AI labs, and the ideas behind them.',
+    defaultEnabled: false,
+    kidFriendly: true,
+    categoryId: 'brands',
+  },
+  {
+    id: 'big-companies',
+    name: 'Big Companies',
+    description:
+      'Household-name companies from the S&P 500, from stores to car makers.',
+    defaultEnabled: false,
+    kidFriendly: true,
+    categoryId: 'brands',
+  },
 ])
 
 export const WORD_PACK_CATEGORIES: readonly WordPackCategory[] = Object.freeze([
@@ -198,6 +282,19 @@ export const WORD_PACK_CATEGORIES: readonly WordPackCategory[] = Object.freeze([
     id: 'society',
     name: 'Society',
     description: 'Law, history, and money: how people live together.',
+  },
+  {
+    id: 'study',
+    name: 'Study',
+    description: 'Class vocabulary to draw and guess with your study group.',
+    isNew: true,
+  },
+  {
+    id: 'brands',
+    name: 'Brands',
+    description:
+      'Famous companies and their products, from soda to smartphones.',
+    isNew: true,
   },
 ])
 

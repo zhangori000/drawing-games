@@ -35,6 +35,7 @@ export interface WordPackCategory {
   readonly id: string
   readonly name: string
   readonly description: string
+  readonly isNew?: boolean
 }
 
 export interface WordPoolOptions {

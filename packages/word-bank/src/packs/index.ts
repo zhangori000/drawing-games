@@ -24,6 +24,16 @@ import { ACTIONS_PACK } from './actions'
 import { MUSIC_ARTS_PACK } from './music-arts'
 import { HOLIDAYS_PACK } from './holidays'
 import { PHRASES_PACK } from './phrases'
+import { COMPUTER_SCIENCE_PACK } from './computer-science'
+import { MED_SCHOOL_PACK } from './med-school'
+import { LAW_SCHOOL_PACK } from './law-school'
+import { SODA_SNACKS_PACK } from './soda-snacks'
+import { GROCERY_BRANDS_PACK } from './grocery-brands'
+import { FAST_FOOD_PACK } from './fast-food'
+import { TECH_BRANDS_PACK } from './tech-brands'
+import { APPS_PACK } from './apps'
+import { AI_PACK } from './ai'
+import { BIG_COMPANIES_PACK } from './big-companies'
 
 export const CURATED_PACKS: readonly WordPackData[] = Object.freeze([
   EVERYDAY_PACK,
@@ -51,6 +61,16 @@ export const CURATED_PACKS: readonly WordPackData[] = Object.freeze([
   MUSIC_ARTS_PACK,
   HOLIDAYS_PACK,
   PHRASES_PACK,
+  COMPUTER_SCIENCE_PACK,
+  MED_SCHOOL_PACK,
+  LAW_SCHOOL_PACK,
+  SODA_SNACKS_PACK,
+  GROCERY_BRANDS_PACK,
+  FAST_FOOD_PACK,
+  TECH_BRANDS_PACK,
+  APPS_PACK,
+  AI_PACK,
+  BIG_COMPANIES_PACK,
 ])
 
 export * from './meta'
