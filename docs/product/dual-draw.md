@@ -102,6 +102,18 @@ a chip per subcategory. The room still stores and checks ordinary pack ids,
 the category hint names the subcategory ("Chemistry"), and switching a
 category off follows the same last-pack rule as a single tap.
 
+Two categories are opt-in, off in a new room: Study (Computer Science, Med
+School, Law School), class vocabulary whose definitions double as study
+notes, for students who would rather draw than flip flashcards; and Brands
+(Soda & Snacks, Grocery & Milk, Fast Food, Tech & Gadgets, Apps & Internet,
+AI, Big Companies). Brand names are spelled as the company writes them and
+appear only in Brands: every other pack stays brand-free, and no pack names
+fictional characters, game or film titles, real people, or alcohol, tobacco
+and gambling brands. A category marked new shows a small "New" badge and its
+one-line description, and the collapsed Words section adds "New: Study,
+Brands", until that category has been on screen for five seconds or the host
+taps it; the device then remembers it and the badge stays gone.
+
 ## Teams, rotation, and word choice
 
 Player names must show something: invisible characters (zero-width spaces,

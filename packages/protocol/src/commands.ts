@@ -23,6 +23,8 @@ const optionIdSchema = stringCappedBeforeAnyPatternRuns(160)
 
 export const MAX_CUSTOM_WORD_LENGTH = 32
 
+export const MAX_ROOM_PACK_IDS = 64
+
 const DIFFICULTY_TAG_SEPARATOR = '|'
 const DIFFICULTY_TAGS: ReadonlySet<string> = new Set(['easy', 'medium', 'hard'])
 const LONGEST_DIFFICULTY_TAG_LENGTH = `${DIFFICULTY_TAG_SEPARATOR}medium`.length
@@ -140,7 +142,7 @@ export const roomSettingsPatchSchema = z.strictObject({
         .min(1)
         .regex(/^[a-z0-9-]+$/),
     )
-    .max(32)
+    .max(MAX_ROOM_PACK_IDS)
     .optional(),
   customWords: z.array(customWordSchema).max(300).optional(),
   customWordsMode: z.enum(['mix', 'only']).optional(),

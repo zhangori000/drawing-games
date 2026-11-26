@@ -1,7 +1,11 @@
 import { CURATED_PACKS, WORD_PACKS } from '@drawing-games/word-bank'
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_ROOM_PACK_IDS, DEFAULT_ROOM_SETTINGS } from './settings'
+import {
+  DEFAULT_ROOM_PACK_IDS,
+  DEFAULT_ROOM_SETTINGS,
+  ROOM_SETTINGS_LIMITS,
+} from './settings'
 import { RoomDriver } from './test-driver'
 import { roomPool, toDraftOption } from './words'
 
@@ -17,6 +21,12 @@ describe('default room packs', () => {
     for (const packId of DEFAULT_ROOM_PACK_IDS) {
       expect(curated.get(packId)?.words.length ?? 0).toBeGreaterThan(0)
     }
+  })
+
+  it('leave room for a host to switch on every pack', () => {
+    expect(WORD_PACKS.length).toBeLessThanOrEqual(
+      ROOM_SETTINGS_LIMITS.packIds.maxCount,
+    )
   })
 
   it('are what a new room starts with', () => {

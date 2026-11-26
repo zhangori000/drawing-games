@@ -5,12 +5,14 @@ import { cx } from '@/components/ui/cx'
 export function SettingsSection({
   title,
   summary,
+  summaryExtra,
   testId,
   className,
   children,
 }: {
   readonly title: string
   readonly summary: ReactNode
+  readonly summaryExtra?: ReactNode
   readonly testId?: string
   readonly className?: string
   readonly children: ReactNode
@@ -24,7 +26,10 @@ export function SettingsSection({
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#5c4cf2]/35 [&::-webkit-details-marker]:hidden">
         <span className="grid min-w-0 gap-0.5">
           <span className="text-base font-bold">{title}</span>
-          <span className="text-sm leading-5 text-black/55">{summary}</span>
+          <span className="text-sm leading-5 text-black/55">
+            {summary}
+            {summaryExtra}
+          </span>
         </span>
         <span
           aria-hidden="true"

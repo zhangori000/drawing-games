@@ -52,7 +52,12 @@ function categoryOf(categoryId: string | undefined): PackInfo['category'] {
     categoryId === undefined ? undefined : getWordPackCategory(categoryId)
   return category === undefined
     ? null
-    : { id: category.id, name: category.name }
+    : {
+        id: category.id,
+        name: category.name,
+        description: category.description,
+        isNew: category.isNew === true,
+      }
 }
 
 export default async function PlayPage({

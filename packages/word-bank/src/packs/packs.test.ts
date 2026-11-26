@@ -92,39 +92,48 @@ const BRAND_BLOCKLIST = [
   'zamboni',
   'ziploc',
   'adidas',
-  'barbie',
-  'batman',
   'coca cola',
   'disney',
-  'fortnite',
   'google',
-  'harry potter',
   'iphone',
   'lego',
-  'marvel',
   'mcdonalds',
-  'mickey mouse',
-  'minecraft',
   'nike',
   'nintendo',
   'pepsi',
-  'pikachu',
   'playstation',
-  'pokemon',
-  'spider man',
   'starbucks',
-  'superman',
   'xbox',
 ]
 
+const CHARACTER_BLOCKLIST = [
+  'barbie',
+  'batman',
+  'fortnite',
+  'harry potter',
+  'marvel',
+  'mickey mouse',
+  'minecraft',
+  'pikachu',
+  'pokemon',
+  'spider man',
+  'superman',
+]
+
 const CONTENT_BLOCKLIST = [
+  'budweiser',
+  'casino',
   'cigarette',
   'cocaine',
   'crap',
   'damn',
   'drunk',
+  'gambling',
+  'heineken',
   'heroin',
+  'juul',
   'marijuana',
+  'marlboro',
   'murder',
   'naked',
   'nazi',
@@ -133,13 +142,26 @@ const CONTENT_BLOCKLIST = [
   'sex',
   'sexy',
   'suicide',
+  'tequila',
+  'vape',
   'vodka',
   'whiskey',
 ]
 
-const BLOCKED_KEYS = new Set(
-  [...BRAND_BLOCKLIST, ...CONTENT_BLOCKLIST].map(normalizeAnswer),
+const BLOCKED_EVERYWHERE = new Set(
+  [...CHARACTER_BLOCKLIST, ...CONTENT_BLOCKLIST].map(normalizeAnswer),
 )
+const BLOCKED_KEYS = new Set([
+  ...BLOCKED_EVERYWHERE,
+  ...BRAND_BLOCKLIST.map(normalizeAnswer),
+])
+
+const BRAND_CATEGORY_ID = 'brands'
+const PROPER_NAME_CATEGORY_IDS: ReadonlySet<string> = new Set([
+  BRAND_CATEGORY_ID,
+  'study',
+])
+const PROPER_NAME_TERM_CHARS = /^[\p{L}\p{N}'& -]+$/u
 
 interface PackWord {
   readonly pack: WordPackData
@@ -169,28 +191,47 @@ function tokenWindows(text: string): string[] {
   return windows
 }
 
-function containsBlocked(text: string): string | null {
+function containsBlocked(
+  text: string,
+  blocked: ReadonlySet<string> = BLOCKED_KEYS,
+): string | null {
   for (const window of tokenWindows(text)) {
-    const hit = equivalentKeys(window).find((key) => BLOCKED_KEYS.has(key))
+    const hit = equivalentKeys(window).find((key) => blocked.has(key))
     if (hit !== undefined) return hit
   }
   return null
 }
 
+function categoryOf({ pack }: PackWord): string | undefined {
+  return getWordPackInfo(pack.id)?.categoryId
+}
+
+function allowsProperNames(entry: PackWord): boolean {
+  const category = categoryOf(entry)
+  return category !== undefined && PROPER_NAME_CATEGORY_IDS.has(category)
+}
+
 function spellingProblem(
   text: string,
   maxWords = Number.POSITIVE_INFINITY,
+  properNames = false,
 ): string | null {
   const length = Array.from(text).length
   if (length < MIN_TERM_LENGTH || length > MAX_TERM_LENGTH) {
     return `length ${length} outside ${MIN_TERM_LENGTH}-${MAX_TERM_LENGTH}`
   }
   if (text !== text.normalize('NFC')) return 'not NFC-normalized'
-  if (!TERM_CHARS.test(text)) {
-    return 'only letters, spaces, hyphens, apostrophes'
-  }
-  if (!text.split(/[ -]/).every((piece) => TERM_PIECE_CASE.test(piece))) {
-    return 'lowercase, or all capitals for an acronym or letter name'
+  if (properNames) {
+    if (!PROPER_NAME_TERM_CHARS.test(text)) {
+      return 'only letters, digits, spaces, hyphens, apostrophes, ampersands'
+    }
+  } else {
+    if (!TERM_CHARS.test(text)) {
+      return 'only letters, spaces, hyphens, apostrophes'
+    }
+    if (!text.split(/[ -]/).every((piece) => TERM_PIECE_CASE.test(piece))) {
+      return 'lowercase, or all capitals for an acronym or letter name'
+    }
   }
   if (/^[ '-]|[ -]$/.test(text)) return 'starts or ends with a separator'
   if (/ {2}|--|- | -/.test(text)) return 'doubled separator'
@@ -285,6 +326,15 @@ describe('pack categories', () => {
       expect(packs.length).toBeGreaterThanOrEqual(2)
       const first = WORD_PACKS.indexOf(packs[0]!)
       expect(WORD_PACKS.slice(first, first + packs.length)).toEqual(packs)
+    }
+  })
+
+  it('keep Study and Brands opt-in, announced as new', () => {
+    for (const categoryId of ['study', 'brands']) {
+      const packs = packsInCategory(categoryId)
+      expect(packs.length).toBeGreaterThanOrEqual(2)
+      expect(packs.filter((pack) => pack.defaultEnabled)).toEqual([])
+      expect(getWordPackCategory(categoryId)?.isNew).toBe(true)
     }
   })
 
@@ -426,7 +476,11 @@ describe('answers across all packs', () => {
       for (const alias of entry.word.aliases) {
         const aliasKey = normalizeAnswer(alias)
         const where = `${label(entry)} alias ${JSON.stringify(alias)}`
-        const spelling = spellingProblem(alias)
+        const spelling = spellingProblem(
+          alias,
+          Number.POSITIVE_INFINITY,
+          allowsProperNames(entry),
+        )
         if (spelling !== null) problems.push(`${where}: ${spelling}`)
         if (equivalentKeys(ownKey).includes(aliasKey)) {
           problems.push(`${where}: already accepted as the term`)
@@ -453,7 +507,11 @@ describe('answers across all packs', () => {
 describe('terms', () => {
   it('are 2-28 letters with at most 3 words', () => {
     const problems = PACK_WORDS.flatMap((entry) => {
-      const problem = spellingProblem(entry.word.term, MAX_TERM_WORDS)
+      const problem = spellingProblem(
+        entry.word.term,
+        MAX_TERM_WORDS,
+        allowsProperNames(entry),
+      )
       return problem === null ? [] : [`${label(entry)}: ${problem}`]
     })
     expect(problems).toEqual([])
@@ -502,16 +560,20 @@ describe('definitions', () => {
 })
 
 describe('blocklist', () => {
-  it('keeps brands and inappropriate words out of terms, aliases, and definitions', () => {
+  it('keeps brands outside Brands, and characters and inappropriate words everywhere', () => {
     const problems: string[] = []
     for (const entry of PACK_WORDS) {
+      const blocked =
+        categoryOf(entry) === BRAND_CATEGORY_ID
+          ? BLOCKED_EVERYWHERE
+          : BLOCKED_KEYS
       const texts = [
         entry.word.term,
         ...entry.word.aliases,
         entry.word.definition ?? '',
       ]
       for (const text of texts) {
-        const hit = containsBlocked(text)
+        const hit = containsBlocked(text, blocked)
         if (hit !== null) problems.push(`${label(entry)}: ${hit}`)
       }
     }
@@ -524,6 +586,10 @@ describe('blocklist', () => {
     expect(containsBlocked('LEGO bricks')).toBe('lego')
     expect(containsBlocked('a seashell from Sussex')).toBeNull()
     expect(containsBlocked('a snowman')).toBeNull()
+    expect(containsBlocked('Coca-Cola', BLOCKED_EVERYWHERE)).toBeNull()
+    expect(containsBlocked('a Pikachu plush', BLOCKED_EVERYWHERE)).toBe(
+      'pikachu',
+    )
   })
 })
 

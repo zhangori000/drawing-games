@@ -19,7 +19,12 @@ export interface PackInfo {
   readonly description: string
   readonly kidFriendly: boolean
   readonly wordCount: number
-  readonly category: { readonly id: string; readonly name: string } | null
+  readonly category: {
+    readonly id: string
+    readonly name: string
+    readonly description: string
+    readonly isNew: boolean
+  } | null
 }
 
 export interface RoomSession {
