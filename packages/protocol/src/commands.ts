@@ -30,21 +30,39 @@ const DIFFICULTY_TAGS: ReadonlySet<string> = new Set(['easy', 'medium', 'hard'])
 const LONGEST_DIFFICULTY_TAG_LENGTH = `${DIFFICULTY_TAG_SEPARATOR}medium`.length
 const SPACES_TOLERATED_AROUND_A_CUSTOM_WORD_AND_ITS_TAG = 16
 
+export const MAX_CUSTOM_DEFINITION_LENGTH = 140
+
 export const MAX_CUSTOM_WORD_ENTRY_LENGTH =
   MAX_CUSTOM_WORD_LENGTH * MAX_UTF16_UNITS_PER_CODE_POINT +
   LONGEST_DIFFICULTY_TAG_LENGTH +
+  DIFFICULTY_TAG_SEPARATOR.length +
+  MAX_CUSTOM_DEFINITION_LENGTH * MAX_UTF16_UNITS_PER_CODE_POINT +
   SPACES_TOLERATED_AROUND_A_CUSTOM_WORD_AND_ITS_TAG
 
-function withoutDifficultyTag(entry: string): string {
-  const separatorAt = entry.lastIndexOf(DIFFICULTY_TAG_SEPARATOR)
-  if (separatorAt === -1) return entry
-  const tag = entry
-    .slice(separatorAt + 1)
-    .trim()
-    .toLowerCase()
-  return DIFFICULTY_TAGS.has(tag)
-    ? entry.slice(0, separatorAt).trimEnd()
-    : entry
+function customWordFitsLimits(entry: string): boolean {
+  const parts = entry.split(DIFFICULTY_TAG_SEPARATOR)
+  if (parts.length < 3) {
+    const separatorAt = entry.lastIndexOf(DIFFICULTY_TAG_SEPARATOR)
+    const tag =
+      separatorAt === -1
+        ? ''
+        : entry
+            .slice(separatorAt + 1)
+            .trim()
+            .toLowerCase()
+    const term = DIFFICULTY_TAGS.has(tag)
+      ? entry.slice(0, separatorAt).trimEnd()
+      : entry
+    return codePointCount(term) <= MAX_CUSTOM_WORD_LENGTH
+  }
+  const [term = '', tag = '', ...rest] = parts
+  const cleanTag = tag.trim().toLowerCase()
+  if (cleanTag !== '' && !DIFFICULTY_TAGS.has(cleanTag)) return false
+  return (
+    codePointCount(term.trim()) <= MAX_CUSTOM_WORD_LENGTH &&
+    codePointCount(rest.join(DIFFICULTY_TAG_SEPARATOR).trim()) <=
+      MAX_CUSTOM_DEFINITION_LENGTH
+  )
 }
 
 const customWordSchema = stringCappedBeforeAnyPatternRuns(
@@ -52,13 +70,9 @@ const customWordSchema = stringCappedBeforeAnyPatternRuns(
 )
   .trim()
   .min(1)
-  .refine(
-    (entry) =>
-      codePointCount(withoutDifficultyTag(entry)) <= MAX_CUSTOM_WORD_LENGTH,
-    {
-      message: `Custom words are at most ${MAX_CUSTOM_WORD_LENGTH} characters.`,
-    },
-  )
+  .refine(customWordFitsLimits, {
+    message: `Custom words are at most ${MAX_CUSTOM_WORD_LENGTH} characters, with definitions up to ${MAX_CUSTOM_DEFINITION_LENGTH}.`,
+  })
 
 const opaqueTokenSchema = stringCappedBeforeAnyPatternRuns(256)
   .min(16)

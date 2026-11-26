@@ -5,13 +5,17 @@ import { useId, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { cx } from '@/components/ui/cx'
 import { plural } from '@/lib/plural'
+import { useWordPackLibrary } from '@/lib/use-word-packs'
+import type { WordPackLibrary } from '@/lib/word-packs'
 
 import {
   CUSTOM_WORD_LIMITS,
+  customWordDefinitions,
   formatCustomWords,
   formatWordsKeepingSkippedInput,
   parseCustomWords,
   sameWordList,
+  withKnownDefinitions,
   type SkippedCustomWord,
 } from '../../_lib/custom-words'
 import {
@@ -24,6 +28,7 @@ import type { SettingsDraft } from '../../_lib/use-settings-draft'
 import { useRoomSession } from '../room-session'
 import { Toggle } from '../shared/controls'
 import { LibraryImport } from './library-import'
+import { MyWordPacks } from './my-word-packs'
 import { NewCategoriesNote, PackPicker } from './pack-picker'
 import { SettingsSection } from './settings-section'
 
@@ -206,8 +211,20 @@ function CustomWords({
   )
   const [focused, setFocused] = useState(false)
   const [importing, setImporting] = useState(false)
+  const library = useWordPackLibrary()
+  const knownDefinitions = customWordDefinitions(
+    saved,
+    packDefinitions(library),
+  )
+  const readTyped = (text: string) => {
+    const result = parseCustomWords(text)
+    return {
+      ...result,
+      words: withKnownDefinitions(result.words, knownDefinitions),
+    }
+  }
   const typed =
-    rawCustomWordInput === null ? null : parseCustomWords(rawCustomWordInput)
+    rawCustomWordInput === null ? null : readTyped(rawCustomWordInput)
   const shouldPreserveRawCustomWordInput =
     typed !== null && (focused || sameWordList(typed.words, saved))
   if (rawCustomWordInput !== null && !shouldPreserveRawCustomWordInput) {
@@ -266,6 +283,13 @@ function CustomWords({
 
   return (
     <div className="grid gap-3">
+      <MyWordPacks
+        saved={saved}
+        onChange={(words) => {
+          setRawCustomWordInput(null)
+          draft.update({ customWords: words })
+        }}
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor={`${id}-words`} className="text-sm font-bold">
           Custom words
@@ -295,7 +319,7 @@ function CustomWords({
         onChange={(event) => {
           setRawCustomWordInput(event.target.value)
           draft.update({
-            customWords: parseCustomWords(event.target.value).words,
+            customWords: readTyped(event.target.value).words,
           })
         }}
         onFocus={() => setFocused(true)}
@@ -361,6 +385,19 @@ function CustomWords({
       />
     </div>
   )
+}
+
+/** Definitions from the host's word packs, so editing the list does not lose them. */
+function packDefinitions(library: WordPackLibrary | null): Map<string, string> {
+  const definitions = new Map<string, string>()
+  for (const pack of library?.packs ?? []) {
+    for (const word of pack.words) {
+      if (word.definition) {
+        definitions.set(word.term.toLowerCase(), word.definition)
+      }
+    }
+  }
+  return definitions
 }
 
 function skippedList(

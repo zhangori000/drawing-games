@@ -231,7 +231,7 @@ export function customPlayableWords(
       term,
       difficulty: entry.difficulty ?? untaggedDifficulty,
       packId: CUSTOM_PACK_ID,
-      definition: null,
+      definition: entry.definition ?? null,
       aliases: [],
       ...(entry.difficulty === null ? { unrated: true as const } : {}),
     })
