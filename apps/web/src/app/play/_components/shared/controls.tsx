@@ -53,11 +53,11 @@ export function ChoiceGroup<T extends string | number>({
                 if (!readOnly && !checked) onChange(choice.value)
               }}
               className={cx(
-                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border-2 px-3 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35',
+                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border-2 px-3 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
                 checked
-                  ? 'border-[#181713] bg-[#181713] text-white'
-                  : 'border-black/15 bg-white text-black/70',
-                !readOnly && !checked && 'hover:border-[#181713]',
+                  ? 'border-ink bg-ink text-paper'
+                  : 'border-ink/15 bg-surface text-ink/70',
+                !readOnly && !checked && 'hover:border-ink',
                 readOnly && !checked && 'opacity-55',
                 readOnly && 'cursor-default',
               )}
@@ -68,7 +68,7 @@ export function ChoiceGroup<T extends string | number>({
         })}
       </div>
       {description ? (
-        <p className="text-xs leading-5 text-black/55">{description}</p>
+        <p className="text-xs leading-5 text-ink/55">{description}</p>
       ) : null}
     </div>
   )
@@ -105,8 +105,8 @@ export function Toggle({
         if (!readOnly) onChange(!checked)
       }}
       className={cx(
-        'flex min-h-11 w-full items-center gap-3 rounded-xl px-1 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35',
-        readOnly ? 'cursor-default' : 'hover:bg-black/[0.03]',
+        'flex min-h-11 w-full items-center gap-3 rounded-xl px-1 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
+        readOnly ? 'cursor-default' : 'hover:bg-ink/[0.03]',
         className,
       )}
     >
@@ -117,7 +117,7 @@ export function Toggle({
         {description ? (
           <span
             id={descriptionId}
-            className="mt-0.5 block text-xs leading-5 text-black/55"
+            className="mt-0.5 block text-xs leading-5 text-ink/55"
           >
             {description}
           </span>
@@ -126,14 +126,14 @@ export function Toggle({
       <span
         aria-hidden="true"
         className={cx(
-          'relative h-7 w-12 shrink-0 rounded-full border border-black/10 transition-colors',
-          checked ? 'bg-[#1f9d72]' : 'bg-[#ded8cc]',
+          'relative h-7 w-12 shrink-0 rounded-full border border-ink/10 transition-colors',
+          checked ? 'bg-good' : 'bg-line',
           readOnly && 'opacity-60',
         )}
       >
         <span
           className={cx(
-            'absolute top-0.5 size-5 rounded-full border border-black/10 bg-white transition-[left]',
+            'absolute top-0.5 size-5 rounded-full border border-ink/10 bg-surface transition-[left]',
             checked ? 'left-[calc(100%-1.375rem)]' : 'left-0.5',
           )}
         />
@@ -173,9 +173,7 @@ export function Stepper({
           {label}
         </p>
         {description ? (
-          <p className="mt-0.5 text-xs leading-5 text-black/55">
-            {description}
-          </p>
+          <p className="mt-0.5 text-xs leading-5 text-ink/55">{description}</p>
         ) : null}
       </div>
       <div
@@ -229,7 +227,7 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-11 place-items-center rounded-xl border border-black/10 bg-white text-xl font-bold transition active:translate-x-px active:translate-y-px disabled:opacity-35"
+      className="grid size-11 place-items-center rounded-xl border border-ink/10 bg-surface text-xl font-bold transition active:translate-x-px active:translate-y-px disabled:opacity-35"
     >
       {children}
     </button>

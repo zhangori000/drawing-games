@@ -115,7 +115,7 @@ export function ForfeitVotePrompt() {
     <section
       aria-labelledby="forfeit-vote-heading"
       data-testid="forfeit-prompt"
-      className="pointer-events-auto flex w-full max-w-md flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-black/10 bg-[#fffdf7] px-3 py-2"
+      className="pointer-events-auto flex w-full max-w-md flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-ink/10 bg-surface px-3 py-2"
     >
       <p
         id="forfeit-vote-heading"
@@ -125,7 +125,7 @@ export function ForfeitVotePrompt() {
         {asked
           ? 'You asked to forfeit. Waiting for your team'
           : `${proposers(view.members, surrender.yesVoterIds)} to forfeit`}{' '}
-        <span className="font-mono tabular-nums text-black/60">{count}</span>
+        <span className="font-mono tabular-nums text-ink/60">{count}</span>
       </p>
       <div className="flex shrink-0 gap-2">
         {asked ? (

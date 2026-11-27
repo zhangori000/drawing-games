@@ -78,7 +78,7 @@ export function CompactKeyboard({
       data-testid="compact-keyboard"
       data-layer={numbers ? 'numbers' : 'letters'}
       className={cx(
-        'select-none border-t border-black/10 bg-[#e9e3d8] px-1 pb-1 pt-1',
+        'select-none border-t border-ink/10 bg-sunk px-1 pb-1 pt-1',
         disabled && 'opacity-50',
         className,
       )}
@@ -162,7 +162,7 @@ export function CompactKeyboard({
             onPress={() => onKey(' ')}
             className="flex-[4]"
           >
-            <span className="text-xs font-bold text-black/45">space</span>
+            <span className="text-xs font-bold text-ink/45">space</span>
           </Key>
           <Key
             label="Send"
@@ -186,9 +186,9 @@ export function CompactKeyboard({
 type KeyTone = 'letter' | 'action' | 'send'
 
 const KEY_TONES: Readonly<Record<KeyTone, string>> = {
-  letter: 'border-black/10 bg-white text-[#181713]',
-  action: 'border-black/10 bg-[#cfc7b9] text-[#181713]',
-  send: 'border-[#181713] bg-[#5c4cf2] text-white',
+  letter: 'border-ink/10 bg-surface text-ink',
+  action: 'border-ink/10 bg-line text-ink',
+  send: 'border-ink bg-accent text-on-accent',
 }
 
 interface KeyProps {

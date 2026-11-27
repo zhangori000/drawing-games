@@ -52,11 +52,11 @@ export function ProfileHeader({
       : null
 
   return (
-    <section className="rounded-xl border border-black/10 bg-[#fffdf7] p-3 sm:p-4">
+    <section className="rounded-xl border border-ink/10 bg-surface p-3 sm:p-4">
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="grid size-16 shrink-0 place-items-center rounded-xl bg-[#181713] text-3xl font-bold text-[#fbf3cf]"
+          className="grid size-16 shrink-0 place-items-center rounded-xl bg-ink text-3xl font-bold text-note"
         >
           {profile.displayName.slice(0, 1).toUpperCase()}
         </span>
@@ -79,7 +79,7 @@ export function ProfileHeader({
               </Button>
             )}
           </div>
-          <p className="mt-1 font-mono text-sm text-black/55 wrap-anywhere">
+          <p className="mt-1 font-mono text-sm text-ink/55 wrap-anywhere">
             @{profile.username}
             {memberSince ? ` · playing since ${memberSince}` : ''}
           </p>
@@ -92,7 +92,7 @@ export function ProfileHeader({
         >
           <label
             htmlFor={inputId}
-            className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-black/55 sm:col-span-2"
+            className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-ink/55 sm:col-span-2"
           >
             Display name
           </label>
@@ -108,7 +108,7 @@ export function ProfileHeader({
             enterKeyHint="done"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${inputId}-error` : undefined}
-            className="min-h-12 w-full min-w-0 rounded-xl border border-black/10 bg-white px-4 text-base font-bold outline-none focus:ring-4 focus:ring-[#5c4cf2]/25"
+            className="min-h-12 w-full min-w-0 rounded-xl border border-ink/10 bg-surface px-4 text-base font-bold outline-none focus:ring-4 focus:ring-accent/25"
           />
           <div className="flex gap-2">
             <Button type="submit" loading={saving}>
@@ -129,7 +129,7 @@ export function ProfileHeader({
             <p
               id={`${inputId}-error`}
               role="alert"
-              className="text-sm font-bold text-[#c2361b] sm:col-span-2"
+              className="text-sm font-bold text-bad sm:col-span-2"
             >
               {error}
             </p>

@@ -47,7 +47,7 @@ export function Modal({
         if (event.target === event.currentTarget) onClose()
       }}
       className={cx(
-        'm-auto w-[min(100%-2rem,28rem)] rounded-xl border border-black/10 bg-[#fffdf7] p-0 text-[#181713] backdrop:bg-[#181713]/45',
+        'm-auto w-[min(100%-2rem,28rem)] rounded-xl border border-ink/10 bg-surface p-0 text-ink backdrop:bg-black/45',
         className,
       )}
     >
@@ -59,7 +59,7 @@ export function Modal({
           {description ? (
             <div
               id={descriptionId}
-              className="mt-2 text-sm leading-6 text-black/65"
+              className="mt-2 text-sm leading-6 text-ink/65"
             >
               {description}
             </div>

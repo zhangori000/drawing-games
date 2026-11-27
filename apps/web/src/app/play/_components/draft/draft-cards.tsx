@@ -15,6 +15,7 @@ import {
   isModalOpen,
 } from '@/components/layout/editable'
 import { cx } from '@/components/ui/cx'
+import { Modal } from '@/components/ui/modal'
 import { plural } from '@/lib/plural'
 
 import { difficultyStake } from '../../_lib/format'
@@ -140,10 +141,8 @@ export function DraftCards({
             highlighted ? `Lock in ${highlighted.term}` : 'Lock in a card'
           }
           className={cx(
-            'min-h-12 rounded-xl border border-black/10 px-4 font-bold transition disabled:border-black/20 disabled:bg-black/5 disabled:text-black/40',
-            highlighted
-              ? 'bg-[#181713] text-[#fbf3cf] hover:translate-y-px'
-              : '',
+            'min-h-12 rounded-xl border border-ink/10 px-4 font-bold transition disabled:border-ink/20 disabled:bg-ink/5 disabled:text-ink/40',
+            highlighted ? 'bg-ink text-note hover:translate-y-px' : '',
           )}
         >
           {highlighted
@@ -153,7 +152,7 @@ export function DraftCards({
       ) : null}
       <p
         className={cx(
-          'font-semibold text-black/55',
+          'font-semibold text-ink/55',
           compact ? 'text-xs' : 'text-sm',
         )}
         aria-live="polite"
@@ -205,10 +204,8 @@ function OptionCard({
       data-testid="draft-card"
       data-selected={selected === true ? '' : undefined}
       className={cx(
-        'flex flex-col overflow-hidden rounded-xl border border-black/10 transition',
-        selected === true
-          ? 'bg-[#fbf3cf] ring-4 ring-[#5c4cf2]/40'
-          : 'bg-[#fffdf7]',
+        'flex flex-col overflow-hidden rounded-xl border border-ink/10 transition',
+        selected === true ? 'bg-note ring-4 ring-accent/40' : 'bg-surface',
         swapping && 'opacity-60',
       )}
     >
@@ -219,7 +216,7 @@ function OptionCard({
         onKeyDown={selected === true ? lockOnPlainEnter(onLock) : undefined}
         aria-label={pickLabel(option)}
         aria-pressed={selected}
-        className="group flex min-h-36 flex-1 flex-col items-start gap-3 p-4 text-left transition hover:bg-[#fbf3cf] focus-visible:bg-[#fbf3cf] focus-visible:outline-none disabled:cursor-wait"
+        className="group flex min-h-36 flex-1 flex-col items-start gap-3 p-4 text-left transition hover:bg-note focus-visible:bg-note focus-visible:outline-none disabled:cursor-wait"
       >
         <span className="flex w-full items-center justify-between gap-2">
           <span className="flex flex-wrap items-center gap-1.5">
@@ -231,7 +228,7 @@ function OptionCard({
             {option.drawnBefore ? (
               <span
                 data-testid="drawn-before"
-                className="rounded-full border border-black/10 bg-[#ffd9cf] px-2 py-0.5 text-xs font-bold"
+                className="rounded-full border border-ink/10 bg-alert-soft px-2 py-0.5 text-xs font-bold"
               >
                 Drawn here before
               </span>
@@ -239,7 +236,7 @@ function OptionCard({
           </span>
           <kbd
             aria-hidden="true"
-            className="hidden rounded-lg border-2 border-black/20 px-2 font-mono text-xs font-bold text-black/45 sm:inline"
+            className="hidden rounded-lg border-2 border-ink/20 px-2 font-mono text-xs font-bold text-ink/45 sm:inline"
           >
             {index + 1}
           </kbd>
@@ -248,20 +245,20 @@ function OptionCard({
           {option.term}
         </span>
         <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-2 text-sm">
-          <span className="font-semibold text-black/55">{option.packName}</span>
+          <span className="font-semibold text-ink/55">{option.packName}</span>
           <ScoreMultiplierPill option={option} />
         </span>
       </button>
-      <div className="grid gap-2 border-t border-black/10 px-3 py-2">
+      <div className="grid gap-2 border-t border-ink/10 px-3 py-2">
         <div className="grid grid-cols-2 gap-2">
           {meaning !== null ? (
             <button
               type="button"
-              aria-expanded={meaningShown}
-              onClick={() => setMeaningShown((shown) => !shown)}
-              className="min-h-11 rounded-xl px-2 text-sm font-bold text-[#5c4cf2] hover:bg-black/5"
+              aria-haspopup="dialog"
+              onClick={() => setMeaningShown(true)}
+              className="min-h-11 rounded-xl px-2 text-sm font-bold text-accent hover:bg-ink/5"
             >
-              {meaningShown ? 'Hide meaning' : 'What’s this?'}
+              What’s this?
             </button>
           ) : null}
           <SwapButton
@@ -271,14 +268,17 @@ function OptionCard({
             className={meaning === null ? 'col-span-2' : undefined}
           />
         </div>
-        {meaning !== null && meaningShown ? (
-          <Meaning
-            meaning={meaning}
-            canSwap={canSwap}
-            onSwap={() => swap('unknown-definition')}
-          />
-        ) : null}
       </div>
+      {meaning !== null ? (
+        <MeaningModal
+          term={option.term}
+          meaning={meaning}
+          open={meaningShown}
+          canSwap={canSwap}
+          onClose={() => setMeaningShown(false)}
+          onSwap={() => swap('unknown-definition')}
+        />
+      ) : null}
     </li>
   )
 }
@@ -293,8 +293,8 @@ function ScoreMultiplierPill({ option }: { readonly option: DraftOptionView }) {
       className={cx(
         'shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-bold',
         option.scoreMultiplier > 1
-          ? 'bg-[#181713] text-[#fbf3cf]'
-          : 'bg-black/5 text-black/55',
+          ? 'bg-ink text-note'
+          : 'bg-ink/5 text-ink/55',
       )}
     >
       ×{option.scoreMultiplier}
@@ -342,7 +342,6 @@ function OptionRow({
     replacementsLeft,
   )
   const meaning = option.definition
-  const meaningId = `draft-meaning-${option.wordId}`
 
   return (
     <li
@@ -350,10 +349,8 @@ function OptionRow({
       data-compact=""
       data-selected={selected === true ? '' : undefined}
       className={cx(
-        'overflow-hidden rounded-xl border border-black/10 transition',
-        selected === true
-          ? 'bg-[#fbf3cf] ring-4 ring-[#5c4cf2]/40'
-          : 'bg-[#fffdf7]',
+        'overflow-hidden rounded-xl border border-ink/10 transition',
+        selected === true ? 'bg-note ring-4 ring-accent/40' : 'bg-surface',
         swapping && 'opacity-60',
       )}
     >
@@ -365,7 +362,7 @@ function OptionRow({
           onKeyDown={selected === true ? lockOnPlainEnter(onLock) : undefined}
           aria-label={pickLabel(option)}
           aria-pressed={selected}
-          className="flex min-h-16 min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2 text-left transition hover:bg-[#fbf3cf] focus-visible:bg-[#fbf3cf] focus-visible:outline-none disabled:cursor-wait sm:flex-col sm:items-start sm:gap-1"
+          className="flex min-h-16 min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2 text-left transition hover:bg-note focus-visible:bg-note focus-visible:outline-none disabled:cursor-wait sm:flex-col sm:items-start sm:gap-1"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-1 sm:w-full sm:flex-none">
             <span className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -376,12 +373,12 @@ function OptionRow({
               {option.drawnBefore ? (
                 <span
                   data-testid="drawn-before"
-                  className="shrink-0 rounded-full border border-black/10 bg-[#ffd9cf] px-1.5 text-[10px] font-bold"
+                  className="shrink-0 rounded-full border border-ink/10 bg-alert-soft px-1.5 text-[10px] font-bold"
                 >
                   Drawn before
                 </span>
               ) : (
-                <span className="min-w-0 text-[11px] font-semibold text-black/50 [overflow-wrap:anywhere]">
+                <span className="min-w-0 text-[11px] font-semibold text-ink/50 [overflow-wrap:anywhere]">
                   {option.packName}
                 </span>
               )}
@@ -392,20 +389,16 @@ function OptionRow({
           </span>
           <ScoreMultiplierPill option={option} />
         </button>
-        <div className="flex shrink-0 flex-col divide-y divide-black/10 border-l border-black/10">
+        <div className="flex shrink-0 flex-col divide-y divide-ink/10 border-l border-ink/10">
           {meaning !== null ? (
             <button
               type="button"
-              aria-expanded={meaningShown}
-              aria-controls={meaningId}
+              aria-haspopup="dialog"
               aria-label={`What’s this? Meaning of ${option.term}`}
-              onClick={() => setMeaningShown((shown) => !shown)}
-              className={cx(
-                'grid min-h-10 min-w-14 flex-1 place-items-center text-base font-bold text-[#5c4cf2] transition hover:bg-black/5',
-                meaningShown && 'bg-[#efe9de]',
-              )}
+              onClick={() => setMeaningShown(true)}
+              className="grid min-h-10 min-w-14 flex-1 place-items-center text-base font-bold text-accent transition hover:bg-ink/5"
             >
-              <span aria-hidden="true">{meaningShown ? '×' : '?'}</span>
+              <span aria-hidden="true">?</span>
             </button>
           ) : null}
           <button
@@ -413,46 +406,70 @@ function OptionRow({
             disabled={!canSwap}
             aria-label={swapLabel(option.term)}
             onClick={() => swap('seen-before')}
-            className="min-h-10 min-w-14 flex-1 px-2 text-xs font-bold transition hover:bg-black/5 disabled:text-black/30"
+            className="min-h-10 min-w-14 flex-1 px-2 text-xs font-bold transition hover:bg-ink/5 disabled:text-ink/30"
           >
             Swap
           </button>
         </div>
       </div>
-      {meaning !== null && meaningShown ? (
-        <div id={meaningId} className="border-t border-black/10 px-3 py-2">
-          <Meaning
-            meaning={meaning}
-            canSwap={canSwap}
-            onSwap={() => swap('unknown-definition')}
-          />
-        </div>
+      {meaning !== null ? (
+        <MeaningModal
+          term={option.term}
+          meaning={meaning}
+          open={meaningShown}
+          canSwap={canSwap}
+          onClose={() => setMeaningShown(false)}
+          onSwap={() => swap('unknown-definition')}
+        />
       ) : null}
     </li>
   )
 }
 
-function Meaning({
+function MeaningModal({
+  term,
   meaning,
+  open,
   canSwap,
+  onClose,
   onSwap,
 }: {
+  readonly term: string
   readonly meaning: string
+  readonly open: boolean
   readonly canSwap: boolean
+  readonly onClose: () => void
   readonly onSwap: () => void
 }) {
   return (
-    <div className="grid gap-2">
-      <p className="text-sm leading-5 text-black/70">{meaning}</p>
-      <button
-        type="button"
-        disabled={!canSwap}
-        onClick={onSwap}
-        className={SWAP_BUTTON_CLASS}
-      >
-        Still don’t know it? Swap
-      </button>
-    </div>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={term}
+      description={meaning}
+      footer={
+        <>
+          <button
+            type="button"
+            disabled={!canSwap}
+            onClick={() => {
+              onClose()
+              onSwap()
+            }}
+            className={cx(SWAP_BUTTON_CLASS, 'px-4')}
+          >
+            Still don’t know it? Swap
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-11 rounded-xl bg-ink px-4 text-sm font-bold text-paper"
+          >
+            Got it
+          </button>
+        </>
+      }
+    />
   )
 }
 
@@ -461,7 +478,7 @@ function swapLabel(term: string): string {
 }
 
 const SWAP_BUTTON_CLASS =
-  'min-h-11 rounded-xl border border-black/10 bg-white px-2 text-xs font-bold transition hover:bg-[#ffd9cf] disabled:border-black/15 disabled:text-black/35 disabled:hover:bg-white'
+  'min-h-11 rounded-xl border border-ink/10 bg-surface px-2 text-xs font-bold transition hover:bg-alert-soft disabled:border-ink/15 disabled:text-ink/35 disabled:hover:bg-surface'
 
 function SwapButton({
   term,

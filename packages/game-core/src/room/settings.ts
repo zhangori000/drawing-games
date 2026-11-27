@@ -63,7 +63,7 @@ export const ROOM_SETTINGS_LIMITS = Object.freeze({
   hintUnlockSeconds: Object.freeze({ min: 0, max: 90 }),
   hintCost: Object.freeze({ min: 0, max: 500 }),
   showdownSeconds: Object.freeze([60, 90, 120, 180] as const),
-  frenzySeconds: Object.freeze([45, 60, 90, 120] as const),
+  frenzySeconds: Object.freeze([15, 30, 45, 60, 75, 90, 120] as const),
   customWords: Object.freeze({
     maxCount: 300,
     minLength: 2,

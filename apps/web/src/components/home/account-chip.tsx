@@ -14,7 +14,7 @@ export function AccountChip({ className }: { readonly className?: string }) {
       <span
         aria-hidden="true"
         className={cx(
-          'inline-block h-11 w-24 animate-pulse rounded-full bg-black/10',
+          'inline-block h-11 w-24 animate-pulse rounded-full bg-ink/10',
           className,
         )}
       />
@@ -26,8 +26,8 @@ export function AccountChip({ className }: { readonly className?: string }) {
     <Link
       href={signedIn ? '/me' : '/account'}
       className={cx(
-        'inline-flex min-h-11 items-center gap-2 rounded-full border border-black/10 px-4 text-sm font-bold transition hover:-translate-y-0.5',
-        signedIn ? 'bg-[#fbf3cf]' : 'bg-white',
+        'inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/10 px-4 text-sm font-bold transition hover:-translate-y-0.5',
+        signedIn ? 'bg-note' : 'bg-surface',
         className,
       )}
     >
@@ -35,7 +35,7 @@ export function AccountChip({ className }: { readonly className?: string }) {
         <>
           <span
             aria-hidden="true"
-            className="grid size-6 place-items-center rounded-full bg-[#181713] text-xs text-[#fbf3cf]"
+            className="grid size-6 place-items-center rounded-full bg-ink text-xs text-note"
           >
             {(account.profile?.displayName ?? account.username ?? '?')
               .slice(0, 1)

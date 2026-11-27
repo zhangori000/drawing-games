@@ -50,36 +50,63 @@ const DRAWING_SECONDS = numberChoices(
 const WORD_CHOICES = numberChoices(WORD_CHOICE_COUNT_CHOICES)
 const REPLACEMENTS = numberChoices(REPLACEMENT_CHOICES)
 const SHOWDOWN_SECONDS = numberChoices(SHOWDOWN_SECONDS_CHOICES, formatSeconds)
-const FRENZY_SECONDS = numberChoices([45, 60, 90, 120], (value) => `${value}s`)
+const FRENZY_SECONDS = numberChoices(
+  [15, 30, 45, 60, 75, 90, 120],
+  (value) => `${value}s`,
+)
 
-type ModeChoice = 'normal' | 'frenzy' | 'mix'
+export type ModeChoice = 'normal' | 'frenzy' | 'mix'
 
-const MODE_CHOICES: Choice<ModeChoice>[] = [
+export const MODE_CHOICES: Choice<ModeChoice>[] = [
   { value: 'normal', label: 'Normal' },
   { value: 'frenzy', label: 'Frenzy' },
   { value: 'mix', label: 'Mix' },
 ]
 
-const MODE_VALUES: Readonly<Record<ModeChoice, readonly RoundMode[]>> = {
-  normal: ['normal'],
-  frenzy: ['frenzy'],
-  mix: ['normal', 'frenzy'],
+const MODE_NAMES: Readonly<Record<RoundMode, string>> = {
+  normal: 'Normal',
+  frenzy: 'Frenzy',
 }
 
-const MODE_HINTS: Readonly<Record<ModeChoice, string>> = {
+/** What tapping Mix turns on when the room is on a single mode. */
+const DEFAULT_MIX: readonly RoundMode[] = ['normal', 'frenzy']
+
+/** The roundModes setting a tap on a mode choice sends. */
+export function modesForChoice(
+  choice: ModeChoice,
+  settings: RoomSettings,
+): readonly RoundMode[] {
+  if (choice !== 'mix') return [choice]
+  const current = roundModesOf(settings)
+  return current.length > 1 ? current : DEFAULT_MIX
+}
+
+const SINGLE_MODE_HINTS: Readonly<Record<RoundMode, string>> = {
   normal: 'One word per team. Guess fast for more points.',
   frenzy:
     "Three boards each, easy words, 100 per word. Teams can't see each other.",
-  mix: 'A hamster picks Normal or Frenzy before each round.',
 }
 
-function modeChoice(settings: RoomSettings): ModeChoice {
+export function modeHint(settings: RoomSettings): string {
+  const modes = roundModesOf(settings)
+  if (modes.length === 1) return SINGLE_MODE_HINTS[modes[0] ?? 'normal']
+  const names = modes.map((mode) => MODE_NAMES[mode])
+  const list =
+    names.length === 2
+      ? names.join(' or ')
+      : `${names.slice(0, -1).join(', ')} or ${names.at(-1) ?? ''}`
+  return `A mouse picks ${list} before each round, at random.`
+}
+
+export function modeChoice(settings: RoomSettings): ModeChoice {
   const modes = roundModesOf(settings)
   if (modes.length > 1) return 'mix'
-  return modes[0] === 'frenzy' ? 'frenzy' : 'normal'
+  return modes[0] ?? 'normal'
 }
 
 const ADVANCED_SETTING_KEYS = [
+  'showdown',
+  'showdownSeconds',
   'sharedWord',
   'sharedWordPicker',
   'wordDraftSeconds',
@@ -106,70 +133,47 @@ export function SettingsPanel({
     draft.update({ [key]: value } as Pick<RoomSettings, K>)
 
   return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 sm:px-1">
-        <h2 className="text-2xl font-bold tracking-[-0.03em]">Settings</h2>
-        <p className="text-sm font-semibold text-black/55" aria-live="polite">
-          {editable
-            ? draft.saving
-              ? 'Saving…'
-              : 'Changes save automatically.'
-            : 'Only the host can change these.'}
-        </p>
-      </div>
+    <div className="grid gap-6 px-4 py-4">
+      <p
+        className="-mb-4 min-h-4 text-xs font-semibold text-ink/55"
+        aria-live="polite"
+      >
+        {editable && draft.saving ? 'Saving…' : null}
+      </p>
 
-      <div className="border-y border-black/10 bg-[#fffdf7] sm:rounded-xl sm:border">
-        <div
-          className="grid gap-3 border-b border-black/10 px-4 py-3 sm:px-3"
-          data-testid="mode-settings"
-        >
-          <ChoiceGroup
-            label="Game mode"
-            value={modeChoice(settings)}
-            choices={MODE_CHOICES}
-            readOnly={readOnly}
-            onChange={(value) => set('roundModes', MODE_VALUES[value])}
-            hint={MODE_HINTS[modeChoice(settings)]}
-          />
-          {modeChoice(settings) === 'normal' ? null : (
-            <ChoiceGroup
-              label="Frenzy round time"
-              value={settings.frenzySeconds ?? 60}
-              choices={FRENZY_SECONDS}
-              readOnly={readOnly}
-              onChange={(value) => set('frenzySeconds', value)}
-              hint="Draw and guess as many easy words as you can."
-            />
-          )}
-        </div>
-        <WordSources
-          draft={draft}
-          editable={editable}
-          difficulty={
-            <ChoiceGroup
-              label="Word difficulty"
-              value={settings.difficultyMix}
-              choices={DIFFICULTY_MIX_CHOICES}
-              readOnly={readOnly}
-              onChange={(value) => set('difficultyMix', value)}
-            />
+      <section className="grid gap-3" data-testid="mode-settings">
+        <ChoiceGroup
+          label="Game mode"
+          value={modeChoice(settings)}
+          choices={MODE_CHOICES}
+          readOnly={readOnly}
+          onChange={(value) =>
+            set('roundModes', modesForChoice(value, settings))
           }
+          hint={modeHint(settings)}
         />
-
-        <SettingsSection
-          title="Match"
-          testId="match-settings"
-          summary={`${plural(settings.rounds, 'round')} · ${settings.drawingSeconds}s to draw · Showdown ${settings.showdown ? 'on' : 'off'}`}
-          className="grid gap-3 lg:grid-cols-2"
-        >
+        {!roundModesOf(settings).includes('frenzy') ? null : (
           <ChoiceGroup
-            label="Rounds"
-            value={settings.rounds}
-            choices={ROUNDS}
+            label="Frenzy round time"
+            value={settings.frenzySeconds ?? 60}
+            choices={FRENZY_SECONDS}
             readOnly={readOnly}
-            onChange={(value) => set('rounds', value)}
-            hint={`Both teams draw at the same time, ${settings.rounds} words each.`}
+            onChange={(value) => set('frenzySeconds', value)}
+            hint="Draw and guess as many easy words as you can."
           />
+        )}
+      </section>
+
+      <section className="grid gap-3" data-testid="match-settings">
+        <ChoiceGroup
+          label="Rounds"
+          value={settings.rounds}
+          choices={ROUNDS}
+          readOnly={readOnly}
+          onChange={(value) => set('rounds', value)}
+          hint={`Both teams draw at the same time, ${settings.rounds} words each.`}
+        />
+        {roundModesOf(settings).every((mode) => mode === 'frenzy') ? null : (
           <ChoiceGroup
             label="Drawing time"
             value={settings.drawingSeconds}
@@ -178,25 +182,44 @@ export function SettingsPanel({
             onChange={(value) => set('drawingSeconds', value)}
             hint="How long each round lasts. Guess faster for more points."
           />
-          <Toggle
-            label="Showdown finale"
-            description="After the last round, each team redraws its words as a relay. +100 per word, +200 for the team that finishes first."
-            checked={settings.showdown}
-            readOnly={readOnly}
-            onChange={(value) => set('showdown', value)}
-          />
-          {settings.showdown ? (
-            <ChoiceGroup
-              label="Showdown time"
-              value={settings.showdownSeconds}
-              choices={SHOWDOWN_SECONDS}
-              readOnly={readOnly}
-              onChange={(value) => set('showdownSeconds', value)}
-            />
-          ) : null}
-        </SettingsSection>
+        )}
+      </section>
 
+      <WordSources
+        draft={draft}
+        editable={editable}
+        difficulty={
+          <ChoiceGroup
+            label="Word difficulty"
+            value={settings.difficultyMix}
+            choices={DIFFICULTY_MIX_CHOICES}
+            readOnly={readOnly}
+            onChange={(value) => set('difficultyMix', value)}
+          />
+        }
+      />
+
+      <div className="overflow-hidden rounded-xl border border-ink/10 bg-surface">
         <AdvancedSettings settings={settings}>
+          <Group title="Showdown finale">
+            <Toggle
+              label="Showdown finale"
+              description="After the last round, each team redraws its words as a relay. +100 per word, +200 for the team that finishes first."
+              checked={settings.showdown}
+              readOnly={readOnly}
+              onChange={(value) => set('showdown', value)}
+            />
+            {settings.showdown ? (
+              <ChoiceGroup
+                label="Showdown time"
+                value={settings.showdownSeconds}
+                choices={SHOWDOWN_SECONDS}
+                readOnly={readOnly}
+                onChange={(value) => set('showdownSeconds', value)}
+              />
+            ) : null}
+          </Group>
+
           <Group title="One word or two">
             <SharedWordSettings draft={draft} editable={editable} />
           </Group>
@@ -281,7 +304,7 @@ function HintsGroup({
       {hints ? null : (
         <p
           data-testid="clues-off"
-          className="rounded-xl bg-[#ffd9cf] px-3 py-2 text-sm font-semibold leading-6"
+          className="rounded-xl bg-alert-soft px-3 py-2 text-sm font-semibold leading-6"
         >
           {CLUES_OFF_WITH_CARDS} Choose “Only swaps” under Picking a word to
           turn them back on.
@@ -348,12 +371,12 @@ function AdvancedSettings({
   ).length
   return (
     <SettingsSection
-      title="Advanced"
+      title="More options"
       testId="advanced-settings"
-      summary={`One word or two, picking a word, hints, time between rounds${
+      summary={`Showdown, one word or two, picking a word, hints${
         changed > 0 ? ` · ${plural(changed, 'change')}` : ''
       }`}
-      className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+      className="grid gap-5"
     >
       {children}
     </SettingsSection>
@@ -377,7 +400,7 @@ function Group({
           {title}
         </h3>
         {description ? (
-          <p className="text-sm leading-6 text-black/55">{description}</p>
+          <p className="text-sm leading-6 text-ink/55">{description}</p>
         ) : null}
       </div>
       {children}

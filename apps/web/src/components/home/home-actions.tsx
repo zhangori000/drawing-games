@@ -38,9 +38,9 @@ const START_SEARCH = {
 } as const
 
 const FIELD_LABEL_CLASS =
-  'px-1 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-black/55'
+  'px-1 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-ink/55'
 const FIELD_CLASS =
-  'min-h-12 w-full min-w-0 rounded-xl border border-black/10 bg-[#f5f0e8] px-4 text-base outline-none placeholder:text-black/25 focus:ring-4 focus:ring-[#5c4cf2]/25'
+  'min-h-12 w-full min-w-0 rounded-xl border border-ink/10 bg-paper px-4 text-base outline-none placeholder:text-ink/25 focus:ring-4 focus:ring-accent/25'
 
 const noopRememberedNameSubscription = () => () => {}
 const getServerRememberedNameSnapshot = () => ''
@@ -142,13 +142,13 @@ export function HomeActions() {
           data-testid="dev-practice-watch"
           disabled={busy !== null}
           onClick={() => void start('practice-watch')}
-          className="min-h-11 rounded-lg border border-dashed border-black/40 px-3 text-sm font-bold text-black/70 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 disabled:opacity-50"
+          className="min-h-11 rounded-lg border border-dashed border-ink/40 px-3 text-sm font-bold text-ink/70 transition hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 disabled:opacity-50"
         >
           Dev: practice where a bot picks the word and I draw it
         </button>
       ) : null}
       {error?.for === 'create' ? (
-        <p role="alert" className="text-sm font-semibold text-[#c2361b]">
+        <p role="alert" className="text-sm font-semibold text-bad">
           {error.message}
         </p>
       ) : null}
@@ -156,7 +156,7 @@ export function HomeActions() {
       <form
         onSubmit={join}
         aria-label="Join a room"
-        className="rounded-xl border border-black/10 bg-white p-3"
+        className="rounded-xl border border-ink/10 bg-surface p-3"
         noValidate
       >
         <div className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-2 sm:grid-cols-[9.5rem_minmax(0,1fr)_auto] sm:items-end">
@@ -226,7 +226,7 @@ export function HomeActions() {
           <p
             id={errorId}
             role="alert"
-            className="px-1 pt-2 text-sm font-semibold text-[#c2361b]"
+            className="px-1 pt-2 text-sm font-semibold text-bad"
           >
             {error.message}
           </p>

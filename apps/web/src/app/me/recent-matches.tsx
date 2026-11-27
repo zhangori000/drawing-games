@@ -28,7 +28,7 @@ export function RecentMatches({
         Recent matches
       </h2>
       {matches.length === 0 ? (
-        <p className="mt-4 rounded-xl border-2 border-dashed border-black/20 p-4 text-center text-black/55">
+        <p className="mt-4 rounded-xl border-2 border-dashed border-ink/20 p-4 text-center text-ink/55">
           No finished matches yet.
         </p>
       ) : (
@@ -42,14 +42,14 @@ export function RecentMatches({
               <li
                 key={`${match.roomCode}-${match.matchNumber}-${match.endedAtMs}`}
                 data-testid="match-card"
-                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-xl border border-black/10 bg-white p-4 sm:gap-x-4"
+                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-xl border border-ink/10 bg-surface p-4 sm:gap-x-4"
               >
                 <Badge tone={result.tone} className="justify-self-start">
                   {result.label}
                 </Badge>
                 <p className="whitespace-nowrap text-xl font-bold tabular-nums">
                   {match.teamScore}
-                  <span className="mx-1 text-black/30">–</span>
+                  <span className="mx-1 text-ink/30">–</span>
                   {match.opponentScore}
                 </p>
                 {match.team === 'A' || match.team === 'B' ? (
@@ -61,7 +61,7 @@ export function RecentMatches({
                 ) : (
                   <span />
                 )}
-                <p className="break-words text-xs text-black/50">
+                <p className="break-words text-xs text-ink/50">
                   {match.roundsPlayed} rounds
                   {match.withBots ? ' · with bots' : ''}
                   {match.endedReason === 'surrender' ? ' · forfeit' : ''}

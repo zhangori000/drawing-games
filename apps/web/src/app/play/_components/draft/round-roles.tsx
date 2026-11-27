@@ -7,7 +7,7 @@ import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
 import type { RolePlayer, TeamRoles } from '../../_lib/round-roles'
 
 const HEAD_CLASS =
-  'pb-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-black/45'
+  'pb-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/45'
 const NAME_CELL_CLASS = 'align-top [overflow-wrap:anywhere]'
 
 function nameOf(player: RolePlayer): string {
@@ -59,7 +59,7 @@ export function RoundRoles({
             <td className={`${NAME_CELL_CLASS} pr-2 font-bold`}>
               {nameOf(roles.drawer)}
             </td>
-            <td className={`${NAME_CELL_CLASS} text-black/65`}>
+            <td className={`${NAME_CELL_CLASS} text-ink/65`}>
               {roles.guessers.length > 0
                 ? roles.guessers.map(nameOf).join(', ')
                 : 'Nobody'}

@@ -1,14 +1,28 @@
 'use client'
 
 import type { ModePickView, RoundMode } from '@drawing-games/game-core'
-import { useState } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 
 import { useRoomSession } from '../room-session'
 
-const CENTER = 160
-const HOLE_RADIUS = 108
-const LANE_RADIUS = 72
-const HOLES_PER_MODE = 3
+// The server draws the mode, the hole and the two detour holes (game-core
+// mode-pick.ts), so every phone plays the same run. This screen only draws it.
+
+const SIZE = 320
+const CENTER = SIZE / 2
+const RING = 104
+// More than six holes (three modes) get a wider ring on a wider floor, so
+// holes, flags and labels keep their size without touching.
+const WIDE_PAD = 40
+const WIDE_RING = 136
+const CELL = 4
+const HOLE_RX = 22
+const HOLE_RY = 16
+const SPRITE_PX = 3
+const FLAG_PX = 3
+// A pennant pointing away from the pole, widest in the middle.
+const PENNANT_ROWS = [3, 5, 7, 5, 3]
+const POLE_HEIGHT = 36
 
 const MODE_INFO: Readonly<
   Record<RoundMode, { readonly name: string; readonly line: string }>
@@ -24,23 +38,68 @@ const MODE_INFO: Readonly<
 }
 
 function modeInfo(mode: RoundMode) {
-  return MODE_INFO[mode] ?? { name: 'New mode', line: 'Something new!' }
+  return MODE_INFO[mode] ?? { name: 'New mode', line: '' }
 }
 
-interface Hole {
-  readonly mode: RoundMode
-  readonly angle: number
+const MODE_VARS: Readonly<
+  Record<
+    RoundMode,
+    { readonly mat: string; readonly edge: string; readonly ink: string }
+  >
+> = {
+  normal: {
+    mat: 'var(--mode-normal-soft)',
+    edge: 'var(--mode-normal)',
+    ink: 'var(--mode-normal-ink)',
+  },
+  frenzy: {
+    mat: 'var(--mode-frenzy-soft)',
+    edge: 'var(--mode-frenzy)',
+    ink: 'var(--mode-frenzy-ink)',
+  },
 }
 
-function holesFor(modes: readonly RoundMode[]): Hole[] {
-  const count = modes.length * HOLES_PER_MODE
-  return Array.from({ length: count }, (_, index) => ({
-    mode: modes[index % modes.length] as RoundMode,
-    angle: (index * 360) / count,
-  }))
+// Top-down pixel mouse, nose up. b outline, a eye, c fur, d back stripe, e pink.
+const MOUSE_BODY = [
+  '....b....',
+  '...beb...',
+  '..bcccb..',
+  '.bacccab.',
+  'bebcccbeb',
+  'beeccceeb',
+  'bbcccccbb',
+  '.bccdccb.',
+  '.bccdccb.',
+  '.bcccccb.',
+  '.bcccccb.',
+  '..bcccb..',
+  '...bcb...',
+]
+const MOUSE_TAIL = [
+  '....e....',
+  '...e.....',
+  '..e......',
+  '..e......',
+  '...e.....',
+]
+const MOUSE_COLORS: Readonly<Record<string, string>> = {
+  a: '#151312',
+  b: '#3a3330',
+  c: '#a59e97',
+  d: '#c4bdb5',
+  e: '#e79aa4',
+}
+// The pivot sits mid-body, so the nose is 21px ahead of it.
+const PIVOT_X = (9 * SPRITE_PX) / 2
+const PIVOT_Y = 7 * SPRITE_PX
+const TAIL_TOP = MOUSE_BODY.length * SPRITE_PX
+
+interface Point {
+  readonly x: number
+  readonly y: number
 }
 
-function pointAt(angle: number, radius: number) {
+function pointAt(angle: number, radius: number): Point {
   const radians = ((angle - 90) * Math.PI) / 180
   return {
     x: CENTER + radius * Math.cos(radians),
@@ -48,67 +107,238 @@ function pointAt(angle: number, radius: number) {
   }
 }
 
+function snap(value: number): number {
+  return Math.round(value / CELL) * CELL
+}
+
+function facing(from: Point, to: Point): number {
+  return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI + 90
+}
+
+/** Turns by the short way round, so the mouse never spins a full circle. */
+function turnTo(previous: number, next: number): number {
+  let delta = (next - previous) % 360
+  if (delta > 180) delta -= 360
+  if (delta < -180) delta += 360
+  return previous + delta
+}
+
+interface Cell {
+  readonly x: number
+  readonly y: number
+  readonly fill: string
+}
+
+function holeCells(center: Point): Cell[] {
+  const cells: Cell[] = []
+  for (let gy = -6; gy < 6; gy += 1) {
+    for (let gx = -7; gx < 7; gx += 1) {
+      const x = gx * CELL + CELL / 2
+      const y = gy * CELL + CELL / 2
+      const inner = (x / HOLE_RX) ** 2 + (y / HOLE_RY) ** 2
+      const outer = (x / (HOLE_RX + 4)) ** 2 + (y / (HOLE_RY + 4)) ** 2
+      if (inner <= 1) {
+        cells.push({
+          x: center.x + gx * CELL,
+          y: center.y + gy * CELL,
+          fill: gy < -2 ? 'var(--mp-hole-lip)' : 'var(--mp-hole)',
+        })
+      } else if (outer <= 1) {
+        cells.push({
+          x: center.x + gx * CELL,
+          y: center.y + gy * CELL,
+          fill: 'var(--mp-hole-rim)',
+        })
+      }
+    }
+  }
+  return cells
+}
+
+function floorSeams(pad: number): Cell[] {
+  const seams: Cell[] = []
+  const span = SIZE + pad * 2
+  for (let row = 0; row < span / 24; row += 1) {
+    const y = row * 24 + 20 - pad
+    seams.push({ x: -pad, y, fill: 'var(--mp-floor-line)' })
+    const offset = (row % 2 === 0 ? 40 : 96) - pad
+    for (let x = offset; x < SIZE + pad; x += 112) {
+      seams.push({ x, y: y - 20, fill: 'var(--mp-floor-line)' })
+    }
+  }
+  return seams
+}
+
+const SEAMS = floorSeams(0)
+const WIDE_SEAMS = floorSeams(WIDE_PAD)
+
+const DUST = [
+  { dx: -14, dy: -6 },
+  { dx: -9, dy: 10 },
+  { dx: 0, dy: -14 },
+  { dx: 10, dy: 11 },
+  { dx: 15, dy: -5 },
+  { dx: 4, dy: 15 },
+]
+
 const KEYFRAMES = `
-@keyframes hm-glass {
-  0%, 7.5% { transform: translateY(0) rotate(0); opacity: 1; }
-  17.5%, 100% { transform: translateY(-110px) rotate(8deg); opacity: 0; }
+.mp-anim { animation-fill-mode: both; animation-iteration-count: 1; }
+@keyframes mp-glass {
+  0%, 6% { transform: translateY(0); opacity: 1; }
+  15%, 100% { transform: translateY(-46px); opacity: 0; }
 }
-@keyframes hm-reach {
-  0%, 17.5% { transform: translateY(0) scale(1); opacity: 1; }
-  21%, 60% { transform: translateY(-${LANE_RADIUS}px) scale(1); opacity: 1; }
-  70%, 100% { transform: translateY(-${HOLE_RADIUS}px) scale(0.3); opacity: 0; }
+@keyframes mp-walk {
+  0%, 12% { transform: translate(var(--sx), var(--sy)) rotate(var(--r1)) scale(1); opacity: 1; }
+  26% { transform: translate(var(--ax), var(--ay)) rotate(var(--r1)) scale(1); }
+  33% { transform: translate(var(--ax), var(--ay)) rotate(var(--r1)) scale(1); }
+  37% { transform: translate(var(--ax), var(--ay)) rotate(var(--r2)) scale(1); }
+  50% { transform: translate(var(--bx), var(--by)) rotate(var(--r2)) scale(1); }
+  55% { transform: translate(var(--bx), var(--by)) rotate(var(--r2)) scale(1); }
+  58% { transform: translate(var(--bx), var(--by)) rotate(var(--r3)) scale(1); }
+  67% { transform: translate(var(--rx), var(--ry)) rotate(var(--r3)) scale(1); }
+  70% { transform: translate(var(--rx), var(--ry)) rotate(var(--r4)) scale(1); }
+  73% { transform: translate(var(--cx), var(--cy)) rotate(var(--r4)) scale(1);
+        animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45); }
+  81% { transform: translate(var(--dx), var(--dy)) rotate(var(--r4)) scale(0.62); opacity: 1; }
+  93% { transform: translate(var(--dx), var(--dy)) rotate(var(--r4)) scale(0.62); opacity: 1; }
+  95%, 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--r4)) scale(0.62); opacity: 0; }
 }
-@keyframes hm-orbit {
-  0%, 21% { transform: rotate(0deg); }
-  60%, 100% { transform: rotate(var(--hm-final)); }
+@keyframes mp-scurry {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
 }
-@keyframes hm-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2px); }
+@keyframes mp-tail {
+  0%, 80% { transform: rotate(0deg) translateY(0); }
+  83% { transform: rotate(28deg) translateY(0); }
+  86% { transform: rotate(-28deg) translateY(0); }
+  89% { transform: rotate(22deg) translateY(0); }
+  91% { transform: rotate(0deg) translateY(0); }
+  94%, 100% { transform: rotate(0deg) translateY(-16px); }
 }
-@keyframes hm-nose {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.35); }
+@keyframes mp-dust {
+  0%, 74% { transform: translate(0, 0); opacity: 0; }
+  76% { transform: translate(0, 0); opacity: 1; }
+  86%, 100% { transform: translate(var(--px), var(--py)); opacity: 0; }
 }
-@keyframes hm-hole {
-  0%, 68% { transform: scale(1); }
-  74% { transform: scale(1.18); }
-  80%, 100% { transform: scale(1.08); }
+@keyframes mp-gulp {
+  0%, 80% { transform: scale(1, 1); }
+  83% { transform: scale(1.14, 0.88); }
+  86% { transform: scale(0.94, 1.08); }
+  89%, 100% { transform: scale(1, 1); }
 }
-@keyframes hm-glow {
-  0%, 68% { opacity: 0; }
-  76%, 100% { opacity: 1; }
+@keyframes mp-eyes {
+  0%, 88% { opacity: 0; transform: scaleY(1); }
+  90% { opacity: 1; transform: scaleY(1); }
+  94% { opacity: 1; transform: scaleY(0.1); }
+  96%, 100% { opacity: 1; transform: scaleY(1); }
 }
-@keyframes hm-text {
-  0%, 70% { opacity: 0; transform: translateY(6px); }
-  77.5%, 100% { opacity: 1; transform: translateY(0); }
+@keyframes mp-wave {
+  0%, 100% { transform: scaleX(1) skewY(0deg); }
+  50% { transform: scaleX(0.8) skewY(4deg); }
+}
+@keyframes mp-flag-pop {
+  0%, 83% { transform: translateY(0); }
+  87% { transform: translateY(-10px); }
+  91%, 100% { transform: translateY(-5px); }
+}
+@keyframes mp-dim {
+  0%, 82% { opacity: 1; }
+  88%, 100% { opacity: 0.38; }
+}
+@keyframes mp-text {
+  0%, 85% { opacity: 0; transform: scale(1.3); }
+  89% { opacity: 1; transform: scale(0.96); }
+  92%, 100% { opacity: 1; transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hm-moving { display: none; }
-  .hm-still { display: inline; }
-  .hm-anim { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .mp-mouse { display: none; }
+  .mp-anim { animation: none !important; }
+  .mp-final { opacity: 1 !important; transform: none !important; }
+  .mp-faded { opacity: 0.38 !important; }
 }
 `
 
+function px(value: number): string {
+  return `${Math.round(value)}px`
+}
+
+function deg(value: number): string {
+  return `${Math.round(value)}deg`
+}
+
 export function ModePickScreen({ pick }: { readonly pick: ModePickView }) {
   const { serverNow } = useRoomSession()
+  // Read once: a phone that joins late starts the run part way through.
   const [elapsedMs] = useState(() =>
     Math.max(0, Math.min(pick.durationMs, serverNow() - pick.startedAtMs)),
   )
-  const holes = holesFor(pick.modes)
-  const candidates = holes.filter((hole) => hole.mode === pick.picked)
-  const target = candidates[
-    pick.roundNumber % Math.max(1, candidates.length)
-  ] ??
-    holes[0] ?? { mode: pick.picked, angle: 0 }
-  const finalAngle = 360 + target.angle
+  return <MousePick pick={pick} elapsedMs={elapsedMs} />
+}
+
+/** Draws one run of the mouse. Pure: the pick and the start offset decide it. */
+export function MousePick({
+  pick,
+  elapsedMs,
+}: {
+  readonly pick: ModePickView
+  readonly elapsedMs: number
+}) {
+  const clipId = `mp-dive-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`
+  const count = Math.max(1, pick.holes.length)
+  const wide = count > 6
+  const ring = wide ? WIDE_RING : RING
+  const pad = wide ? WIDE_PAD : 0
+  const seams = wide ? WIDE_SEAMS : SEAMS
+  const holes = pick.holes.map((mode, index) => {
+    const angle = (index * 360) / count
+    const raw = pointAt(angle, ring)
+    return { mode, angle, at: { x: snap(raw.x), y: snap(raw.y) } }
+  })
+  const target = holes[pick.hole] ?? holes[0]
+  const first = holes[pick.detours[0] ?? -1] ?? target
+  const second = holes[pick.detours[1] ?? -1] ?? target
+  const info = modeInfo(pick.picked)
+
+  const start = { x: CENTER, y: CENTER }
+  const pointA = target && first ? pointAt(first.angle, ring * 0.5) : start
+  const pointB = target && second ? pointAt(second.angle, ring * 0.46) : start
+  const targetAngle = target?.angle ?? 0
+  const rim = pointAt(targetAngle, ring - 38)
+  const crouch = pointAt(targetAngle, ring - 34)
+  const dive = pointAt(targetAngle, ring + 3)
+  const r1 = facing(start, pointA)
+  const r2 = turnTo(r1, facing(pointA, pointB))
+  const r3 = turnTo(r2, facing(pointB, rim))
+  const r4 = turnTo(r3, targetAngle)
+  const walkVars = {
+    '--sx': px(start.x),
+    '--sy': px(start.y),
+    '--ax': px(pointA.x),
+    '--ay': px(pointA.y),
+    '--bx': px(pointB.x),
+    '--by': px(pointB.y),
+    '--rx': px(rim.x),
+    '--ry': px(rim.y),
+    '--cx': px(crouch.x),
+    '--cy': px(crouch.y),
+    '--dx': px(dive.x),
+    '--dy': px(dive.y),
+    '--r1': deg(r1),
+    '--r2': deg(r2),
+    '--r3': deg(r3),
+    '--r4': deg(r4),
+  } as CSSProperties
+
   const duration = `${pick.durationMs}ms`
   const delay = `${-elapsedMs}ms`
-  const timing = (name: string, easing = 'linear') => ({
-    animation: `${name} ${duration} ${easing} ${delay} 1 both`,
+  const timing = (name: string, easing = 'linear'): CSSProperties => ({
+    animationName: name,
+    animationDuration: duration,
+    animationTimingFunction: easing,
+    animationDelay: delay,
   })
-  const info = modeInfo(pick.picked)
-  const peek = pointAt(target.angle, HOLE_RADIUS)
+  const targetAt = target?.at ?? start
+  const entry = pointAt(targetAngle, ring - HOLE_RY - 2)
 
   return (
     <div
@@ -116,181 +346,333 @@ export function ModePickScreen({ pick }: { readonly pick: ModePickView }) {
       data-testid="mode-pick"
     >
       <style>{KEYFRAMES}</style>
-      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-black/55">
-        Round {pick.roundNumber} · The hamster picks
+      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/45">
+        Round {pick.roundNumber}
       </p>
+      <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 font-mono text-[10px] font-bold uppercase tracking-[0.06em]">
+        {pick.modes.map((mode) => (
+          <li
+            key={mode}
+            className="flex items-center gap-1.5"
+            style={{ color: MODE_VARS[mode]?.ink }}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 12 14"
+              className="h-3 w-2.5"
+              shapeRendering="crispEdges"
+            >
+              <rect x={0} y={0} width={2} height={14} fill="#6b4f36" />
+              <path
+                d="M2 1h4v1h3v1h3v2h-3v1h-3v1h-4Z"
+                style={{ fill: MODE_VARS[mode]?.edge }}
+              />
+            </svg>
+            {modeInfo(mode).name}
+          </li>
+        ))}
+      </ul>
       <svg
-        viewBox="0 0 320 320"
-        className="w-full max-w-[min(20rem,55dvh)]"
+        viewBox={`${-pad} ${-pad} ${SIZE + pad * 2} ${SIZE + pad * 2}`}
+        className="w-full max-w-[min(20rem,52dvh)]"
+        shapeRendering="crispEdges"
         role="img"
-        aria-label={`A hamster runs around a circle of holes and picks ${info.name}.`}
+        aria-label={`A mouse runs to one of ${count} holes and picks ${info.name}.`}
       >
-        <circle cx={CENTER} cy={CENTER} r={150} fill="#efe3cf" />
-        <circle
-          cx={CENTER}
-          cy={CENTER}
-          r={150}
-          fill="none"
-          stroke="#e2d2b6"
-          strokeWidth={4}
+        <defs>
+          <clipPath id={clipId}>
+            <path
+              clipRule="evenodd"
+              d={`M${-pad} ${-pad}H${SIZE + pad}V${SIZE + pad}H${-pad}Z M${targetAt.x - HOLE_RX + 1} ${targetAt.y} a${HOLE_RX - 1} ${HOLE_RY - 1} 0 1 0 ${2 * (HOLE_RX - 1)} 0 a${HOLE_RX - 1} ${HOLE_RY - 1} 0 1 0 ${-2 * (HOLE_RX - 1)} 0Z`}
+            />
+          </clipPath>
+        </defs>
+        <rect
+          x={-pad}
+          y={-pad}
+          width={SIZE + pad * 2}
+          height={SIZE + pad * 2}
+          style={{ fill: 'var(--mp-floor)' }}
         />
+        {seams.map((seam, index) => (
+          <rect
+            key={index}
+            x={seam.x}
+            y={seam.y}
+            width={seam.x === -pad ? SIZE + pad * 2 : CELL}
+            height={seam.x === -pad ? CELL : 20}
+            style={{ fill: seam.fill }}
+          />
+        ))}
         {holes.map((hole, index) => {
-          const at = pointAt(hole.angle, HOLE_RADIUS)
-          const label = { x: at.x, y: at.y + 30 }
-          const picked = hole === target
+          const picked = index === pick.hole
+          const colors = MODE_VARS[hole.mode] ?? MODE_VARS.normal
           return (
-            <g key={index}>
+            <g
+              key={index}
+              className={picked ? undefined : 'mp-anim mp-faded'}
+              style={picked ? undefined : timing('mp-dim')}
+            >
               <g
-                className={picked ? 'hm-anim' : undefined}
-                style={{
-                  transformOrigin: `${at.x}px ${at.y}px`,
-                  ...(picked ? timing('hm-hole', 'ease-out') : {}),
-                }}
+                className={picked ? 'mp-anim' : undefined}
+                style={
+                  picked
+                    ? {
+                        transformOrigin: `${hole.at.x}px ${hole.at.y}px`,
+                        ...timing('mp-gulp', 'ease-out'),
+                      }
+                    : undefined
+                }
               >
-                {picked ? (
-                  <ellipse
-                    className="hm-anim"
-                    cx={at.x}
-                    cy={at.y}
-                    rx={31}
-                    ry={23}
-                    fill="#f5c84c"
-                    style={timing('hm-glow')}
+                {holeCells(hole.at).map((cell) => (
+                  <rect
+                    key={`${cell.x}-${cell.y}`}
+                    x={cell.x}
+                    y={cell.y}
+                    width={CELL}
+                    height={CELL}
+                    style={{ fill: cell.fill }}
                   />
-                ) : null}
-                <ellipse cx={at.x} cy={at.y} rx={26} ry={18} fill="#d9c7a7" />
-                <ellipse
-                  cx={at.x}
-                  cy={at.y + 2}
-                  rx={22}
-                  ry={14}
-                  fill="#3b3127"
-                />
+                ))}
               </g>
+              {picked ? (
+                <g
+                  className="mp-anim mp-final"
+                  style={{
+                    transformOrigin: `${hole.at.x}px ${hole.at.y + 2}px`,
+                    ...timing('mp-eyes'),
+                  }}
+                >
+                  <rect
+                    x={hole.at.x - 8}
+                    y={hole.at.y}
+                    width={4}
+                    height={4}
+                    fill="#f6efe2"
+                  />
+                  <rect
+                    x={hole.at.x + 4}
+                    y={hole.at.y}
+                    width={4}
+                    height={4}
+                    fill="#f6efe2"
+                  />
+                </g>
+              ) : null}
+              <Flag
+                at={hole.at}
+                color={colors.edge}
+                shade={colors.ink}
+                waveDelay={`${-index * 170}ms`}
+                popStyle={
+                  picked
+                    ? {
+                        className: 'mp-anim mp-final',
+                        style: timing('mp-flag-pop', 'ease-out'),
+                      }
+                    : null
+                }
+              />
               <text
-                x={label.x}
-                y={label.y + 4}
+                x={hole.at.x}
+                y={hole.at.y + HOLE_RY + 18}
                 textAnchor="middle"
-                fontSize={12}
-                fontWeight={700}
-                fill={picked ? '#181713' : '#7a6a55'}
+                fontSize={10}
+                fontWeight={800}
+                letterSpacing="0.06em"
+                style={{
+                  fill: colors.ink,
+                  fontFamily: 'var(--font-mono)',
+                  textTransform: 'uppercase',
+                }}
               >
                 {modeInfo(hole.mode).name}
               </text>
             </g>
           )
         })}
-        <g className="hm-moving">
-          <g
-            className="hm-anim"
-            style={{
-              transformOrigin: `${CENTER}px ${CENTER}px`,
-              ['--hm-final' as string]: `${finalAngle}deg`,
-              ...timing('hm-orbit', 'cubic-bezier(0.2, 0.7, 0.3, 1)'),
-            }}
-          >
+        <g className="mp-mouse">
+          {DUST.map((speck, index) => (
+            <rect
+              key={index}
+              className="mp-anim"
+              x={entry.x - 2}
+              y={entry.y - 2}
+              width={4}
+              height={4}
+              style={
+                {
+                  fill: 'var(--mp-dust)',
+                  '--px': px(speck.dx),
+                  '--py': px(speck.dy),
+                  ...timing('mp-dust', 'ease-out'),
+                } as CSSProperties
+              }
+            />
+          ))}
+          <g clipPath={`url(#${clipId})`}>
             <g
-              className="hm-anim"
+              className="mp-anim"
               style={{
-                transformOrigin: `${CENTER}px ${CENTER}px`,
-                ...timing('hm-reach', 'ease-in-out'),
+                ...walkVars,
+                ...timing('mp-walk', 'cubic-bezier(0.45, 0, 0.35, 1)'),
               }}
             >
-              <g style={{ animation: 'hm-bob 260ms ease-in-out infinite' }}>
-                <Hamster />
+              <g style={{ animation: 'mp-scurry 150ms linear infinite' }}>
+                <g transform={`translate(${-PIVOT_X} ${-PIVOT_Y})`}>
+                  <Sprite rows={MOUSE_BODY} />
+                  <g
+                    className="mp-anim"
+                    style={{
+                      transformOrigin: `${PIVOT_X}px ${TAIL_TOP}px`,
+                      ...timing('mp-tail', 'ease-in-out'),
+                    }}
+                  >
+                    <Sprite rows={MOUSE_TAIL} top={TAIL_TOP} />
+                  </g>
+                </g>
               </g>
             </g>
           </g>
           <g
-            className="hm-anim"
-            style={{
-              transformOrigin: `${CENTER}px ${CENTER + 30}px`,
-              ...timing('hm-glass', 'ease-in'),
-            }}
+            className="mp-anim"
+            style={timing('mp-glass', 'cubic-bezier(0.4, 0, 0.7, 1)')}
           >
-            <path
-              d={`M ${CENTER - 44} ${CENTER + 30} A 44 52 0 0 1 ${CENTER + 44} ${CENTER + 30} Z`}
-              fill="rgba(255,255,255,0.28)"
-              stroke="rgba(255,255,255,0.95)"
-              strokeWidth={3}
-            />
-            <path
-              d={`M ${CENTER - 26} ${CENTER - 4} Q ${CENTER - 22} ${CENTER - 18} ${CENTER - 10} ${CENTER - 22}`}
-              fill="none"
-              stroke="rgba(255,255,255,0.9)"
-              strokeWidth={4}
-              strokeLinecap="round"
-            />
-            <ellipse
+            <circle
               cx={CENTER}
-              cy={CENTER + 32}
-              rx={46}
-              ry={6}
-              fill="rgba(60,40,20,0.15)"
+              cy={CENTER}
+              r={32}
+              fill="#dceef5"
+              fillOpacity={0.35}
+              stroke="#ffffff"
+              strokeOpacity={0.9}
+              strokeWidth={3}
+              shapeRendering="geometricPrecision"
             />
-          </g>
-        </g>
-        <g className="hm-still" style={{ display: 'none' }}>
-          <g
-            transform={`translate(${peek.x - CENTER} ${peek.y - CENTER - 10})`}
-          >
-            <Hamster headOnly />
+            <rect
+              x={CENTER - 20}
+              y={CENTER - 20}
+              width={4}
+              height={8}
+              fill="#ffffff"
+              fillOpacity={0.9}
+            />
+            <rect
+              x={CENTER - 16}
+              y={CENTER - 24}
+              width={8}
+              height={4}
+              fill="#ffffff"
+              fillOpacity={0.9}
+            />
           </g>
         </g>
       </svg>
       <div
-        className="hm-anim text-center"
-        style={timing('hm-text', 'ease-out')}
+        className="mp-anim mp-final text-center"
+        style={timing('mp-text', 'ease-out')}
         aria-live="polite"
       >
         <p className="text-2xl font-bold tracking-[-0.02em]">
           Next round: {info.name}
         </p>
-        <p className="text-sm font-semibold text-black/60">{info.line}</p>
+        <p className="text-sm font-semibold text-ink/60">{info.line}</p>
       </div>
     </div>
   )
 }
 
-function Hamster({ headOnly = false }: { readonly headOnly?: boolean }) {
-  const c = CENTER
+function Flag({
+  at,
+  color,
+  shade,
+  waveDelay,
+  popStyle,
+}: {
+  readonly at: Point
+  readonly color: string
+  readonly shade: string
+  readonly waveDelay: string
+  readonly popStyle: {
+    readonly className: string
+    readonly style: CSSProperties
+  } | null
+}) {
+  const poleX = at.x + HOLE_RX + 6
+  const poleTop = at.y - POLE_HEIGHT + 6
   return (
     <g>
-      {headOnly ? null : (
-        <>
-          <ellipse cx={c - 9} cy={c + 17} rx={5} ry={3.5} fill="#e8a39b" />
-          <ellipse cx={c + 9} cy={c + 17} rx={5} ry={3.5} fill="#e8a39b" />
-          <ellipse cx={c} cy={c + 4} rx={22} ry={17} fill="#d9a066" />
-          <ellipse cx={c} cy={c + 8} rx={13} ry={10} fill="#f6e7cf" />
-        </>
-      )}
-      <circle cx={c - 11} cy={c - 14} r={6} fill="#d9a066" />
-      <circle cx={c - 11} cy={c - 14} r={3.2} fill="#f2b7ae" />
-      <circle cx={c + 11} cy={c - 14} r={6} fill="#d9a066" />
-      <circle cx={c + 11} cy={c - 14} r={3.2} fill="#f2b7ae" />
-      <ellipse cx={c} cy={c - 6} rx={15} ry={12} fill="#d9a066" />
-      <ellipse cx={c} cy={c - 2} rx={8} ry={6} fill="#f6e7cf" />
-      <circle cx={c - 6} cy={c - 9} r={2} fill="#181713" />
-      <circle cx={c + 6} cy={c - 9} r={2} fill="#181713" />
-      <circle cx={c - 5.4} cy={c - 9.6} r={0.7} fill="#ffffff" />
-      <circle cx={c + 6.6} cy={c - 9.6} r={0.7} fill="#ffffff" />
-      <ellipse
-        cx={c}
-        cy={c - 4}
-        rx={2}
-        ry={1.4}
-        fill="#e07b86"
-        style={{
-          transformOrigin: `${c}px ${c - 4}px`,
-          animation: 'hm-nose 300ms ease-in-out 2',
-        }}
+      <rect
+        x={poleX - FLAG_PX}
+        y={at.y + 4}
+        width={FLAG_PX * 3}
+        height={FLAG_PX}
+        style={{ fill: 'var(--mp-floor-line)' }}
       />
-      <path
-        d={`M ${c - 3} ${c - 3} L ${c - 13} ${c - 5} M ${c - 3} ${c - 2} L ${c - 13} ${c} M ${c + 3} ${c - 3} L ${c + 13} ${c - 5} M ${c + 3} ${c - 2} L ${c + 13} ${c}`}
-        stroke="#8a6a4a"
-        strokeWidth={0.8}
-        strokeLinecap="round"
-      />
+      <g className={popStyle?.className} style={popStyle?.style}>
+        <rect
+          x={poleX}
+          y={poleTop}
+          width={FLAG_PX}
+          height={POLE_HEIGHT}
+          fill="#6b4f36"
+        />
+        <rect
+          x={poleX - 1}
+          y={poleTop - FLAG_PX}
+          width={FLAG_PX + 2}
+          height={FLAG_PX}
+          fill="#e9c46a"
+        />
+        <g
+          style={{
+            transformOrigin: `${poleX + FLAG_PX}px ${poleTop + 8}px`,
+            animation: `mp-wave 1100ms ease-in-out ${waveDelay} infinite`,
+          }}
+        >
+          {PENNANT_ROWS.map((width, row) => (
+            <rect
+              key={row}
+              x={poleX + FLAG_PX}
+              y={poleTop + row * FLAG_PX}
+              width={width * FLAG_PX}
+              height={FLAG_PX}
+              style={{
+                fill: row === PENNANT_ROWS.length - 1 ? shade : color,
+              }}
+            />
+          ))}
+        </g>
+      </g>
     </g>
+  )
+}
+
+function Sprite({
+  rows,
+  top = 0,
+}: {
+  readonly rows: readonly string[]
+  readonly top?: number
+}) {
+  return (
+    <>
+      {rows.flatMap((row, y) =>
+        [...row].flatMap((key, x) =>
+          key === '.'
+            ? []
+            : [
+                <rect
+                  key={`${x}-${y}`}
+                  x={x * SPRITE_PX}
+                  y={top + y * SPRITE_PX}
+                  width={SPRITE_PX}
+                  height={SPRITE_PX}
+                  fill={MOUSE_COLORS[key]}
+                />,
+              ],
+        ),
+      )}
+    </>
   )
 }

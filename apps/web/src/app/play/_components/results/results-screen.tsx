@@ -40,7 +40,7 @@ export function ResultsScreen({
   const { secondsLeft } = useCountdown(view.phaseDeadlineAtMs, serverNow)
   const next =
     results.nextIsModePick === true
-      ? { button: 'Release the hamster', countdown: 'The hamster picks in' }
+      ? { button: 'Next round', countdown: 'Next round in' }
       : NEXT_LABELS[results.nextPhase]
   const winner = results.winner
 
@@ -61,7 +61,7 @@ export function ResultsScreen({
                   : 'Nobody solved it'}
             </h2>
             {winner && results.shutdownBonus > 0 ? (
-              <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-xl border border-black/10 bg-[#fbf3cf] px-3 py-2 text-sm font-bold">
+              <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-xl border border-ink/10 bg-note px-3 py-2 text-sm font-bold">
                 Shutdown bonus {signedPoints(results.shutdownBonus)}:{' '}
                 {TEAM_NAMES[winner]} ended {TEAM_NAMES[otherTeam(winner)]}’s win
                 streak.
@@ -97,7 +97,7 @@ export function ResultsScreen({
             {TEAM_IDS.map((team) => (
               <div
                 key={team}
-                className="rounded-xl border border-black/10 px-4 py-3 text-white"
+                className="rounded-xl border border-ink/10 px-4 py-3 text-white"
                 style={{ backgroundColor: TEAM_COLORS[team] }}
               >
                 <p className="text-sm font-bold">
@@ -114,7 +114,7 @@ export function ResultsScreen({
         </div>
       </ScrollPane>
 
-      <div className="shrink-0 border-t border-black/10 bg-[#fffdf7] px-4 py-3 sm:px-3">
+      <div className="shrink-0 border-t border-ink/10 bg-surface px-4 py-3 sm:px-3">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-bold" aria-live="off">
             {next.countdown}{' '}
@@ -134,7 +134,7 @@ export function ResultsScreen({
             </Button>
           ) : results.continueHeldBy !== null ? (
             <p
-              className="text-sm font-semibold text-black/65"
+              className="text-sm font-semibold text-ink/65"
               data-testid="surrender-hold"
             >
               {results.continueHeldBy === me.team
@@ -142,7 +142,7 @@ export function ResultsScreen({
                 : `${TEAM_NAMES[results.continueHeldBy]} is voting on a forfeit.`}
             </p>
           ) : (
-            <p className="text-sm text-black/55">The host can skip ahead.</p>
+            <p className="text-sm text-ink/55">The host can skip ahead.</p>
           )}
         </div>
       </div>
@@ -169,7 +169,7 @@ function TeamResult({
       className={cx(SECTION_CLASS, 'sm:overflow-hidden')}
     >
       <header
-        className="flex items-center gap-2 border-b border-black/10 px-4 py-2 text-white"
+        className="flex items-center gap-2 border-b border-ink/10 px-4 py-2 text-white"
         style={{ backgroundColor: TEAM_COLORS[result.team] }}
       >
         <span className="font-bold">
@@ -180,14 +180,14 @@ function TeamResult({
           ) : null}
         </span>
         {won ? (
-          <span className="ml-auto rounded-full bg-[#fbf3cf] px-2 py-0.5 text-xs font-bold text-[#181713]">
+          <span className="ml-auto rounded-full bg-note px-2 py-0.5 text-xs font-bold text-ink">
             Round winner
           </span>
         ) : null}
       </header>
       <div className="grid gap-3 px-4 py-3">
         <div>
-          <p className="text-xs font-semibold text-black/55">
+          <p className="text-xs font-semibold text-ink/55">
             {result.drawerName} drew
           </p>
           <p className="flex flex-wrap items-center gap-2">
@@ -202,7 +202,7 @@ function TeamResult({
               unrated={result.unrated}
               showMultiplier
             />
-            <span className="text-xs font-semibold text-black/50">
+            <span className="text-xs font-semibold text-ink/50">
               {result.packName}
             </span>
           </p>
@@ -227,7 +227,7 @@ function TeamResult({
                 result.unrated,
               ).map((part) => (
                 <div key={part.label} className="flex justify-between gap-2">
-                  <dt className="text-black/65">{part.label}</dt>
+                  <dt className="text-ink/65">{part.label}</dt>
                   <dd className="font-mono font-bold tabular-nums">
                     {signedPoints(part.points)}
                   </dd>
@@ -235,13 +235,13 @@ function TeamResult({
               ))}
               {shutdown > 0 ? (
                 <div className="flex justify-between gap-2">
-                  <dt className="text-black/65">Shutdown bonus</dt>
+                  <dt className="text-ink/65">Shutdown bonus</dt>
                   <dd className="font-mono font-bold tabular-nums">
                     {signedPoints(shutdown)}
                   </dd>
                 </div>
               ) : null}
-              <div className="mt-1 flex justify-between gap-2 border-t-2 border-black/10 pt-1">
+              <div className="mt-1 flex justify-between gap-2 border-t-2 border-ink/10 pt-1">
                 <dt className="font-bold">Round total</dt>
                 <dd className="font-mono text-base font-bold tabular-nums">
                   {signedPoints(total)}
@@ -250,7 +250,7 @@ function TeamResult({
             </dl>
           </div>
         ) : (
-          <p className="text-sm font-semibold text-black/60">
+          <p className="text-sm font-semibold text-ink/60">
             Not solved · 0 points
           </p>
         )}
@@ -277,8 +277,8 @@ function FrenzyResults({
             <div
               key={team}
               className={cx(
-                'rounded-xl border border-black/10 bg-white px-3 py-2',
-                team === myTeam && 'ring-2 ring-black/10',
+                'rounded-xl border border-ink/10 bg-surface px-3 py-2',
+                team === myTeam && 'ring-2 ring-ink/10',
               )}
             >
               <p className="text-sm font-bold">
@@ -293,10 +293,10 @@ function FrenzyResults({
                     className={cx(
                       'rounded-full border px-2 py-0.5 text-xs font-semibold',
                       word.outcome === 'solved'
-                        ? 'border-[#1f9d72]/30 bg-[#e6f5ee] text-[#14563f]'
+                        ? 'border-good/30 bg-good-soft text-good-ink'
                         : word.outcome === 'skipped'
-                          ? 'border-black/10 text-black/45 line-through'
-                          : 'border-black/10 text-black/60',
+                          ? 'border-ink/10 text-ink/45 line-through'
+                          : 'border-ink/10 text-ink/60',
                     )}
                   >
                     {word.term}
@@ -328,7 +328,7 @@ function FrenzyResults({
                       key={team}
                       canvasId={pair.canvasIds[team]}
                       label={`${TEAM_NAMES[team]}'s ${pair.term}`}
-                      className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-black/10 bg-white"
+                      className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-ink/10 bg-surface"
                     />
                   ))}
                 </div>

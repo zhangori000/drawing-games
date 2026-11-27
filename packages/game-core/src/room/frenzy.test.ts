@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { FRENZY_POINTS_PER_BOARD, frenzyListLength } from './frenzy'
-import { MODE_PICK_MS } from './mode-pick'
+import {
+  drawModePickHoles,
+  MODE_PICK_HOLES_PER_MODE,
+  MODE_PICK_MS,
+} from './mode-pick'
+import { Rng } from './rng'
 import { DEFAULT_ROOM_SETTINGS } from './settings'
 import { startHumanRoom, type RoomDriver } from './test-driver'
 import type { TeamId } from '../types'
@@ -160,5 +165,61 @@ describe('the mode pick', () => {
   it('draws no pick for a single mode', () => {
     const driver = startHumanRoom({ seed: 3 })
     expect(driver.state.phase).toBe('word-draft')
+  })
+
+  it('sends every phone the same hole, whose mode is the picked mode', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const driver = startHumanRoom({
+        seed,
+        settings: { roundModes: ['normal', 'frenzy'] },
+      })
+      const pick = driver.view('ana').modePick
+      expect(pick).toBeTruthy()
+      if (!pick) continue
+      expect(pick.holes).toHaveLength(2 * MODE_PICK_HOLES_PER_MODE)
+      expect(pick.holes.filter((mode) => mode === 'normal')).toHaveLength(
+        MODE_PICK_HOLES_PER_MODE,
+      )
+      expect(pick.holes[pick.hole]).toBe(pick.picked)
+      expect(pick.detours).toHaveLength(2)
+      expect(new Set([pick.hole, ...pick.detours]).size).toBe(3)
+      for (const other of ['ben', 'cy', 'di']) {
+        expect(driver.view(other).modePick).toEqual(pick)
+      }
+    }
+  })
+
+  it('picks modes and holes fairly', () => {
+    const modes = ['normal', 'frenzy'] as const
+    const draws = 6000
+    const modeCounts = new Map<string, number>()
+    const holeCounts = Array.from(
+      { length: 2 * MODE_PICK_HOLES_PER_MODE },
+      () => 0,
+    )
+    const firstDetourCounts = [...holeCounts]
+    const layouts = new Set<string>()
+    for (let seed = 0; seed < draws; seed += 1) {
+      const rng = new Rng(seed * 7919 + 17)
+      const picked = rng.pick(modes)
+      const drawn = drawModePickHoles(rng, modes, picked)
+      modeCounts.set(picked, (modeCounts.get(picked) ?? 0) + 1)
+      holeCounts[drawn.hole] = (holeCounts[drawn.hole] ?? 0) + 1
+      const firstDetour = drawn.detours[0] ?? 0
+      firstDetourCounts[firstDetour] = (firstDetourCounts[firstDetour] ?? 0) + 1
+      layouts.add(drawn.holes.join(','))
+    }
+    for (const mode of modes) {
+      const share = (modeCounts.get(mode) ?? 0) / draws
+      expect(share).toBeGreaterThan(0.45)
+      expect(share).toBeLessThan(0.55)
+    }
+    const expected = draws / holeCounts.length
+    for (const count of [...holeCounts, ...firstDetourCounts]) {
+      expect(count).toBeGreaterThan(expected * 0.85)
+      expect(count).toBeLessThan(expected * 1.15)
+    }
+    // Six holes, three per mode: twenty distinct layouts, all of them used.
+    expect(layouts.size).toBe(20)
   })
 })

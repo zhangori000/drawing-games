@@ -50,7 +50,7 @@ export function DrawingScreen({ round }: { readonly round: RoundView }) {
       <button
         type="button"
         onClick={() => setWatching((value) => !value)}
-        className="min-h-11 shrink-0 rounded-xl border border-black/10 bg-white px-3 text-xs font-bold text-[#181713]"
+        className="min-h-11 shrink-0 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-bold text-ink"
       >
         {watchingOpponent ? 'Back to ours' : `Watch ${opponentName}`}
       </button>

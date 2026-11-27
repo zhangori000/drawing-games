@@ -31,7 +31,7 @@ export function Scoreboard({ className }: { readonly className?: string }) {
           <div
             key={team}
             className={cx(
-              'rounded-xl border border-black/10 bg-[#fffdf7] p-2.5',
+              'rounded-xl border border-ink/10 bg-surface p-2.5',
               leader === team && '',
             )}
           >
@@ -44,7 +44,7 @@ export function Scoreboard({ className }: { readonly className?: string }) {
                 {TEAM_NAMES[team]}
               </span>
               {me.team === team ? (
-                <span className="text-[10px] font-bold uppercase text-black/45">
+                <span className="text-[10px] font-bold uppercase text-ink/45">
                   You
                 </span>
               ) : null}
@@ -53,7 +53,7 @@ export function Scoreboard({ className }: { readonly className?: string }) {
               {info.score}
               <span className="sr-only"> points</span>
             </p>
-            <p className="text-xs font-semibold text-black/55">
+            <p className="text-xs font-semibold text-ink/55">
               {plural(info.roundsWon, 'round')} won
             </p>
             <ul className="mt-1.5 grid gap-0.5 text-xs">

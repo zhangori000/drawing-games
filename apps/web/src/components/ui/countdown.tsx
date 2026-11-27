@@ -64,10 +64,10 @@ export function Countdown({
       role="timer"
       aria-label={`${label}: ${secondsLeft} seconds`}
       className={cx(
-        'grid min-w-16 place-items-center rounded-full border border-black/10 px-3 py-1.5 font-mono text-base font-bold tabular-nums transition-colors',
+        'grid min-w-16 place-items-center rounded-full border border-ink/10 px-3 py-1.5 font-mono text-base font-bold tabular-nums transition-colors',
         urgent
-          ? 'animate-urgent-pulse bg-[#ff6b4a] text-[#181713] motion-reduce:animate-none'
-          : 'bg-white text-[#181713]',
+          ? 'animate-urgent-pulse bg-alert text-on-alert motion-reduce:animate-none'
+          : 'bg-surface text-ink',
         className,
       )}
     >

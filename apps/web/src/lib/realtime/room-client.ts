@@ -62,6 +62,7 @@ export interface RoomActions {
   updateSettings(patch: RoomSettingsPatch): Promise<void>
   addBot(team: TeamId): Promise<void>
   removeMember(memberId: string): Promise<void>
+  makeHost(memberId: string): Promise<void>
   start(): Promise<void>
   selectWord(optionId: string): Promise<void>
   highlightWord(optionId: string | null): Promise<void>
@@ -420,6 +421,7 @@ export class RoomClient {
       addBot: (team) => this.run({ type: 'lobby.bot.add', team }),
       removeMember: (memberId) =>
         this.run({ type: 'lobby.member.remove', memberId }),
+      makeHost: (memberId) => this.run({ type: 'lobby.host', memberId }),
       start: () => this.run({ type: 'match.start' }),
       selectWord: (optionId) => this.run({ type: 'draft.select', optionId }),
       highlightWord: (optionId) =>

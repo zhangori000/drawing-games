@@ -29,7 +29,7 @@ export const PAGE_CLASS =
   'mx-auto grid w-full max-w-5xl gap-2 py-3 sm:gap-4 sm:px-3 sm:py-6'
 export const INSET_CLASS = 'px-4 sm:px-1'
 export const SECTION_CLASS =
-  'border-y border-black/10 bg-[#fffdf7] sm:rounded-xl sm:border'
+  'border-y border-ink/10 bg-surface sm:rounded-xl sm:border'
 
 export function Card({
   children,
@@ -62,7 +62,7 @@ export function Eyebrow({
   return (
     <p
       className={cx(
-        'font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-black/55',
+        'font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-ink/55',
         className,
       )}
     >

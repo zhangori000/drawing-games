@@ -105,7 +105,7 @@ export function GameViewport({ children, className }: GameViewportProps) {
           data-keyboard-open={state.keyboardOpen || undefined}
           data-keyboard-shown={state.keyboardShown || undefined}
           className={cx(
-            'fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-[#f5f0e8] text-[#181713] will-change-transform',
+            'fixed inset-x-0 top-0 flex h-dvh flex-col overflow-hidden bg-paper text-ink will-change-transform',
             className,
           )}
           style={{

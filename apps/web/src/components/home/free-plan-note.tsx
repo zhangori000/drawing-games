@@ -29,14 +29,14 @@ export function FreePlanNote() {
 
   const href = donationUrl()
   return (
-    <p className="mt-6 min-h-18 text-sm leading-6 text-black/55 sm:min-h-12">
+    <p className="mt-6 min-h-18 text-sm leading-6 text-ink/55 sm:min-h-12">
       {note.before}
       {href ? (
         <a
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="underline underline-offset-4 hover:text-[#181713]"
+          className="underline underline-offset-4 hover:text-ink"
         >
           {note.linkText}
         </a>

@@ -25,6 +25,31 @@ describe('room routes', () => {
 		}
 	});
 
+	it('creates a room with the asked round modes and lets the host switch to Frenzy only', async () => {
+		const response = await fetchWorker('/rooms?modes=frenzy,normal', { method: 'POST' });
+		expect(response.status).toBe(201);
+		const { roomCode } = (await response.json()) as { roomCode: string };
+		const host = await joinRoom(roomCode, 'Ana');
+		try {
+			expect((await host.view()).settings.roundModes).toEqual(['normal', 'frenzy']);
+			await run(host, { type: 'lobby.settings', patch: { roundModes: ['frenzy'] } });
+			expect((await host.view((view) => view.settings.roundModes?.length === 1, 'Frenzy only')).settings.roundModes).toEqual(['frenzy']);
+		} finally {
+			host.close();
+		}
+	});
+
+	it('ignores a modes list that names an unknown mode', async () => {
+		const response = await fetchWorker('/rooms?modes=frenzy,sprint', { method: 'POST' });
+		const { roomCode } = (await response.json()) as { roomCode: string };
+		const host = await joinRoom(roomCode, 'Ana');
+		try {
+			expect((await host.view()).settings.roundModes).toEqual(['normal']);
+		} finally {
+			host.close();
+		}
+	});
+
 	it('lists who is on each team, in join order, for the join screen', async () => {
 		const roomCode = await createRoom();
 		const host = await joinRoom(roomCode, 'Ana');

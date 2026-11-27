@@ -13,6 +13,7 @@ import {
   colorName,
   type DrawingTool,
 } from './palette'
+import { CustomColors } from './custom-colors'
 
 export type DrawingToolbarLayout = 'strip' | 'rows' | 'panel'
 
@@ -174,8 +175,8 @@ export function DrawingToolbar({
         'flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 text-sm font-bold transition disabled:pointer-events-none disabled:opacity-35',
         layout === 'panel' ? 'px-2' : 'px-3',
         confirmingClear
-          ? 'border-[#181713] bg-[#ff6b4a] text-[#181713]'
-          : 'border-transparent bg-black/5 hover:bg-black/10',
+          ? 'border-ink bg-alert text-on-alert'
+          : 'border-transparent bg-ink/5 hover:bg-ink/10',
       )}
     >
       <TrashIcon width={18} height={18} />
@@ -293,13 +294,13 @@ export function DrawingToolbar({
               aria-label={swatchLabel(swatch.name, index)}
               title={swatch.name}
               onClick={() => onColorChange(swatch.value)}
-              className="grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35"
+              className="grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35"
             >
               <span
                 className={cx(
-                  'block rounded-full border border-black/10 transition-transform',
+                  'block rounded-full border border-ink/10 transition-transform',
                   selected
-                    ? 'size-8 scale-100 ring-1 ring-black/10 ring-offset-2 ring-offset-[#f5f0e8]'
+                    ? 'size-8 scale-100 ring-1 ring-ink/10 ring-offset-2 ring-offset-paper'
                     : 'size-7',
                 )}
                 style={{ backgroundColor: swatch.value }}
@@ -307,6 +308,12 @@ export function DrawingToolbar({
             </button>
           )
         })}
+        <CustomColors
+          color={color}
+          tool={tool}
+          onColorChange={onColorChange}
+          size="strip"
+        />
       </div>
 
       <Divider />
@@ -387,7 +394,7 @@ function SizeButtons({
             onWidthChange(size.value)
             onPicked?.()
           }}
-          className="grid size-11 shrink-0 place-items-center rounded-xl border-2 border-transparent transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 aria-pressed:border-[#181713] aria-pressed:bg-white"
+          className="grid size-11 shrink-0 place-items-center rounded-xl border-2 border-transparent transition hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 aria-pressed:border-ink aria-pressed:bg-surface"
         >
           <SizeDot index={index} color={color} tool={tool} />
         </button>
@@ -450,7 +457,7 @@ function SizePicker({
         aria-expanded={open}
         aria-controls={popoverId}
         onClick={() => setOpen((value) => !value)}
-        className={open ? 'border-[#181713]! bg-white!' : undefined}
+        className={open ? 'border-ink! bg-surface!' : undefined}
       >
         <SizeDot index={index} color={sizeProps.color} tool={sizeProps.tool} />
       </IconButton>
@@ -458,7 +465,7 @@ function SizePicker({
         <div
           id={popoverId}
           className={cx(
-            'absolute z-30 flex w-max justify-center rounded-xl border border-black/10 bg-[#fffdf7] p-1',
+            'absolute z-30 flex w-max justify-center rounded-xl border border-ink/10 bg-surface p-1',
             popoverClassName,
           )}
         >
@@ -495,25 +502,31 @@ function ColorSlider({
             aria-label={swatchLabel(swatch.name, index)}
             title={swatch.name}
             onClick={() => onColorChange(swatch.value)}
-            className="grid size-10 shrink-0 snap-start place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#5c4cf2]/35"
+            className="grid size-10 shrink-0 snap-start place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/35"
           >
             <span
               className={cx(
-                'block size-7 rounded-full border border-black/10',
+                'block size-7 rounded-full border border-ink/10',
                 selected &&
-                  'ring-1 ring-black/10 ring-offset-2 ring-offset-[#fffdf7]',
+                  'ring-1 ring-ink/10 ring-offset-2 ring-offset-surface',
               )}
               style={{ backgroundColor: swatch.value }}
             />
           </button>
         )
       })}
+      <CustomColors
+        color={color}
+        tool={tool}
+        onColorChange={onColorChange}
+        size="slider"
+      />
     </div>
   )
 }
 
 function Divider() {
   return (
-    <span aria-hidden="true" className="mx-0.5 h-8 w-px shrink-0 bg-black/15" />
+    <span aria-hidden="true" className="mx-0.5 h-8 w-px shrink-0 bg-ink/15" />
   )
 }

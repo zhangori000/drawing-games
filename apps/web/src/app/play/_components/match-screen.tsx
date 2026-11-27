@@ -97,7 +97,7 @@ function announcement(view: RoomView): string {
 function ReconnectingBanner() {
   return (
     <div role="status" className="flex justify-center">
-      <p className="flex items-center gap-2 rounded-full border border-black/10 bg-[#fbf3cf] px-4 py-2 text-sm font-bold">
+      <p className="flex items-center gap-2 rounded-full border border-ink/10 bg-note px-4 py-2 text-sm font-bold">
         <Spinner />
         Reconnecting… your seat is saved
       </p>
@@ -107,7 +107,7 @@ function ReconnectingBanner() {
 
 function Waiting() {
   return (
-    <div className="grid flex-1 place-items-center text-sm font-semibold text-black/55">
+    <div className="grid flex-1 place-items-center text-sm font-semibold text-ink/55">
       <p className="flex items-center gap-2">
         <Spinner /> Waiting for the room…
       </p>

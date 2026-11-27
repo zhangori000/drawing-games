@@ -22,7 +22,7 @@ import {
   isFrenzyRound,
   openBoards,
 } from './frenzy'
-import { MODE_PICK_MS } from './mode-pick'
+import { legacyModePickHoles, MODE_PICK_MS } from './mode-pick'
 import type { TeamId, TeamScores } from '../types'
 import { otherTeam } from '../types'
 import { matchCreditFor } from './account-effects'
@@ -58,6 +58,8 @@ import {
   twoThirdsNeeded,
 } from './selectors'
 import type {
+  ModePickState,
+  ModePickView,
   MyFrenzyView,
   DraftOption,
   DraftOptionView,
@@ -943,13 +945,26 @@ export function projectView(
         : null,
     modePick:
       phase === 'mode-pick' && match?.modePick
-        ? {
-            roundNumber: match.modePick.roundNumber,
-            modes: match.modePick.modes,
-            picked: match.modePick.picked,
-            startedAtMs: match.modePick.startedAtMs,
-            durationMs: MODE_PICK_MS,
-          }
+        ? modePickView(match.modePick)
         : null,
+  }
+}
+
+function modePickView(pick: ModePickState): ModePickView {
+  const legacy =
+    pick.holes === undefined ||
+    pick.hole === undefined ||
+    pick.detours === undefined
+      ? legacyModePickHoles(pick)
+      : null
+  return {
+    roundNumber: pick.roundNumber,
+    modes: pick.modes,
+    picked: pick.picked,
+    startedAtMs: pick.startedAtMs,
+    durationMs: MODE_PICK_MS,
+    holes: legacy?.holes ?? pick.holes ?? [],
+    hole: legacy?.hole ?? pick.hole ?? 0,
+    detours: legacy?.detours ?? pick.detours ?? [],
   }
 }

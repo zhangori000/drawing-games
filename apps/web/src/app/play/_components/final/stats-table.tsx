@@ -21,11 +21,11 @@ export function StatsTable({
     left.team === right.team ? 0 : left.team === 'A' ? -1 : 1,
   )
   return (
-    <div className="overflow-x-auto overscroll-x-contain border-y border-black/10 bg-[#fffdf7] sm:rounded-xl sm:border">
+    <div className="overflow-x-auto overscroll-x-contain border-y border-ink/10 bg-surface sm:rounded-xl sm:border">
       <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
         <caption className="sr-only">Per-player stats for this match</caption>
         <thead>
-          <tr className="border-b border-black/10 font-mono text-[11px] uppercase tracking-[0.12em] text-black/55">
+          <tr className="border-b border-ink/10 font-mono text-[11px] uppercase tracking-[0.12em] text-ink/55">
             <th scope="col" className="px-3 py-2">
               Player
             </th>
@@ -69,9 +69,9 @@ export function StatsTable({
                 key={member.memberId}
                 data-left={member.left ? 'true' : undefined}
                 className={cx(
-                  'border-b border-black/10 last:border-b-0',
-                  member.memberId === myId && 'bg-[#fbf3cf]/50',
-                  member.left && 'text-black/70',
+                  'border-b border-ink/10 last:border-b-0',
+                  member.memberId === myId && 'bg-note/50',
+                  member.left && 'text-ink/70',
                 )}
               >
                 <th scope="row" className="px-3 py-2 font-bold">
@@ -87,14 +87,14 @@ export function StatsTable({
                       {member.displayName}
                     </span>
                     {member.kind === 'bot' ? (
-                      <span className="rounded-full bg-[#181713] px-1.5 text-[10px] font-bold uppercase text-white">
+                      <span className="rounded-full bg-ink px-1.5 text-[10px] font-bold uppercase text-paper">
                         Bot
                       </span>
                     ) : null}
                     {member.left ? (
                       <span
                         data-testid="left-tag"
-                        className="shrink-0 rounded-full border border-black/40 px-1.5 text-[10px] font-bold uppercase text-black/70"
+                        className="shrink-0 rounded-full border border-ink/40 px-1.5 text-[10px] font-bold uppercase text-ink/70"
                       >
                         Left
                       </span>

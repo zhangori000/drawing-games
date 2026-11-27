@@ -75,10 +75,10 @@ export function DraftScreen({ round }: { readonly round: RoundView }) {
           {secondsLeft !== null && !isPhoneLayout ? (
             <p
               className={cx(
-                'rounded-xl border border-black/10 px-4 py-2 font-mono text-2xl font-bold tabular-nums',
+                'rounded-xl border border-ink/10 px-4 py-2 font-mono text-2xl font-bold tabular-nums',
                 urgent
-                  ? 'animate-urgent-pulse bg-[#ff6b4a] text-[#181713] motion-reduce:animate-none'
-                  : 'bg-white',
+                  ? 'animate-urgent-pulse bg-alert text-on-alert motion-reduce:animate-none'
+                  : 'bg-surface',
               )}
               aria-hidden="true"
             >
@@ -184,8 +184,8 @@ function WatchTheOtherDrawerPick({
                 className={cx(
                   'flex min-h-16 items-center gap-2 rounded-xl border px-3 py-2 transition',
                   card.highlighted
-                    ? 'border-[#5c4cf2] bg-[#fbf3cf] ring-4 ring-[#5c4cf2]/40'
-                    : 'border-black/10 bg-[#fffdf7]',
+                    ? 'border-accent bg-note ring-4 ring-accent/40'
+                    : 'border-ink/10 bg-surface',
                   consideredCard && !card.highlighted && 'opacity-55',
                 )}
               >
@@ -198,7 +198,7 @@ function WatchTheOtherDrawerPick({
                     {card.highlighted ? (
                       <span
                         aria-hidden="true"
-                        className="rounded-full bg-[#5c4cf2] px-2 py-0.5 text-[11px] font-bold text-white"
+                        className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent"
                       >
                         {pickerName} is looking at this
                       </span>
@@ -233,8 +233,8 @@ function ScoreMultiplierPill({
       className={cx(
         'shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-bold',
         multipliesScore(difficulty)
-          ? 'bg-[#181713] text-[#fbf3cf]'
-          : 'bg-black/5 text-black/55',
+          ? 'bg-ink text-note'
+          : 'bg-ink/5 text-ink/55',
       )}
     >
       {difficultyMultiplierLabel(difficulty)}
@@ -253,8 +253,8 @@ function DrawerDraft({
 }) {
   if (mine.chosen && mine.word) {
     return (
-      <Card className="grid gap-2 bg-[#fbf3cf]">
-        <p className="text-sm font-bold text-black/60">You’ll draw</p>
+      <Card className="grid gap-2 bg-note">
+        <p className="text-sm font-bold text-ink/60">You’ll draw</p>
         <p className="flex flex-wrap items-center gap-3">
           <strong
             data-testid="drawer-word"
@@ -269,7 +269,7 @@ function DrawerDraft({
             size="md"
           />
         </p>
-        <p className="text-sm text-black/60">
+        <p className="text-sm text-ink/60">
           Waiting for the other drawer to pick.
         </p>
       </Card>
@@ -282,12 +282,12 @@ function DrawerDraft({
     <div className={cx(INSET_CLASS, 'grid', isPhoneLayout ? 'gap-2' : 'gap-3')}>
       {isPhoneLayout ? (
         oneWordForBothTeams ? null : (
-          <p className="text-sm leading-5 text-black/65">
+          <p className="text-sm leading-5 text-ink/65">
             Tap a word to pick it.
           </p>
         )
       ) : (
-        <p className="text-sm leading-6 text-black/65">{keyboardHint}</p>
+        <p className="text-sm leading-6 text-ink/65">{keyboardHint}</p>
       )}
       <DraftCards
         options={mine.options ?? []}
@@ -335,7 +335,7 @@ function OpponentDraft({ opponent }: { readonly opponent: OpponentRoundView }) {
         className="flex flex-wrap items-center gap-2 text-base font-bold"
       >
         <span
-          className="inline-flex items-center gap-1 rounded-full border border-black/10 px-2 py-0.5 text-sm text-white"
+          className="inline-flex items-center gap-1 rounded-full border border-ink/10 px-2 py-0.5 text-sm text-white"
           style={{ backgroundColor: TEAM_COLORS[opponent.team] }}
         >
           <span aria-hidden="true">{TEAM_SYMBOLS[opponent.team]}</span>
@@ -352,7 +352,7 @@ function OpponentDraft({ opponent }: { readonly opponent: OpponentRoundView }) {
           {opponent.options.map((option) => (
             <li
               key={`${option.term}-${option.difficulty}`}
-              className="flex items-center gap-2 rounded-xl border-2 border-black/15 bg-white px-3 py-2 text-sm font-bold"
+              className="flex items-center gap-2 rounded-xl border-2 border-ink/15 bg-surface px-3 py-2 text-sm font-bold"
             >
               {option.term}
               <span className="sr-only">
@@ -364,7 +364,7 @@ function OpponentDraft({ opponent }: { readonly opponent: OpponentRoundView }) {
         </ul>
       ) : null}
       {swapCount > 0 ? (
-        <p className="mt-2 text-sm text-black/55">
+        <p className="mt-2 text-sm text-ink/55">
           {plural(swapCount, 'card')} swapped
         </p>
       ) : null}

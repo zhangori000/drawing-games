@@ -13,8 +13,8 @@ export interface GuessFeedProps {
 }
 
 const VERDICT_BADGES = {
-  close: { text: 'So close', className: 'bg-[#fbf3cf] text-[#181713]' },
-  partial: { text: 'Part right', className: 'bg-[#ffe3a3] text-[#5c3d00]' },
+  close: { text: 'So close', className: 'bg-note text-ink' },
+  partial: { text: 'Part right', className: 'bg-alert-soft text-alert-ink' },
 } as const
 
 export function GuessFeed({
@@ -29,7 +29,7 @@ export function GuessFeed({
   return (
     <section aria-label={label} className="flex min-h-0 flex-1 flex-col">
       {compact ? null : (
-        <h2 className="mb-1.5 shrink-0 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-black/55">
+        <h2 className="mb-1.5 shrink-0 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-ink/55">
           {label}
         </h2>
       )}
@@ -50,7 +50,7 @@ export function GuessFeed({
           ))}
         </ol>
         {guesses.length === 0 && !notice ? (
-          <p className={cx('text-black/45', compact ? 'text-xs' : 'text-sm')}>
+          <p className={cx('text-ink/45', compact ? 'text-xs' : 'text-sm')}>
             {emptyText}
           </p>
         ) : null}
@@ -71,7 +71,7 @@ function GuessRow({
     return (
       <li
         className={cx(
-          'flex items-center gap-1.5 rounded-lg border border-black/10 bg-[#1f9d72] px-2 font-bold text-white',
+          'flex items-center gap-1.5 rounded-lg border border-ink/10 bg-good px-2 font-bold text-white',
           compact ? 'py-0 text-xs' : 'py-1 text-sm',
         )}
       >
@@ -89,13 +89,13 @@ function GuessRow({
       )}
     >
       <span className="shrink-0 font-bold">{who}</span>
-      <span className="min-w-0 [overflow-wrap:anywhere] text-black/75">
+      <span className="min-w-0 [overflow-wrap:anywhere] text-ink/75">
         {guess.text}
       </span>
       {badge ? (
         <span
           className={cx(
-            'shrink-0 rounded-full border border-[#181713] px-1.5 text-[10px] font-bold uppercase tracking-wider',
+            'shrink-0 rounded-full border border-ink px-1.5 text-[10px] font-bold uppercase tracking-wider',
             badge.className,
           )}
         >
@@ -117,7 +117,7 @@ export function PresenceNote({
     <span
       data-testid="presence-note"
       className={cx(
-        'rounded-lg bg-[#ffd9cf] px-2 py-0.5 text-xs font-bold text-[#181713]',
+        'rounded-lg bg-alert-soft px-2 py-0.5 text-xs font-bold text-ink',
         'leading-4',
         wrap && 'block',
       )}
@@ -141,7 +141,7 @@ export function LatestTeamGuess({
     return (
       <span
         data-testid="latest-team-guess"
-        className="[overflow-wrap:anywhere] px-1 text-xs font-bold text-[#1f9d72]"
+        className="[overflow-wrap:anywhere] px-1 text-xs font-bold text-good"
       >
         ✓ {latest.memberName} guessed it!
       </span>
@@ -153,7 +153,7 @@ export function LatestTeamGuess({
       className="flex min-w-0 items-baseline gap-1.5 px-1 text-xs"
     >
       <span className="shrink-0 font-bold">{latest.memberName}</span>
-      <span className="min-w-0 [overflow-wrap:anywhere] text-black/75">
+      <span className="min-w-0 [overflow-wrap:anywhere] text-ink/75">
         {latest.text}
       </span>
     </span>

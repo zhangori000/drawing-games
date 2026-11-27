@@ -49,7 +49,7 @@ function isCoarsePointer(): boolean {
 }
 
 function readPreference(): boolean {
-  return compactKeyboardChoice() ?? isCoarsePointer()
+  return compactKeyboardChoice() ?? false
 }
 
 const serverFalse = () => false

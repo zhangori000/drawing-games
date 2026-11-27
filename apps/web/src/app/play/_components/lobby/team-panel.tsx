@@ -14,7 +14,11 @@ import { Button } from '@/components/ui/button'
 import { cx } from '@/components/ui/cx'
 import { IconButton } from '@/components/ui/icon-button'
 import { Modal } from '@/components/ui/modal'
-import { TEAM_COLORS, TeamBadge } from '@/components/ui/team-badge'
+import {
+  TEAM_COLORS,
+  TEAM_SOFT_COLORS,
+  TeamBadge,
+} from '@/components/ui/team-badge'
 
 import { useMembers, useRoomSession } from '../room-session'
 import { SECTION_CLASS } from '../shared/layout'
@@ -39,16 +43,16 @@ export function TeamPanel({ team }: { readonly team: TeamId }) {
       className={cx(SECTION_CLASS, 'flex flex-col sm:overflow-hidden')}
     >
       <header
-        className="flex flex-wrap items-center gap-2 border-b border-black/10 px-4 py-2"
-        style={{ backgroundColor: `${TEAM_COLORS[team]}22` }}
+        className="flex flex-wrap items-center gap-2 border-b border-ink/10 px-4 py-2"
+        style={{ backgroundColor: TEAM_SOFT_COLORS[team] }}
       >
         <h2 id={headingId} className="flex items-center gap-2">
           <TeamBadge team={team} />
-          <span className="font-mono text-sm font-bold tabular-nums text-black/60">
+          <span className="font-mono text-sm font-bold tabular-nums text-ink/60">
             {members.length}/{MAX_MEMBERS_PER_TEAM}
           </span>
           {mine ? (
-            <span className="text-xs font-bold text-black/55">Your team</span>
+            <span className="text-xs font-bold text-ink/55">Your team</span>
           ) : null}
         </h2>
         <div className="ml-auto flex flex-wrap gap-2">
@@ -94,7 +98,7 @@ export function TeamPanel({ team }: { readonly team: TeamId }) {
           />
         ))}
         {members.length < MIN_MEMBERS_PER_TEAM ? (
-          <li className="px-2 py-2 text-sm text-black/50">
+          <li className="px-2 py-2 text-sm text-ink/50">
             {members.length === 0
               ? `Nobody on ${TEAM_NAMES[team]} yet.`
               : `${TEAM_NAMES[team]} needs ${MIN_MEMBERS_PER_TEAM - members.length} more.`}
@@ -155,13 +159,13 @@ function MemberRow({
       data-kind={member.kind}
       className={cx(
         'flex min-h-12 items-center gap-2 rounded-xl px-2 py-1.5',
-        isMe && 'bg-[#fbf3cf]/60',
+        isMe && 'bg-note/60',
         !member.connected && 'opacity-55',
       )}
     >
       <span
         aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full border border-black/10 text-sm font-bold text-white"
+        className="grid size-9 shrink-0 place-items-center rounded-full border border-ink/10 text-sm font-bold text-white"
         style={{ backgroundColor: TEAM_COLORS[member.team] }}
       >
         {bot ? '🤖' : member.displayName.slice(0, 1).toUpperCase() || '?'}
@@ -172,7 +176,7 @@ function MemberRow({
             {member.displayName}
           </span>
           {isMe ? (
-            <span className="shrink-0 text-xs font-bold text-black/50">
+            <span className="shrink-0 text-xs font-bold text-ink/50">
               (you)
             </span>
           ) : null}
@@ -189,8 +193,8 @@ function MemberRow({
           className={cx(
             'shrink-0 rounded-full border-2 px-2 py-0.5 text-xs font-bold',
             member.ready
-              ? 'border-[#181713] bg-[#1f9d72] text-white'
-              : 'border-black/15 text-black/50',
+              ? 'border-ink bg-good text-white'
+              : 'border-ink/15 text-ink/50',
           )}
         >
           {member.ready ? '✓ Ready' : 'Not ready'}
@@ -198,6 +202,21 @@ function MemberRow({
       )}
       {me.isHost && !isMe ? (
         <span className="flex shrink-0 gap-1">
+          {bot ? null : (
+            <IconButton
+              label={`Make ${member.displayName} the host`}
+              disabled={pending.has(`host-${member.id}`)}
+              onClick={() =>
+                void pending.run(`host-${member.id}`, () =>
+                  actions.makeHost(member.id),
+                )
+              }
+            >
+              <span aria-hidden="true" className="text-base leading-none">
+                👑
+              </span>
+            </IconButton>
+          )}
           <IconButton
             label={`Move ${member.displayName} to ${TEAM_NAMES[target]}`}
             disabled={pending.has(`move-${member.id}`)}
@@ -227,10 +246,10 @@ function MemberRow({
 }
 
 const TAG_TONES = {
-  lime: 'border-[#181713] bg-[#fbf3cf] text-[#181713]',
-  ink: 'border-black/10 bg-black/5 text-black/60',
-  violet: 'border-[#5c4cf2] bg-[#ded9ff] text-[#2d2190]',
-  plain: 'border-black/20 bg-white text-black/60',
+  lime: 'border-ink bg-note text-ink',
+  ink: 'border-ink/10 bg-ink/5 text-ink/60',
+  violet: 'border-accent bg-accent/12 text-accent',
+  plain: 'border-ink/20 bg-surface text-ink/60',
 } as const
 
 function Tag({

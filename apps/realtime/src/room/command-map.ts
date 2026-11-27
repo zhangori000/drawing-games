@@ -30,6 +30,8 @@ export function mapMemberCommand(command: MemberCommand, memberId: string): Mapp
 			return room({ type: 'lobby.add-bot', actorId, team: command.team });
 		case 'lobby.member.remove':
 			return room({ type: 'lobby.remove-member', actorId, memberId: command.memberId });
+		case 'lobby.host':
+			return room({ type: 'lobby.set-host', actorId, memberId: command.memberId });
 		case 'match.start':
 			return room({ type: 'match.start', actorId });
 		case 'round.continue':

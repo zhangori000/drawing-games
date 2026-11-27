@@ -3,13 +3,14 @@ import Link from 'next/link'
 import { AccountChip } from '@/components/home/account-chip'
 import { FreePlanNote } from '@/components/home/free-plan-note'
 import { HomeActions } from '@/components/home/home-actions'
+import { ThemeToggle } from '@/components/theme/theme-toggle'
 
 const FOOTER_LINK_CLASS =
-  'inline-flex min-h-11 items-center underline-offset-4 hover:text-[#181713] hover:underline'
+  'inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline'
 
 export default function Home() {
   return (
-    <main className="flex min-h-dvh flex-col bg-[#f5f0e8] text-[#181713]">
+    <main className="flex min-h-dvh flex-col bg-paper text-ink">
       <header className="mx-auto flex w-full max-w-xl items-center justify-between gap-3 px-4 py-3">
         <Link
           href="/"
@@ -17,18 +18,21 @@ export default function Home() {
         >
           <span
             aria-hidden="true"
-            className="grid size-9 place-items-center rounded-xl bg-[#181713] text-lg text-[#fbf3cf]"
+            className="grid size-9 place-items-center rounded-xl bg-ink text-lg text-note"
           >
             D
           </span>
           <span>drawing.games</span>
         </Link>
-        <AccountChip />
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <AccountChip />
+        </div>
       </header>
 
       <section className="mx-auto w-full max-w-xl flex-1 px-4 pb-10 pt-6 sm:pt-16">
         <h1 className="text-4xl font-bold tracking-[-0.04em]">Dual Draw</h1>
-        <p className="mt-2 text-base leading-7 text-black/65">
+        <p className="mt-2 text-base leading-7 text-ink/65">
           A drawing game for two teams.
         </p>
         <div className="mt-6">
@@ -37,7 +41,7 @@ export default function Home() {
         <FreePlanNote />
       </section>
 
-      <footer className="mx-auto w-full max-w-xl px-4 pb-4 text-sm text-black/60">
+      <footer className="mx-auto w-full max-w-xl px-4 pb-4 text-sm text-ink/60">
         <nav aria-label="Tools" className="flex flex-wrap gap-x-5">
           <Link href="/me" className={FOOTER_LINK_CLASS}>
             Your stats

@@ -16,6 +16,7 @@ import { Countdown } from '@/components/ui/countdown'
 import { cx } from '@/components/ui/cx'
 import { IconButton } from '@/components/ui/icon-button'
 import { Modal } from '@/components/ui/modal'
+import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
 
 import {
@@ -53,7 +54,7 @@ export function TopBar() {
     <header
       data-testid="top-bar"
       className={cx(
-        'relative z-10 flex shrink-0 items-center gap-1 border-b border-black/10 bg-[#fffdf7] px-2 sm:gap-3 sm:px-4',
+        'relative z-10 flex shrink-0 items-center gap-1 border-b border-ink/10 bg-surface px-2 sm:gap-3 sm:px-4',
         slim ? 'h-11' : 'h-14',
         hidden && 'hidden',
       )}
@@ -78,6 +79,7 @@ export function TopBar() {
         <span className="hidden sm:inline">{phaseLabel(view)}</span>
       </p>
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+        {view.phase === 'lobby' ? <ThemeToggle /> : null}
         <DevSkipButton />
         <Countdown
           deadlineAtMs={view.phaseDeadlineAtMs}
@@ -118,7 +120,7 @@ const DEV_OUTCOME_PHASES: ReadonlySet<RoomPhase> = new Set([
 ])
 
 const DEV_MENU_ITEM_CLASS =
-  'min-h-11 rounded-md px-3 text-left text-sm font-bold text-[#181713] hover:bg-black/5 focus-visible:bg-black/5 focus-visible:outline-none'
+  'min-h-11 rounded-md px-3 text-left text-sm font-bold text-ink hover:bg-ink/5 focus-visible:bg-ink/5 focus-visible:outline-none'
 
 function DevSkipButton() {
   const { view, me, actions, pending } = useRoomSession()
@@ -146,7 +148,7 @@ function DevSkipButton() {
           if (canDecide) setOpenPhase(open ? null : view.phase)
           else run()
         }}
-        className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-dashed border-black/40 px-1.5 text-xs font-bold text-black/70 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 disabled:opacity-50"
+        className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-dashed border-ink/40 px-1.5 text-xs font-bold text-ink/70 transition hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 disabled:opacity-50"
       >
         <span aria-hidden="true">⏭</span>
         <span aria-hidden="true" className="hidden sm:inline">
@@ -159,7 +161,7 @@ function DevSkipButton() {
           role="menu"
           aria-label="Dev: skip ahead"
           data-testid="dev-skip-menu"
-          className="absolute right-2 top-full z-40 mt-1 grid w-60 max-w-[calc(100vw-1rem)] gap-0.5 rounded-lg border border-dashed border-black/40 bg-white p-1 shadow-lg"
+          className="absolute right-2 top-full z-40 mt-1 grid w-60 max-w-[calc(100vw-1rem)] gap-0.5 rounded-lg border border-dashed border-ink/40 bg-surface p-1 shadow-lg"
         >
           <button
             type="button"
@@ -242,12 +244,10 @@ function InviteChip({
       aria-label={`Room ${roomCode}. Copy invite link`}
       title="Copy invite link"
       className={cx(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-black/10 px-2.5 font-mono text-sm font-bold tracking-[0.12em] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 max-sm:px-2 max-sm:tracking-[0.06em] sm:px-3',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-ink/10 px-2.5 font-mono text-sm font-bold tracking-[0.12em] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 max-sm:px-2 max-sm:tracking-[0.06em] sm:px-3',
         slim ? 'min-h-10' : 'min-h-11',
         inMatch && 'max-sm:hidden',
-        state === 'copied'
-          ? 'bg-[#1f9d72] text-white'
-          : 'bg-white hover:bg-[#fbf3cf]',
+        state === 'copied' ? 'bg-good text-white' : 'bg-surface hover:bg-note',
       )}
     >
       <span data-testid="room-code">{roomCode}</span>

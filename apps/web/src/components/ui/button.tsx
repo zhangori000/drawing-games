@@ -10,14 +10,14 @@ const FILLED_BUTTON_CLASS =
   'border-transparent hover:brightness-95 active:brightness-90'
 
 const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
-  primary: `${FILLED_BUTTON_CLASS} bg-[#5c4cf2] text-white`,
+  primary: `${FILLED_BUTTON_CLASS} bg-accent text-on-accent`,
   secondary:
-    'border-black/15 bg-white text-[#181713] hover:bg-black/[0.03] active:bg-black/5',
-  accent: `${FILLED_BUTTON_CLASS} bg-[#ff6b4a] text-[#181713]`,
-  lime: `${FILLED_BUTTON_CLASS} bg-[#fbf3cf] text-[#181713]`,
-  success: `${FILLED_BUTTON_CLASS} bg-[#1f9d72] text-white`,
-  dark: `${FILLED_BUTTON_CLASS} bg-[#181713] text-white`,
-  ghost: 'border-transparent bg-transparent text-[#181713] hover:bg-black/5',
+    'border-ink/15 bg-surface text-ink hover:bg-ink/[0.03] active:bg-ink/5',
+  accent: `${FILLED_BUTTON_CLASS} bg-alert text-on-alert`,
+  lime: `${FILLED_BUTTON_CLASS} bg-note text-ink`,
+  success: `${FILLED_BUTTON_CLASS} bg-good text-white`,
+  dark: `${FILLED_BUTTON_CLASS} bg-ink text-paper`,
+  ghost: 'border-transparent bg-transparent text-ink hover:bg-ink/5',
 }
 
 const SIZE_CLASSES: Readonly<Record<ButtonSize, string>> = {
@@ -27,7 +27,7 @@ const SIZE_CLASSES: Readonly<Record<ButtonSize, string>> = {
 }
 
 const BASE =
-  'inline-flex select-none items-center justify-center gap-2 border font-bold tracking-[-0.01em] transition duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 disabled:pointer-events-none disabled:opacity-45'
+  'inline-flex select-none items-center justify-center gap-2 border font-bold tracking-[-0.01em] transition duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 disabled:pointer-events-none disabled:opacity-45'
 
 export function buttonClassName(
   variant: ButtonVariant = 'primary',

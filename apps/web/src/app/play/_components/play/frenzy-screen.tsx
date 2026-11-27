@@ -32,7 +32,7 @@ import { Scoreboard } from './scoreboard'
 import { useFeedbackForCanvas } from './use-feedback-for-canvas'
 
 const BANNER =
-  'relative flex h-[3.75rem] shrink-0 items-center gap-2 border-b border-black/10 px-3'
+  'relative flex h-[3.75rem] shrink-0 items-center gap-2 border-b border-ink/10 px-3'
 const GOT_IT_MS = 1100
 const SKIP_CONFIRM_MS = 2000
 const BOARD_GAP_PX = 6
@@ -152,12 +152,12 @@ function FrenzyDrawer({ round, mine, frenzy, opponent }: FrenzyPartProps) {
   }
 
   const banner = (
-    <div className={cx(BANNER, 'bg-[#fbf3cf]')}>
+    <div className={cx(BANNER, 'bg-note')}>
       <div className="min-w-0 flex-1">
         <p
           className={cx(
             'truncate font-mono text-[10px] font-bold uppercase tracking-[0.16em]',
-            latest ? 'text-[#1f9d72]' : 'text-black/55',
+            latest ? 'text-good' : 'text-ink/55',
           )}
           aria-live="polite"
         >
@@ -180,8 +180,8 @@ function FrenzyDrawer({ round, mine, frenzy, opponent }: FrenzyPartProps) {
           className={cx(
             'min-h-11 w-[8.5rem] shrink-0 rounded-xl border px-2 text-xs font-bold',
             confirming
-              ? 'border-[#c2410c] bg-[#c2410c] text-white'
-              : 'border-black/10 bg-white text-[#181713]',
+              ? 'border-bad bg-bad text-white'
+              : 'border-ink/10 bg-surface text-ink',
           )}
         >
           {confirming ? 'Tap again to skip' : `Skip · ${frenzy.skipsLeft}`}
@@ -196,7 +196,9 @@ function FrenzyDrawer({ round, mine, frenzy, opponent }: FrenzyPartProps) {
       <div
         className={cx(
           'size-full rounded-xl transition-shadow',
-          latest?.slot === big.slot ? 'shadow-[0_0_0_3px_#1f9d72]' : undefined,
+          latest?.slot === big.slot
+            ? 'shadow-[0_0_0_3px_var(--good)]'
+            : undefined,
         )}
       >
         <DrawerCanvas
@@ -224,10 +226,10 @@ function FrenzyDrawer({ round, mine, frenzy, opponent }: FrenzyPartProps) {
           disabled={board.canvasId === null}
           onClick={() => big.choose(board.slot)}
           className={cx(
-            'flex w-[6.75rem] shrink-0 flex-col items-stretch gap-0.5 rounded-lg border bg-white p-0.5 text-left',
+            'flex w-[6.75rem] shrink-0 flex-col items-stretch gap-0.5 rounded-lg border bg-surface p-0.5 text-left',
             fresh.some((solve) => solve.slot === board.slot)
-              ? 'border-[#1f9d72]'
-              : 'border-black/10',
+              ? 'border-good'
+              : 'border-ink/10',
           )}
         >
           {board.canvasId ? (
@@ -238,7 +240,7 @@ function FrenzyDrawer({ round, mine, frenzy, opponent }: FrenzyPartProps) {
               className="aspect-[4/3] w-full"
             />
           ) : (
-            <span className="grid aspect-[4/3] w-full place-items-center text-[10px] font-semibold text-black/45">
+            <span className="grid aspect-[4/3] w-full place-items-center text-[10px] font-semibold text-ink/45">
               No more words
             </span>
           )}
@@ -269,7 +271,7 @@ function FrenzyDrawer({ round, mine, frenzy, opponent }: FrenzyPartProps) {
 
 function EmptyBoard({ text }: { readonly text: string }) {
   return (
-    <div className="grid size-full place-items-center rounded-xl border border-dashed border-black/15 bg-white text-sm font-semibold text-black/55">
+    <div className="grid size-full place-items-center rounded-xl border border-dashed border-ink/15 bg-surface text-sm font-semibold text-ink/55">
       {text}
     </div>
   )
@@ -371,10 +373,10 @@ function FrenzyGuesser({ round, mine, frenzy, opponent }: FrenzyPartProps) {
       <div
         key={board.slot}
         className={cx(
-          'relative size-full overflow-hidden rounded-xl border bg-white',
+          'relative size-full overflow-hidden rounded-xl border bg-surface',
           solved
-            ? 'border-[#1f9d72] shadow-[0_0_0_2px_#1f9d72]'
-            : 'border-black/10',
+            ? 'border-good shadow-[0_0_0_2px_var(--good)]'
+            : 'border-ink/10',
         )}
       >
         {board.canvasId ? (
@@ -393,7 +395,7 @@ function FrenzyGuesser({ round, mine, frenzy, opponent }: FrenzyPartProps) {
             data-testid="got-it-badge"
             className="pointer-events-none absolute inset-x-1 top-1 flex justify-center"
           >
-            <span className="max-w-full truncate rounded-full bg-[#1f9d72] px-2 py-0.5 text-[11px] font-bold text-white">
+            <span className="max-w-full truncate rounded-full bg-good px-2 py-0.5 text-[11px] font-bold text-white">
               ✓ {solved.guesserName ?? 'Got it'}
             </span>
           </span>
@@ -403,9 +405,9 @@ function FrenzyGuesser({ round, mine, frenzy, opponent }: FrenzyPartProps) {
   })
 
   const banner = (
-    <div className={cx(BANNER, 'bg-white')}>
+    <div className={cx(BANNER, 'bg-surface')}>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-black/55">
+        <p className="truncate font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink/55">
           Frenzy · guess any board
         </p>
         <p className="truncate text-sm font-bold">
@@ -438,7 +440,7 @@ function FrenzyGuesser({ round, mine, frenzy, opponent }: FrenzyPartProps) {
             feedback={feedback}
             idleStatus={
               latest ? (
-                <span className="text-xs font-bold text-[#1f9d72]">
+                <span className="text-xs font-bold text-good">
                   {latest.guesserName ?? 'Your team'} got it! New word on that
                   board.
                 </span>

@@ -43,10 +43,10 @@ export interface GuessDockProps {
 }
 
 const TONE_CLASSES: Readonly<Record<FeedbackTone, string>> = {
-  correct: 'bg-[#1f9d72] text-white',
-  warm: 'bg-[#fbf3cf] text-[#181713]',
-  neutral: 'text-black/60',
-  error: 'bg-[#ff6b4a] text-[#181713]',
+  correct: 'bg-good text-white',
+  warm: 'bg-note text-ink',
+  neutral: 'text-ink/60',
+  error: 'bg-alert text-on-alert',
 }
 
 export function GuessDock({
@@ -214,7 +214,7 @@ export function GuessDock({
   const sendPress = usePressKeepingFocus(() => void submit())
   const showKeyboardSwitch = !disabled && coarsePointer
   return (
-    <div className={cx('shrink-0 bg-[#f5f0e8]', className)}>
+    <div className={cx('shrink-0 bg-paper', className)}>
       <form
         onSubmit={submit}
         aria-label="Guess the drawing"
@@ -248,7 +248,7 @@ export function GuessDock({
           enterKeyHint="send"
           inputMode={compact && !disabled ? 'none' : 'text'}
           maxLength={GUESS_MAX_LENGTH}
-          className="min-h-11 min-w-0 rounded-xl border border-black/10 bg-white px-4 text-base text-[#181713] outline-none placeholder:text-black/40 focus:ring-4 focus:ring-[#5c4cf2]/25 disabled:bg-white/60"
+          className="min-h-11 min-w-0 rounded-xl border border-ink/10 bg-surface px-4 text-base text-ink outline-none placeholder:text-ink/40 focus:ring-4 focus:ring-accent/25 disabled:bg-surface/60"
         />
         {showKeyboardSwitch ? (
           <button
@@ -257,7 +257,7 @@ export function GuessDock({
             aria-label={compact ? 'Use phone keyboard' : 'Use compact keyboard'}
             title={compact ? 'Use phone keyboard' : 'Use compact keyboard'}
             data-testid="keyboard-switch"
-            className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-black/10 bg-white text-black/65 transition active:scale-95"
+            className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-ink/10 bg-surface text-ink/65 transition active:scale-95"
           >
             <KeyboardIcon width={20} height={20} />
           </button>
@@ -267,7 +267,7 @@ export function GuessDock({
           disabled={disabled || value.trim().length === 0}
           {...sendPress}
           aria-label="Send guess"
-          className="inline-flex min-h-11 min-w-12 items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-[#5c4cf2] px-4 font-bold text-white transition active:translate-x-px active:translate-y-px disabled:opacity-45"
+          className="inline-flex min-h-11 min-w-12 items-center justify-center gap-1.5 rounded-xl border border-ink/10 bg-accent px-4 font-bold text-on-accent transition active:translate-x-px active:translate-y-px disabled:opacity-45"
         >
           <SendIcon width={18} height={18} />
           <span className="hidden @min-[28rem]:inline">Guess</span>
@@ -295,7 +295,7 @@ export function GuessDock({
                 {status.message}
               </span>
             ) : disabled ? (
-              <span className="[overflow-wrap:anywhere] px-1 text-xs text-black/45">
+              <span className="[overflow-wrap:anywhere] px-1 text-xs text-ink/45">
                 {disabledReason}
               </span>
             ) : (

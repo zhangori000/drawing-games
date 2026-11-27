@@ -179,6 +179,11 @@ export const lobbyRemoveMemberCommandSchema = z.strictObject({
   memberId: memberIdSchema,
 })
 
+export const lobbySetHostCommandSchema = z.strictObject({
+  type: z.literal('lobby.host'),
+  memberId: memberIdSchema,
+})
+
 export const matchStartCommandSchema = z.strictObject({
   type: z.literal('match.start'),
 })
@@ -269,6 +274,7 @@ export const clientCommandSchema = z.discriminatedUnion('type', [
   lobbySettingsCommandSchema,
   lobbyAddBotCommandSchema,
   lobbyRemoveMemberCommandSchema,
+  lobbySetHostCommandSchema,
   matchStartCommandSchema,
   roundContinueCommandSchema,
   devSkipPhaseCommandSchema,

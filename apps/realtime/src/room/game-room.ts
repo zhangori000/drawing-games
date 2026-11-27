@@ -12,6 +12,7 @@ import {
 	type RoomEffect,
 	type RoomPhase,
 	type RoomState,
+	type RoundMode,
 } from '@drawing-games/game-core';
 import {
 	ROOM_DOMAIN_EVENT_NAMES,
@@ -137,12 +138,13 @@ export class GameRoom extends DurableObject<Env> {
 		});
 	}
 
-	async create(roomCode: string): Promise<boolean> {
+	async create(roomCode: string, modes: readonly RoundMode[] | null = null): Promise<boolean> {
 		this.countUsage('doRequest');
 		const code = roomCodeSchema.safeParse(roomCode);
 		const name = this.ctx.id.name;
 		if (!code.success || (name !== undefined && name !== code.data) || this.state !== null) return false;
-		const state = createRoomState({ roomCode: code.data, nowMs: Date.now(), seed: randomUint32() });
+		const created = createRoomState({ roomCode: code.data, nowMs: Date.now(), seed: randomUint32() });
+		const state = modes === null ? created : { ...created, settings: { ...created.settings, roundModes: [...modes] } };
 		this.ctx.storage.transactionSync(() => {
 			createRoomSchema(this.sql);
 			saveRoomState(this.sql, null, state);

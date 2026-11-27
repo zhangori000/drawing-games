@@ -185,10 +185,10 @@ export function PlayLayout(props: PlayLayoutProps) {
           {tools ? (
             <div
               className={cx(
-                'relative min-w-0 bg-[#fffdf7]',
+                'relative min-w-0 bg-surface',
                 mode === 'wide-short'
-                  ? 'border-b-2 border-l border-black/10'
-                  : 'border-t border-black/10',
+                  ? 'border-b-2 border-l border-ink/10'
+                  : 'border-t border-ink/10',
               )}
               style={{ gridArea: 'tools' }}
             >
@@ -203,12 +203,12 @@ export function PlayLayout(props: PlayLayoutProps) {
                   : 'Team feed and opponent'
               }
               className={cx(
-                'flex min-h-0 min-w-0 bg-[#efe9de]',
+                'flex min-h-0 min-w-0 bg-sunk',
                 mode === 'stacked'
-                  ? 'gap-2 border-t border-black/10 px-2 py-1.5'
+                  ? 'gap-2 border-t border-ink/10 px-2 py-1.5'
                   : mode === 'wide'
-                    ? 'flex-col gap-3 overflow-y-auto overscroll-contain border-l border-black/10 p-3'
-                    : 'flex-col overflow-y-auto overscroll-contain border-l border-black/10',
+                    ? 'flex-col gap-3 overflow-y-auto overscroll-contain border-l border-ink/10 p-3'
+                    : 'flex-col overflow-y-auto overscroll-contain border-l border-ink/10',
               )}
               style={{ gridArea: 'side' }}
             >
@@ -246,7 +246,7 @@ export function PlayLayout(props: PlayLayoutProps) {
           {dock ? (
             <div
               className={cx(
-                'min-w-0 shrink-0 border-[#181713]',
+                'min-w-0 shrink-0 border-ink',
                 mode === 'wide-short'
                   ? cx(
                       'border-l-2',

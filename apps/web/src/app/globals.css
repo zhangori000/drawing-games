@@ -1,13 +1,125 @@
 @import 'tailwindcss';
 
+/*
+ * The palette. Every color in the app comes from these tokens, so changing a
+ * color means changing it here. Solid team, good, bad and alert colors are the
+ * same in both themes; neutrals, soft washes and ink-on-wash colors flip.
+ * Drawing colors are stroke data and never change with the theme.
+ */
 :root {
-  --background: #f5f0e8;
-  --foreground: #181713;
+  color-scheme: light;
+  --paper: #f5f3ef;
+  --surface: #fffefb;
+  --sunk: #ebe8e2;
+  --line: #dad6ce;
+  --ink: #1b1a17;
+  --accent: #1b1a17;
+  --on-accent: #fffefb;
+  --note: #f7efcf;
+
+  --team-a: #3b6fe0;
+  --team-a-soft: #e3ebfb;
+  --team-a-ink: #1f47a3;
+  --team-b: #dc4646;
+  --team-b-soft: #fbe5e3;
+  --team-b-ink: #a12828;
+
+  --good: #1f9d72;
+  --good-soft: #dcf2e8;
+  --good-ink: #10593f;
+  --bad: #c33a2f;
+  --bad-soft: #fadcd6;
+  --bad-ink: #8f2418;
+  --alert: #f2b53b;
+  --alert-soft: #fcefcb;
+  --alert-ink: #6b4a00;
+  --on-alert: #1b1a17;
+
+  --mode-normal: #6fa77a;
+  --mode-normal-soft: #e2eee2;
+  --mode-normal-ink: #2e6a3c;
+  --mode-frenzy: #dea52c;
+  --mode-frenzy-soft: #f9edc6;
+  --mode-frenzy-ink: #7a560a;
+
+  --mp-floor: #efe3cc;
+  --mp-floor-line: #e3d2b3;
+  --mp-hole: #231a14;
+  --mp-hole-lip: #3a2c22;
+  --mp-hole-rim: #b39672;
+  --mp-glow: #fff2b8;
+  --mp-dust: #d6bf98;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
 }
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #131315;
+  --surface: #1c1c1f;
+  --sunk: #26262a;
+  --line: #36363c;
+  --ink: #ebe9e4;
+  --accent: #ebe9e4;
+  --on-accent: #131315;
+  --note: #3a3421;
+
+  --team-a-soft: #1c2947;
+  --team-a-ink: #a9c3f8;
+  --team-b-soft: #3f1f20;
+  --team-b-ink: #f5aead;
+
+  --good-soft: #15382a;
+  --good-ink: #8ee0bd;
+  --bad-soft: #43201b;
+  --bad-ink: #f6b0a6;
+  --alert-soft: #3d3016;
+  --alert-ink: #f3d488;
+
+  --mode-normal-soft: #1d2e21;
+  --mode-normal-ink: #a8d8b2;
+  --mode-frenzy-soft: #3a2f14;
+  --mode-frenzy-ink: #f2d486;
+
+  --mp-floor: #2a241f;
+  --mp-floor-line: #332c26;
+  --mp-hole: #0b0907;
+  --mp-hole-lip: #17120e;
+  --mp-hole-rim: #4b3e31;
+  --mp-glow: #5a4b1c;
+  --mp-dust: #5b4d3c;
+}
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-note: var(--note);
+  --color-team-a: var(--team-a);
+  --color-team-a-soft: var(--team-a-soft);
+  --color-team-a-ink: var(--team-a-ink);
+  --color-team-b: var(--team-b);
+  --color-team-b-soft: var(--team-b-soft);
+  --color-team-b-ink: var(--team-b-ink);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-good-ink: var(--good-ink);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-bad-ink: var(--bad-ink);
+  --color-alert: var(--alert);
+  --color-alert-soft: var(--alert-soft);
+  --color-alert-ink: var(--alert-ink);
+  --color-on-alert: var(--on-alert);
   --font-sans: 'Geist', 'Geist Fallback', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
 }
@@ -17,12 +129,12 @@
 
   @keyframes urgent-pulse {
     0% {
-      box-shadow: 0 0 0 0 rgb(255 107 74 / 0.7);
+      box-shadow: 0 0 0 0 rgb(242 181 59 / 0.75);
       transform: scale(1.06);
     }
     60%,
     100% {
-      box-shadow: 0 0 0 7px rgb(255 107 74 / 0);
+      box-shadow: 0 0 0 7px rgb(242 181 59 / 0);
       transform: scale(1);
     }
   }
@@ -55,6 +167,48 @@
     font: inherit;
   }
 
+  button,
+  summary,
+  select,
+  a[href],
+  label[for],
+  label:has(> input:not(:disabled)),
+  [role='button'],
+  [role='radio'],
+  [role='tab'],
+  [role='switch'],
+  [role='checkbox'],
+  [role='option'],
+  [role='menuitem'],
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'],
+  input[type='color'],
+  input[type='file'],
+  input[type='button'],
+  input[type='submit'] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  [data-phase='mode-pick'],
+  [data-phase='drawing'],
+  [data-phase='showdown'],
+  canvas {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  [data-phase] :is(input, textarea) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
   @media (pointer: coarse) {
     input:where(
       :not(
@@ -79,7 +233,7 @@
 
   ::selection {
     background: #f8ff80;
-    color: #181713;
+    color: #1b1a17;
   }
 }
 

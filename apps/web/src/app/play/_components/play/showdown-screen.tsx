@@ -73,7 +73,7 @@ export function ShowdownScreen({
           <BannerDetail
             className={cx(
               'text-xs font-semibold',
-              mine.finished ? 'text-white/70' : 'text-black/55',
+              mine.finished ? 'text-white/70' : 'text-ink/55',
             )}
           >
             {rules}
@@ -188,7 +188,7 @@ function CardPips({
           className={cx(
             'block size-2.5 rounded-full border border-current',
             index < cleared
-              ? 'bg-[#1f9d72]'
+              ? 'bg-good'
               : index === cleared
                 ? 'bg-current'
                 : 'opacity-40',

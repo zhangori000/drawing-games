@@ -103,7 +103,7 @@ function useFocusAfterLink(
 }
 
 const PANEL =
-  'border-y border-black/10 bg-[#ded9ff] px-4 py-3 outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/40 sm:rounded-xl sm:border sm:p-4'
+  'border-y border-ink/10 bg-accent/12 px-4 py-3 outline-none focus-visible:ring-4 focus-visible:ring-accent/40 sm:rounded-xl sm:border sm:p-4'
 
 function AccountStatusPanel({
   status,
@@ -153,7 +153,7 @@ function AccountStatusPanel({
           <strong className="font-bold">
             This match is saved to @{status.savedTo}
           </strong>
-          <span className="text-black/65">
+          <span className="text-ink/65">
             {' '}
             · You’re signed in as @{status.username} now, so your next matches
             here are saved there.
@@ -178,7 +178,7 @@ function AccountStatusPanel({
           className={cx(PANEL, 'py-3 text-sm leading-6')}
         >
           <strong className="font-bold">Signed in as @{status.username}</strong>
-          <span className="text-black/65">
+          <span className="text-ink/65">
             {' '}
             · {why} Your next matches here will be saved.
           </span>
@@ -228,17 +228,17 @@ function StatsSaved({
     <section
       data-testid="stats-saved"
       aria-label="Stats saved"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-black/10 bg-[#ded9ff] px-4 py-3 sm:rounded-xl sm:border"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-ink/10 bg-accent/12 px-4 py-3 sm:rounded-xl sm:border"
     >
       <p className="min-w-0 flex-1 text-sm leading-6">
         <span
           aria-hidden="true"
-          className="mr-2 inline-grid size-6 place-items-center rounded-full bg-[#181713] align-middle text-xs font-bold text-[#fbf3cf]"
+          className="mr-2 inline-grid size-6 place-items-center rounded-full bg-ink align-middle text-xs font-bold text-note"
         >
           ✓
         </span>
         <strong className="font-bold">Stats saved to @{username}</strong>
-        <span className="text-black/65"> · this match is in your history.</span>
+        <span className="text-ink/65"> · this match is in your history.</span>
       </p>
       <Link
         ref={linkRef}
@@ -274,7 +274,7 @@ function WinnerBanner({ final }: { readonly final: FinalView }) {
   return (
     <section
       aria-labelledby="final-heading"
-      className="border-y border-black/10 px-4 py-4 text-white sm:rounded-xl sm:border sm:p-7"
+      className="border-y border-ink/10 px-4 py-4 text-white sm:rounded-xl sm:border sm:p-7"
       style={{ backgroundColor: winner ? TEAM_COLORS[winner] : '#181713' }}
     >
       <Eyebrow className="text-white/70">Final score</Eyebrow>
@@ -335,13 +335,13 @@ function Facts({ final }: { readonly final: FinalView }) {
     })
   }
   return (
-    <dl className="grid divide-y divide-black/10 border-y border-black/10 bg-[#fffdf7] sm:grid-cols-3 sm:gap-3 sm:divide-y-0 sm:border-0 sm:bg-transparent">
+    <dl className="grid divide-y divide-ink/10 border-y border-ink/10 bg-surface sm:grid-cols-3 sm:gap-3 sm:divide-y-0 sm:border-0 sm:bg-transparent">
       {facts.map((fact) => (
         <div
           key={fact.label}
-          className="px-4 py-2.5 sm:rounded-xl sm:border sm:border-black/10 sm:bg-[#fffdf7] sm:p-3"
+          className="px-4 py-2.5 sm:rounded-xl sm:border sm:border-ink/10 sm:bg-surface sm:p-3"
         >
-          <dt className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-black/55">
+          <dt className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-ink/55">
             {fact.label}
           </dt>
           <dd className="mt-1 flex items-baseline gap-3">
@@ -358,7 +358,7 @@ function Facts({ final }: { readonly final: FinalView }) {
             ))}
           </dd>
           {fact.note ? (
-            <p className="mt-1 text-xs font-semibold text-black/55">
+            <p className="mt-1 text-xs font-semibold text-ink/55">
               {fact.note}
             </p>
           ) : null}
@@ -382,19 +382,19 @@ function Timeline({ rounds }: { readonly rounds: readonly FinalRoundView[] }) {
         {rounds.map((round) => (
           <li
             key={round.number}
-            className="border-y border-black/10 bg-[#fffdf7] px-4 py-3 sm:rounded-xl sm:border sm:p-4"
+            className="border-y border-ink/10 bg-surface px-4 py-3 sm:rounded-xl sm:border sm:p-4"
           >
             <p className="mb-2 flex items-center gap-2 text-sm font-bold">
               Round {round.number}
               {round.winner ? (
                 <span
-                  className="rounded-full border border-black/10 px-2 py-0.5 text-xs text-white"
+                  className="rounded-full border border-ink/10 px-2 py-0.5 text-xs text-white"
                   style={{ backgroundColor: TEAM_COLORS[round.winner] }}
                 >
                   {TEAM_SYMBOLS[round.winner]} {TEAM_NAMES[round.winner]} won
                 </span>
               ) : (
-                <span className="rounded-full bg-black/5 px-2 py-0.5 text-xs">
+                <span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs">
                   Tied
                 </span>
               )}
@@ -416,7 +416,7 @@ function Timeline({ rounds }: { readonly rounds: readonly FinalRoundView[] }) {
                       <strong className="font-bold">{entry.term}</strong>
                       <DifficultyChip difficulty={entry.difficulty} />
                     </p>
-                    <p className="text-xs leading-5 text-black/60">
+                    <p className="text-xs leading-5 text-ink/60">
                       <span
                         style={{ color: TEAM_COLORS[team] }}
                         aria-hidden="true"
@@ -448,7 +448,7 @@ function FinalActions({ final }: { readonly final: FinalView }) {
       router.push('/')
     })
   return (
-    <div className="shrink-0 border-t border-black/10 bg-[#fffdf7] px-4 py-3 sm:px-3">
+    <div className="shrink-0 border-t border-ink/10 bg-surface px-4 py-3 sm:px-3">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-2">
         {final.canRematch ? (
           <>
@@ -478,7 +478,7 @@ function FinalActions({ final }: { readonly final: FinalView }) {
             </Button>
           </>
         ) : (
-          <p className="text-sm font-semibold text-black/60">
+          <p className="text-sm font-semibold text-ink/60">
             Waiting for the host to start a rematch…
           </p>
         )}

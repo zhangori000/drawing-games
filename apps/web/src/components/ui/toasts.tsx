@@ -57,10 +57,8 @@ function Toast({
     <div
       role={item.tone === 'error' ? 'alert' : 'status'}
       className={cx(
-        'pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl border border-black/10 px-4 py-3 text-sm font-semibold',
-        item.tone === 'error'
-          ? 'bg-[#ff6b4a] text-[#181713]'
-          : 'bg-[#fbf3cf] text-[#181713]',
+        'pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl border border-ink/10 px-4 py-3 text-sm font-semibold',
+        item.tone === 'error' ? 'bg-alert text-on-alert' : 'bg-note text-ink',
       )}
     >
       <p className="min-w-0 flex-1 leading-5">{item.message}</p>
@@ -68,7 +66,7 @@ function Toast({
         type="button"
         onClick={() => onDismiss(item.id)}
         aria-label="Dismiss"
-        className="-my-2.5 -mr-3 grid size-10 shrink-0 place-items-center rounded-lg text-lg leading-none hover:bg-black/10"
+        className="-my-2.5 -mr-3 grid size-10 shrink-0 place-items-center rounded-lg text-lg leading-none hover:bg-ink/10"
       >
         ×
       </button>

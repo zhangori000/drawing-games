@@ -6,12 +6,12 @@ export type BadgeTone =
   'neutral' | 'ink' | 'violet' | 'coral' | 'lime' | 'green'
 
 const TONES: Readonly<Record<BadgeTone, string>> = {
-  neutral: 'border-black/15 bg-white/70 text-black/70',
-  ink: 'border-transparent bg-black/5 text-black/70',
-  violet: 'border-transparent bg-[#5c4cf2] text-white',
-  coral: 'border-transparent bg-[#ff6b4a] text-[#181713]',
-  lime: 'border-transparent bg-[#fbf3cf] text-[#181713]',
-  green: 'border-transparent bg-[#1f9d72] text-white',
+  neutral: 'border-ink/15 bg-surface/70 text-ink/70',
+  ink: 'border-transparent bg-ink/5 text-ink/70',
+  violet: 'border-transparent bg-accent text-on-accent',
+  coral: 'border-transparent bg-alert text-on-alert',
+  lime: 'border-transparent bg-note text-ink',
+  green: 'border-transparent bg-good text-white',
 }
 
 export interface BadgeProps {
@@ -49,10 +49,10 @@ export function Chip({
       type={type}
       aria-pressed={selected}
       className={cx(
-        'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35',
+        'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
         selected
-          ? 'border-[#181713] bg-[#181713] text-white'
-          : 'border-black/15 bg-white/70 text-black/70 hover:border-[#181713]',
+          ? 'border-ink bg-ink text-paper'
+          : 'border-ink/15 bg-surface/70 text-ink/70 hover:border-ink',
         className,
       )}
       {...rest}

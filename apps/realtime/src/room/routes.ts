@@ -1,3 +1,4 @@
+import { ROUND_MODES, type RoundMode } from '@drawing-games/game-core';
 import { roomCodeSchema, sessionIdSchema } from '@drawing-games/protocol';
 
 import { takeClientToken } from '../client-limits';
@@ -19,7 +20,9 @@ export async function handleRoomsRequest(request: Request, env: Env, url: URL, u
 	if (rawCode === undefined) {
 		if (request.method !== 'POST') return methodNotAllowed('POST');
 		const retryAfterMs = takeClientToken(request, 'roomCreate');
-		return retryAfterMs > 0 ? rateLimited('Too many new rooms from this network. Try again in a moment.', retryAfterMs) : createRoom(env);
+		return retryAfterMs > 0
+			? rateLimited('Too many new rooms from this network. Try again in a moment.', retryAfterMs)
+			: createRoom(env, requestedModes(url));
 	}
 	if (socketSuffix === undefined) {
 		if (request.method !== 'GET') return methodNotAllowed('GET');
@@ -50,10 +53,18 @@ export async function handleRoomsRequest(request: Request, env: Env, url: URL, u
 	return new Response(response.body, { status: response.status, statusText: response.statusText, headers, webSocket: response.webSocket });
 }
 
-async function createRoom(env: Env): Promise<Response> {
+function requestedModes(url: URL): RoundMode[] | null {
+	const raw = url.searchParams.get('modes');
+	if (raw === null) return null;
+	const picked = new Set(raw.split(','));
+	const modes = ROUND_MODES.filter((mode) => picked.has(mode));
+	return modes.length === 0 || modes.length !== picked.size ? null : modes;
+}
+
+async function createRoom(env: Env, modes: RoundMode[] | null): Promise<Response> {
 	for (let attempt = 0; attempt < ROOM_CODE_ATTEMPTS; attempt += 1) {
 		const roomCode = generateRoomCode();
-		if (await env.GAME_ROOM.getByName(roomCode).create(roomCode)) {
+		if (await env.GAME_ROOM.getByName(roomCode).create(roomCode, modes)) {
 			return jsonResponse({ roomCode }, 201);
 		}
 	}

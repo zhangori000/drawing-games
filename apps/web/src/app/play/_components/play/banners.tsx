@@ -15,7 +15,7 @@ import { DifficultyChip } from '../shared/difficulty-chip'
 import { usePlayChrome } from './play-layout'
 
 const BANNER =
-  'relative flex min-h-[3.75rem] shrink-0 items-center gap-2 border-b border-black/10 px-3 py-1.5'
+  'relative flex min-h-[3.75rem] shrink-0 items-center gap-2 border-b border-ink/10 px-3 py-1.5'
 
 export interface WordBannerProps {
   readonly term: string
@@ -38,10 +38,10 @@ export function WordBanner({
 }: WordBannerProps) {
   const [open, setOpen] = useState(false)
   return (
-    <div className={cx(BANNER, 'bg-[#fbf3cf]')}>
+    <div className={cx(BANNER, 'bg-note')}>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-          <p className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-black/55">
+          <p className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink/55">
             Draw this
           </p>
           <DifficultyChip
@@ -58,7 +58,7 @@ export function WordBanner({
           {term}
         </strong>
         {note ? (
-          <p className="[overflow-wrap:anywhere] text-xs font-semibold text-black/60">
+          <p className="[overflow-wrap:anywhere] text-xs font-semibold text-ink/60">
             {note}
           </p>
         ) : null}
@@ -69,20 +69,20 @@ export function WordBanner({
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((value) => !value)}
-            className="min-h-11 shrink-0 rounded-xl border border-black/10 bg-white px-3 text-xs font-bold"
+            className="min-h-11 shrink-0 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-bold"
           >
             {open ? 'Hide' : 'What’s this?'}
           </button>
           {open ? (
             <p
               role="note"
-              className="absolute inset-x-3 top-full z-20 mt-1 rounded-xl border border-black/10 bg-white p-3 text-sm leading-6"
+              className="absolute inset-x-3 top-full z-20 mt-1 rounded-xl border border-ink/10 bg-surface p-3 text-sm leading-6"
             >
               <strong className="font-bold">{term}:</strong> {definition}{' '}
               {packName ? (
-                <span className="text-black/50">From {packName}. </span>
+                <span className="text-ink/50">From {packName}. </span>
               ) : null}
-              <span className="text-black/50">Only you can see this.</span>
+              <span className="text-ink/50">Only you can see this.</span>
             </p>
           ) : null}
         </>
@@ -108,12 +108,12 @@ export function SolvedBanner({
 }: SolvedBannerProps) {
   return (
     <div
-      className={cx(BANNER, 'bg-[#1f9d72] text-white')}
+      className={cx(BANNER, 'bg-good text-white')}
       data-testid="solved-banner"
     >
       <span
         aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full border border-black/10 bg-white text-lg font-bold text-[#1f9d72]"
+        className="grid size-9 shrink-0 place-items-center rounded-full border border-ink/10 bg-surface text-lg font-bold text-good"
       >
         ✓
       </span>
@@ -122,7 +122,7 @@ export function SolvedBanner({
           <strong className="[overflow-wrap:anywhere] text-lg font-bold">
             {title}
           </strong>
-          <span className="shrink-0 font-mono text-lg font-bold tabular-nums text-[#fbf3cf]">
+          <span className="shrink-0 font-mono text-lg font-bold tabular-nums text-white">
             {signedPoints(points)}
           </span>
         </p>
@@ -164,9 +164,7 @@ export function NoteBanner({
       className={cx(
         BANNER,
         compactBanner && 'min-h-11 py-1',
-        tone === 'dark'
-          ? 'bg-[#181713] text-white'
-          : 'bg-[#fffdf7] text-[#181713]',
+        tone === 'dark' ? 'bg-ink text-paper' : 'bg-surface text-ink',
       )}
     >
       {children}

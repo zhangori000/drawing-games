@@ -10,12 +10,12 @@ import {
 } from '../../_lib/format'
 
 const STYLES: Readonly<Record<WordDifficulty, string>> = {
-  easy: 'bg-[#d8f3e7] text-[#0d5c41]',
-  medium: 'bg-[#fff0bf] text-[#6b4a00]',
-  hard: 'bg-[#ffd9e8] text-[#8f1046]',
+  easy: 'bg-good-soft text-good-ink',
+  medium: 'bg-alert-soft text-alert-ink',
+  hard: 'bg-bad-soft text-bad-ink',
 }
 
-const UNRATED_STYLE = 'bg-white text-[#181713]'
+const UNRATED_STYLE = 'bg-surface text-ink'
 
 const FILLED_PIPS_BY_DIFFICULTY: Readonly<Record<WordDifficulty, number>> = {
   easy: 1,
@@ -48,7 +48,7 @@ export function DifficultyChip({
     return (
       <span
         className={cx(
-          'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-black/10 px-1.5 text-[11px] font-bold leading-5',
+          'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-ink/10 px-1.5 text-[11px] font-bold leading-5',
           style,
           className,
         )}
@@ -71,7 +71,7 @@ export function DifficultyChip({
   return (
     <span
       className={cx(
-        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-black/10 font-bold',
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/10 font-bold',
         size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm',
         style,
         className,

@@ -329,6 +329,22 @@ export function handleRemoveMember(
   })
 }
 
+export function handleSetHost(
+  ctx: RoomContext,
+  command: Command<'lobby.set-host'>,
+): void {
+  requireHost(ctx, command.actorId, 'Only the host can hand over hosting.')
+  if (command.memberId === command.actorId) {
+    reject('NOT_ALLOWED', "You're already the host.")
+  }
+  const next = findActiveMember(ctx.state, command.memberId)
+  if (next === undefined) reject('BAD_COMMAND', 'That player is not here.')
+  if (next.kind !== 'human') {
+    reject('NOT_ALLOWED', "A practice bot can't be the host.")
+  }
+  patchState(ctx, { hostId: next.id })
+}
+
 function listNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? ''
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`

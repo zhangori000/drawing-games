@@ -29,19 +29,19 @@ export function StatusScreen({
         <div className="flex items-center justify-between gap-3 px-2 sm:px-0">
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-bold text-black/60 hover:bg-black/5 hover:text-black"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-bold text-ink/60 hover:bg-ink/5 hover:text-ink"
           >
             <span aria-hidden="true">←</span> Home
           </Link>
-          <span className="rounded-full border border-black/10 bg-white px-3 py-1 font-mono text-sm font-bold tracking-[0.2em]">
+          <span className="rounded-full border border-ink/10 bg-surface px-3 py-1 font-mono text-sm font-bold tracking-[0.2em]">
             {roomCode}
           </span>
         </div>
         <section
           aria-labelledby="status-title"
           className={cx(
-            'border-y border-black/10 px-4 py-4 sm:rounded-xl sm:border sm:p-8',
-            tone === 'warn' ? 'bg-[#fff1c2]' : 'bg-[#fffdf7]',
+            'border-y border-ink/10 px-4 py-4 sm:rounded-xl sm:border sm:p-8',
+            tone === 'warn' ? 'bg-alert-soft' : 'bg-surface',
           )}
         >
           <h1
@@ -52,7 +52,7 @@ export function StatusScreen({
             {title}
           </h1>
           {children ? (
-            <div className="mt-3 leading-7 text-black/65">{children}</div>
+            <div className="mt-3 leading-7 text-ink/65">{children}</div>
           ) : null}
           {actions ? (
             <div className="mt-6 flex flex-wrap gap-3">{actions}</div>

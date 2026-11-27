@@ -171,7 +171,7 @@ function CategoryGroup({
       data-testid="pack-category"
       className={cx(
         'grid basis-full gap-2 rounded-xl border-2 p-2',
-        someOn ? 'border-[#181713]/70' : 'border-black/15',
+        someOn ? 'border-ink/70' : 'border-ink/15',
       )}
     >
       <button
@@ -187,13 +187,13 @@ function CategoryGroup({
           )
         }}
         className={cx(
-          'inline-flex min-h-11 items-center gap-2 justify-self-start rounded-full border-2 px-3.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35',
+          'inline-flex min-h-11 items-center gap-2 justify-self-start rounded-full border-2 px-3.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
           allOn
-            ? 'border-[#181713] bg-[#181713] text-white'
+            ? 'border-ink bg-ink/[0.06] text-ink'
             : someOn
-              ? 'border-[#181713] bg-white text-[#181713]'
-              : 'border-black/15 bg-white text-black/65',
-          editable && !allOn && 'hover:border-[#181713]',
+              ? 'border-ink bg-surface text-ink'
+              : 'border-ink/15 bg-surface text-ink/65',
+          editable && !allOn && 'hover:border-ink',
           !editable && 'cursor-default',
         )}
       >
@@ -202,7 +202,7 @@ function CategoryGroup({
         <span
           className={cx(
             'font-mono text-xs tabular-nums',
-            allOn ? 'text-white/70' : 'text-black/45',
+            allOn ? 'text-ink/55' : 'text-ink/45',
           )}
         >
           {onCount}/{packs.length}
@@ -218,7 +218,7 @@ function CategoryGroup({
         <p
           data-testid="new-category-note"
           className={cx(
-            'pl-3 text-xs leading-5 text-black/55 transition-opacity duration-300',
+            'pl-3 text-xs leading-5 text-ink/55 transition-opacity duration-300',
             badge.fading && 'opacity-0',
           )}
         >
@@ -267,12 +267,12 @@ function PackChip({
         if (editable) onToggle(pack.id)
       }}
       className={cx(
-        'inline-flex items-center gap-2 rounded-full border-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35',
+        'inline-flex items-center gap-2 rounded-full border-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
         compact ? 'min-h-10 px-3' : 'min-h-11 px-3.5',
         on
-          ? 'border-[#181713] bg-[#181713] text-white'
-          : 'border-black/15 bg-white text-black/65',
-        editable && !on && 'hover:border-[#181713]',
+          ? 'border-ink bg-ink/[0.06] text-ink'
+          : 'border-ink/15 bg-surface text-ink/65',
+        editable && !on && 'hover:border-ink',
         !editable && 'cursor-default',
         !editable && !on && 'opacity-55',
       )}
@@ -282,7 +282,7 @@ function PackChip({
       <span
         className={cx(
           'font-mono text-xs tabular-nums',
-          on ? 'text-white/70' : 'text-black/45',
+          on ? 'text-ink/55' : 'text-ink/45',
         )}
       >
         {pack.wordCount}
@@ -298,7 +298,7 @@ function KidBadge({ on }: { readonly on: boolean }) {
     <span
       className={cx(
         'rounded-full px-1.5 text-[10px] font-bold uppercase tracking-wider',
-        on ? 'bg-[#fbf3cf] text-[#181713]' : 'bg-[#d8f3e7] text-[#0d5c41]',
+        on ? 'bg-note text-ink' : 'bg-good-soft text-good-ink',
       )}
     >
       Kid-friendly
@@ -311,7 +311,7 @@ function NewBadge({ fading }: { readonly fading: boolean }) {
     <span
       data-testid="new-category-badge"
       className={cx(
-        'rounded-full bg-[#ece9ff] px-1.5 text-[10px] font-bold uppercase tracking-wider text-[#3b2fc2] transition-opacity duration-300',
+        'rounded-full bg-accent/6 px-1.5 text-[10px] font-bold uppercase tracking-wider text-accent transition-opacity duration-300',
         fading && 'opacity-0',
       )}
     >
@@ -334,7 +334,7 @@ export function NewCategoriesNote({
   return (
     <span
       data-testid="new-categories-note"
-      className="whitespace-nowrap font-semibold text-[#3b2fc2]"
+      className="whitespace-nowrap font-semibold text-accent"
     >
       {' · New: '}
       {unseen}

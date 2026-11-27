@@ -61,6 +61,12 @@ export interface ModePickState {
   readonly modes: readonly RoundMode[]
   readonly picked: RoundMode
   readonly startedAtMs: number
+  /** Mode of each hole, clockwise from the top, shuffled every pick. Absent in rooms stored before holes were drawn. */
+  readonly holes?: readonly RoundMode[]
+  /** Index into holes of the hole the mouse runs into; its mode is picked. */
+  readonly hole?: number
+  /** Two other holes the mouse sniffs first, in order. */
+  readonly detours?: readonly number[]
 }
 
 export type MemberKind = 'human' | 'bot'
@@ -357,6 +363,11 @@ export type RoomCommand =
       readonly actorId: string
       readonly memberId: string
     }
+  | {
+      readonly type: 'lobby.set-host'
+      readonly actorId: string
+      readonly memberId: string
+    }
   | { readonly type: 'match.start'; readonly actorId: string }
   | {
       readonly type: 'draft.select'
@@ -507,6 +518,12 @@ export interface ModePickView {
   readonly picked: RoundMode
   readonly startedAtMs: number
   readonly durationMs: number
+  /** Mode of each hole, clockwise from the top. */
+  readonly holes: readonly RoundMode[]
+  /** Index into holes of the hole the mouse runs into. */
+  readonly hole: number
+  /** Two other holes the mouse sniffs first, in order. */
+  readonly detours: readonly number[]
 }
 
 export interface RoomSettingsView extends RoomSettings {

@@ -519,3 +519,36 @@ describe('lobby controls', () => {
     }
   })
 })
+
+describe('handing over hosting', () => {
+  it('lets the host make another human the host', () => {
+    const driver = new RoomDriver()
+    driver.join('ana', 'Ana', { team: 'A' })
+    driver.join('ben', 'Ben', { team: 'B' })
+    expect(driver.state.hostId).toBe('ana')
+    driver.ok({ type: 'lobby.set-host', actorId: 'ana', memberId: 'ben' })
+    expect(driver.state.hostId).toBe('ben')
+    expect(
+      driver.fail({ type: 'lobby.set-host', actorId: 'ana', memberId: 'ana' })
+        .message,
+    ).toMatch(/Only the host/)
+  })
+
+  it('refuses a bot or someone who is not in the room', () => {
+    const driver = new RoomDriver()
+    driver.join('ana', 'Ana', { team: 'A' })
+    driver.ok({ type: 'lobby.add-bot', actorId: 'ana', team: 'B' })
+    const bot = driver.state.members.find((member) => member.kind === 'bot')
+    expect(
+      driver.fail({
+        type: 'lobby.set-host',
+        actorId: 'ana',
+        memberId: bot?.id ?? '',
+      }).message,
+    ).toMatch(/bot/)
+    expect(
+      driver.fail({ type: 'lobby.set-host', actorId: 'ana', memberId: 'zed' })
+        .code,
+    ).toBe('BAD_COMMAND')
+  })
+})

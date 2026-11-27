@@ -28,11 +28,11 @@ export function IconButton({
       title={label}
       aria-pressed={pressed}
       className={cx(
-        'grid size-11 shrink-0 select-none place-items-center rounded-xl border-2 transition duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5c4cf2]/35 disabled:pointer-events-none disabled:opacity-35',
+        'grid size-11 shrink-0 select-none place-items-center rounded-xl border-2 transition duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 disabled:pointer-events-none disabled:opacity-35',
         tone === 'solid'
-          ? 'border-[#181713] bg-white active:translate-x-px active:translate-y-px'
-          : 'border-transparent bg-black/5 hover:bg-black/10 active:scale-95',
-        'aria-pressed:border-[#181713] aria-pressed:bg-white',
+          ? 'border-ink bg-surface active:translate-x-px active:translate-y-px'
+          : 'border-transparent bg-ink/5 hover:bg-ink/10 active:scale-95',
+        'aria-pressed:border-ink aria-pressed:bg-surface',
         className,
       )}
       {...rest}

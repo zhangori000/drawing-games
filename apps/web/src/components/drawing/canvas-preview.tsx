@@ -49,7 +49,7 @@ export function CanvasPreview({
   return (
     <figure
       className={cx(
-        'relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-black/10 bg-[#ded8cc] [container-type:inline-size]',
+        'relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-ink/10 bg-line [container-type:inline-size]',
         className,
       )}
     >
@@ -73,17 +73,17 @@ export function CanvasPreview({
               className={cx(
                 'animate-pulse rounded-sm',
                 index % 7 === 0
-                  ? 'bg-[#5c4cf2]/30'
+                  ? 'bg-accent/30'
                   : index % 5 === 0
-                    ? 'bg-[#ff6b4a]/30'
-                    : 'bg-white/50',
+                    ? 'bg-alert/30'
+                    : 'bg-surface/50',
               )}
               style={{ animationDelay: `${(index % 6) * 120}ms` }}
             />
           ))}
         </div>
       )}
-      <figcaption className="absolute left-2 top-2 rounded-full bg-[#181713]/85 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+      <figcaption className="absolute left-2 top-2 rounded-full bg-black/85 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
         {label}
         {preview && inked === 0 ? ' · blank' : ''}
       </figcaption>

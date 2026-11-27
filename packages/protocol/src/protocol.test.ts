@@ -305,6 +305,17 @@ describe('commandEnvelopeV1Schema', () => {
     ).toBe(false)
   })
 
+  it('accepts known round modes and refuses unknown or repeated modes', () => {
+    const accepts = (roundModes: string[]) =>
+      roomSettingsPatchSchema.safeParse({ roundModes }).success
+    expect(accepts(['frenzy'])).toBe(true)
+    expect(accepts(['normal', 'frenzy'])).toBe(true)
+    expect(accepts(['frenzy', 'frenzy'])).toBe(false)
+    expect(accepts(['dots'])).toBe(false)
+    expect(accepts(['sprint'])).toBe(false)
+    expect(accepts([])).toBe(false)
+  })
+
   it('limits custom words by characters (code points), like the room', () => {
     const accepts = (customWords: string[]) =>
       roomSettingsPatchSchema.safeParse({ customWords }).success

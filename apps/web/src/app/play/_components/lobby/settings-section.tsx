@@ -21,24 +21,24 @@ export function SettingsSection({
     <details
       data-settings-section=""
       data-testid={testId}
-      className="group border-t border-black/10 first:border-t-0"
+      className="group border-t border-ink/10 first:border-t-0"
     >
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#5c4cf2]/35 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/35 [&::-webkit-details-marker]:hidden">
         <span className="grid min-w-0 gap-0.5">
           <span className="text-base font-bold">{title}</span>
-          <span className="text-sm leading-5 text-black/55">
+          <span className="text-sm leading-5 text-ink/55">
             {summary}
             {summaryExtra}
           </span>
         </span>
         <span
           aria-hidden="true"
-          className="shrink-0 text-xl text-black/45 transition-transform group-open:rotate-180"
+          className="shrink-0 text-xl text-ink/45 transition-transform group-open:rotate-180"
         >
           ⌄
         </span>
       </summary>
-      <div className={cx('border-t border-black/10 px-4 py-3', className)}>
+      <div className={cx('border-t border-ink/10 px-4 py-3', className)}>
         {children}
       </div>
     </details>

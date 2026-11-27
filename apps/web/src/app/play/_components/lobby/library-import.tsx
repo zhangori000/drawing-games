@@ -70,7 +70,7 @@ function LibraryPicker({
   if (!library) {
     return (
       <div className="grid gap-4">
-        <p className="text-sm leading-6 text-black/65">
+        <p className="text-sm leading-6 text-ink/65">
           No Word Library is saved in this browser yet. Build collections in the
           Word Library, then come back to import them.
         </p>
@@ -78,7 +78,7 @@ function LibraryPicker({
           <Link
             href="/admin/words"
             target="_blank"
-            className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-[#5c4cf2] underline underline-offset-4"
+            className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-accent underline underline-offset-4"
           >
             Open Word Library
           </Link>
@@ -104,10 +104,8 @@ function LibraryPicker({
             <label
               key={collection.id}
               className={cx(
-                'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[#5c4cf2]/35',
-                checked
-                  ? 'border-[#181713] bg-[#fbf3cf]'
-                  : 'border-black/15 bg-white',
+                'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-accent/35',
+                checked ? 'border-ink bg-note' : 'border-ink/15 bg-surface',
                 empty && 'cursor-not-allowed opacity-50',
               )}
             >
@@ -118,13 +116,13 @@ function LibraryPicker({
                 checked={checked}
                 disabled={empty}
                 onChange={() => setSelectedId(collection.id)}
-                className="size-5 accent-[#181713]"
+                className="size-5 accent-ink"
               />
               <span className="min-w-0 flex-1">
                 <span className="block [overflow-wrap:anywhere] font-bold">
                   {collection.name}
                 </span>
-                <span className="block text-xs text-black/55">
+                <span className="block text-xs text-ink/55">
                   {collection.kind === 'master'
                     ? 'Every active word in the library'
                     : 'Custom collection'}
@@ -138,7 +136,7 @@ function LibraryPicker({
         })}
       </fieldset>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <p className="mr-auto text-sm text-black/60" aria-live="polite">
+        <p className="mr-auto text-sm text-ink/60" aria-live="polite">
           {merged
             ? merged.addedCount > 0
               ? `${plural(merged.addedCount, 'new word')} to add`

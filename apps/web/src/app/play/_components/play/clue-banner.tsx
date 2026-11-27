@@ -51,7 +51,7 @@ export function ClueBanner({
         data-testid="clue-banner"
         data-compact=""
         onPointerDown={(event) => event.preventDefault()}
-        className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 border-b border-black/10 bg-[#fffdf7] px-2 py-0.5"
+        className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 border-b border-ink/10 bg-surface px-2 py-0.5"
       >
         <p
           className="flex flex-auto flex-wrap items-baseline gap-x-1"
@@ -69,7 +69,7 @@ export function ClueBanner({
                   </span>
                 ))}
               </span>
-              <span className="shrink-0 text-[11px] font-bold text-black/50">
+              <span className="shrink-0 text-[11px] font-bold text-ink/50">
                 {letterCount}
               </span>
             </span>
@@ -83,7 +83,7 @@ export function ClueBanner({
           )}
         </p>
         {category ? (
-          <span className="shrink-0 whitespace-nowrap rounded-full border border-black/10 bg-white px-1.5 text-[11px] font-bold leading-5">
+          <span className="shrink-0 whitespace-nowrap rounded-full border border-ink/10 bg-surface px-1.5 text-[11px] font-bold leading-5">
             {category}
           </span>
         ) : null}
@@ -99,7 +99,7 @@ export function ClueBanner({
   return (
     <div
       data-testid="clue-banner"
-      className="flex min-h-[3.75rem] shrink-0 flex-col justify-center gap-1 border-b border-black/10 bg-[#fffdf7] px-3 py-1.5"
+      className="flex min-h-[3.75rem] shrink-0 flex-col justify-center gap-1 border-b border-ink/10 bg-surface px-3 py-1.5"
     >
       <div className="flex min-w-0 items-center gap-2">
         <p className="min-w-0 flex-1" data-testid="word-pattern">
@@ -116,7 +116,7 @@ export function ClueBanner({
                     {word}
                   </span>
                 ))}
-              <span className="text-xs font-bold tracking-normal text-black/50">
+              <span className="text-xs font-bold tracking-normal text-ink/50">
                 {letterCount}
               </span>
             </span>
@@ -133,7 +133,7 @@ export function ClueBanner({
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
         {category ? (
-          <span className="shrink-0 rounded-full border border-black/10 bg-white px-2 py-0.5 font-bold">
+          <span className="shrink-0 rounded-full border border-ink/10 bg-surface px-2 py-0.5 font-bold">
             {category}
           </span>
         ) : null}
@@ -143,12 +143,12 @@ export function ClueBanner({
         {drawerNotice ? (
           <span
             data-testid="drawer-notice"
-            className="min-w-0 [overflow-wrap:anywhere] rounded-lg bg-[#ffd9cf] px-2 py-0.5 font-bold text-[#181713]"
+            className="min-w-0 [overflow-wrap:anywhere] rounded-lg bg-alert-soft px-2 py-0.5 font-bold text-ink"
           >
             {drawerNotice}
           </span>
         ) : (
-          <span className="min-w-0 [overflow-wrap:anywhere] font-semibold text-black/55">
+          <span className="min-w-0 [overflow-wrap:anywhere] font-semibold text-ink/55">
             {drawerName} is drawing
           </span>
         )}
@@ -201,17 +201,17 @@ function RevealButton({
       aria-pressed={voted}
       {...votePress}
       className={cx(
-        'inline-flex shrink-0 items-center rounded-xl border border-black/10 font-bold transition disabled:cursor-not-allowed',
+        'inline-flex shrink-0 items-center rounded-xl border border-ink/10 font-bold transition disabled:cursor-not-allowed',
         compact
           ? 'min-h-10 gap-1 px-1.5 text-[11px]'
           : 'min-h-11 gap-1.5 px-2.5 text-xs',
-        voted ? 'bg-[#fbf3cf]' : 'bg-white',
+        voted ? 'bg-note' : 'bg-surface',
         !disabled && 'active:translate-x-px active:translate-y-px',
         disabled && 'opacity-60',
       )}
     >
       <span>{label}</span>
-      <span className="rounded-md bg-black/10 px-1 font-mono tabular-nums">
+      <span className="rounded-md bg-ink/10 px-1 font-mono tabular-nums">
         <span className="sr-only">votes </span>
         {hint.votesFor}/{hint.votesNeeded}
       </span>

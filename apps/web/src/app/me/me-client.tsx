@@ -23,8 +23,8 @@ export function MeClient() {
           aria-label="Loading your profile"
           className="grid gap-4"
         >
-          <div className="h-28 animate-pulse rounded-xl bg-black/10" />
-          <div className="h-48 animate-pulse rounded-xl bg-black/5" />
+          <div className="h-28 animate-pulse rounded-xl bg-ink/10" />
+          <div className="h-48 animate-pulse rounded-xl bg-ink/5" />
         </div>
       </Page>
     )
@@ -36,11 +36,11 @@ export function MeClient() {
   if (!profile) {
     return (
       <Page>
-        <section className="rounded-xl border border-black/10 bg-white p-4">
+        <section className="rounded-xl border border-ink/10 bg-surface p-4">
           <h1 className="text-3xl font-bold tracking-[-0.04em]">
             @{account.username}
           </h1>
-          <p role="alert" className="mt-3 text-black/65">
+          <p role="alert" className="mt-3 text-ink/65">
             {account.error ?? 'Your profile could not be loaded.'}
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
@@ -69,21 +69,21 @@ export function MeClient() {
           {lifetimeStatCards(profile.stats).map((card) => (
             <div
               key={card.id}
-              className="rounded-xl border border-black/10 bg-white p-4"
+              className="rounded-xl border border-ink/10 bg-surface p-4"
             >
-              <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-black/50">
+              <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/50">
                 {card.label}
               </dt>
               <dd className="mt-2 text-3xl font-bold tabular-nums tracking-[-0.04em]">
                 {card.value}
               </dd>
-              <dd className="mt-1 text-xs text-black/50">{card.detail}</dd>
+              <dd className="mt-1 text-xs text-ink/50">{card.detail}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section className="mt-8 flex flex-wrap items-center gap-4 rounded-xl border border-black/10 bg-[#fbf3cf] p-3">
+      <section className="mt-8 flex flex-wrap items-center gap-4 rounded-xl border border-ink/10 bg-note p-3">
         <p className="text-5xl font-bold tabular-nums tracking-[-0.05em]">
           {profile.avoidedWordCount}
         </p>
@@ -91,7 +91,7 @@ export function MeClient() {
           <p className="text-lg font-bold">
             Words you will never be offered again: {profile.avoidedWordCount}
           </p>
-          <p className="text-sm text-black/60">
+          <p className="text-sm text-ink/60">
             Words you drew or marked “seen it” stay out of your drafts for good.
           </p>
         </div>
@@ -100,7 +100,7 @@ export function MeClient() {
       <RecentWords words={profile.recentWords} />
       <RecentMatches matches={profile.recentMatches} />
 
-      <div className="mt-12 flex flex-wrap gap-3 border-t-2 border-dashed border-black/15 pt-6">
+      <div className="mt-12 flex flex-wrap gap-3 border-t-2 border-dashed border-ink/15 pt-6">
         <Link href="/" className={buttonClassName('primary', 'md')}>
           Play a match
         </Link>
@@ -120,20 +120,20 @@ function GuestCallToAction() {
   )
   return (
     <Page>
-      <section className="rounded-xl border border-black/10 bg-[#fffdf7] p-4 sm:p-8">
-        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#5c4cf2]">
+      <section className="rounded-xl border border-ink/10 bg-surface p-4 sm:p-8">
+        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-accent">
           Guest
         </p>
         <h1 className="mt-2 text-4xl font-bold tracking-[-0.05em]">
           Keep your words and stats
         </h1>
-        <p className="mt-3 max-w-lg leading-7 text-black/65">
+        <p className="mt-3 max-w-lg leading-7 text-ink/65">
           A quick account (username and password, no email) keeps your lifetime
           stats and stops you being offered words you have already drawn, on any
           device.
         </p>
         {localWords > 0 ? (
-          <p className="mt-3 text-sm text-black/55">
+          <p className="mt-3 text-sm text-ink/55">
             This browser remembers {localWords} recent{' '}
             {localWords === 1 ? 'word' : 'words'} for you as a guest.
           </p>
@@ -159,11 +159,11 @@ function GuestCallToAction() {
 
 function Page({ children }: { readonly children: ReactNode }) {
   return (
-    <main className="min-h-dvh bg-[#f5f0e8] px-3 py-6 text-[#181713] sm:px-8 sm:py-10">
+    <main className="min-h-dvh bg-paper px-3 py-6 text-ink sm:px-8 sm:py-10">
       <div className="mx-auto max-w-5xl">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-black/60 hover:text-black"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-ink/60 hover:text-ink"
         >
           <span aria-hidden="true">←</span> Back to Dual Draw
         </Link>

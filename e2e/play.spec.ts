@@ -1,6 +1,11 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
-import { openEveryLobbySettingsSection } from './support/lobby'
+import {
+  addRoomWords,
+  closeSettingsSheet,
+  openEveryLobbySettingsSection,
+  openSettingsSheet,
+} from './support/lobby'
 
 const PHASE_TIMEOUT = 90_000
 
@@ -107,9 +112,11 @@ test('one shared word: Team 1’s drawer picks it, and Team 2’s drawer draws i
     ).toBeVisible()
     await addBots(ari, 'Team 1', 1)
     await addBots(ari, 'Team 2', 1)
+    await openEveryLobbySettingsSection(theo)
     await expect(
       theo.getByRole('switch', { name: /Same word for both teams/ }),
     ).toHaveAttribute('aria-checked', 'true')
+    await closeSettingsSheet(theo)
     await theo.getByTestId('lobby-ready').click()
     await expect(ari.getByTestId('lobby-start')).toBeEnabled({
       timeout: 15_000,
@@ -174,16 +181,15 @@ test('the host’s custom words stay hidden from everyone else', async ({
   try {
     const code = await createRoomFromHome(ari, 'Create a room')
     await joinRoom(ari, 'Ari', 'Team 1')
-    const area = ari.getByLabel('Custom words')
-    await area.fill(words.join(', '))
-    await area.blur()
-    await ari.getByRole('switch', { name: /Use only my words/ }).click()
+    await addRoomWords(ari, words)
+    await ari.getByRole('switch', { name: /Use only these words/ }).click()
     await expect(
-      ari.getByRole('switch', { name: /Use only my words/ }),
+      ari.getByRole('switch', { name: /Use only these words/ }),
     ).toHaveAttribute('aria-checked', 'true')
 
     await mina.goto(`/play/${code}`)
     await joinRoom(mina, 'Mina', 'Team 2')
+    await openEveryLobbySettingsSection(mina)
     await expect(mina.getByTestId('custom-word-count')).toHaveText(
       /8 custom words/,
     )
@@ -212,6 +218,7 @@ test('the host’s custom words stay hidden from everyone else', async ({
       'Words and swaps',
     )
     await expect(mina.getByTestId('clues-off')).toHaveCount(0)
+    await openAdvancedSettings(ari)
     const shared = ari.getByRole('switch', { name: /Same word for both teams/ })
     await shared.click()
     await expect(shared).toHaveAttribute('aria-checked', 'false')
@@ -227,33 +234,36 @@ test('tagged custom words draft like rated cards, and a missed pick is explained
 }) => {
   await createRoomFromHome(page, 'Practice with bots')
   await joinRoom(page, 'Ari')
-  const area = page.getByLabel('Custom words')
-  await area.fill(
-    [
-      'kite|easy',
-      'sock|easy',
-      'drum|easy',
-      'submarine | HARD',
-      'telescope|hard',
-      'chandelier|hard',
-      'pizza night',
-      'road trip',
-      'snow day',
-      'typo|huge',
-    ].join('\n'),
+  await addRoomWords(page, [
+    'kite|easy',
+    'sock|easy',
+    'drum|easy',
+    'submarine | HARD',
+    'telescope|hard',
+    'chandelier|hard',
+    'pizza night',
+    'road trip',
+    'snow day',
+    'typo|huge',
+  ])
+  await expect(page.getByTestId('custom-words-note')).toContainText(
+    '9 words · up to 300',
   )
-  await expect(page.getByText('1 entry skipped')).toBeVisible()
-  await area.blur()
-  await page.getByRole('switch', { name: /Use only my words/ }).click()
+  await expect(page.getByTestId('custom-words-note')).toContainText(
+    '“typo|huge”',
+  )
   await expect(
-    page.getByRole('switch', { name: /Use only my words/ }),
+    page
+      .getByRole('radiogroup', { name: 'Level for submarine' })
+      .getByRole('radio', { name: 'Hard' }),
+  ).toHaveAttribute('aria-checked', 'true')
+  await page.getByRole('switch', { name: /Use only these words/ }).click()
+  await expect(
+    page.getByRole('switch', { name: /Use only these words/ }),
   ).toHaveAttribute('aria-checked', 'true')
   await chooseSetting(page, 'Rounds', '2')
+  await closeSettingsSheet(page)
   await expect(page.getByTestId('lobby-start')).toBeEnabled({ timeout: 15_000 })
-  await expect(area).toHaveValue(/typo\|huge/)
-  await expect(page.getByTestId('custom-words-note')).toContainText(
-    '9 words · up to 300 · 1 entry skipped (tag with |easy, |medium or |hard: “typo|huge”)',
-  )
   await page.getByTestId('lobby-start').click()
 
   const cards = page.getByTestId('draft-card')
@@ -498,24 +508,13 @@ test('joining asks for a name, then shows each team live, and a tap on a team jo
     await expect(sun).toHaveCount(0)
     await mina.getByLabel('Your name').fill('Mina')
     await mina.getByRole('button', { name: 'Continue' }).click()
-    await expect(
-      mina.getByRole('heading', { name: 'Pick a team' }),
-    ).toBeVisible()
-    await expect(sun).toContainText('Ari', { timeout: 10_000 })
-    await expect(moon).toContainText('Nobody yet')
-
-    await addBots(ari, 'Team 2', 1)
-    await expect(moon.getByText('Bot', { exact: true })).toBeVisible({
-      timeout: 10_000,
-    })
-
-    await moon.click()
     await expect(mina.getByTestId('room-code')).toBeVisible({
       timeout: 30_000,
     })
+    await expect(sun).toContainText('Ari', { timeout: 10_000 })
     await expect(
       ari.getByRole('list', { name: 'Team 2 players' }).getByText('Mina'),
-    ).toBeVisible()
+    ).toBeVisible({ timeout: 10_000 })
 
     await ari.goto('/')
     await ari.getByRole('button', { name: 'Create a room' }).click()
@@ -526,7 +525,6 @@ test('joining asks for a name, then shows each team live, and a tap on a team jo
     const name = ari.getByLabel('Your name')
     await expect(name).toHaveValue('Ari')
     await name.press('Enter')
-    await ari.getByRole('button', { name: 'Join Team 1' }).click()
     await expect(
       ari.locator('[data-testid="lobby-member"]').filter({ hasText: '(you)' }),
     ).toContainText('Ari', { timeout: 30_000 })
@@ -536,7 +534,7 @@ test('joining asks for a name, then shows each team live, and a tap on a team jo
   }
 })
 
-test('a code and a name on the home page go straight to the teams', async ({
+test('a code and a name on the home page go straight to the lobby', async ({
   browser,
 }) => {
   const ari = await newPlayer(browser)
@@ -554,12 +552,10 @@ test('a code and a name on the home page go straight to the teams', async ({
     await form.getByLabel('Your name').fill('Mina')
     await submit.click()
 
-    await expect(
-      mina.getByRole('heading', { name: 'Pick a team' }),
-    ).toBeVisible({ timeout: 30_000 })
+    await expect(mina.getByTestId('room-code')).toBeVisible({
+      timeout: 30_000,
+    })
     await expect(mina.getByLabel('Your name')).toHaveCount(0)
-    await expect(mina.getByText('Playing as Mina')).toBeVisible()
-    await mina.getByRole('button', { name: 'Join Team 2' }).click()
     await expect(
       ari.getByRole('list', { name: 'Team 2 players' }).getByText('Mina'),
     ).toBeVisible({ timeout: 30_000 })
@@ -594,12 +590,18 @@ async function joinRoom(page: Page, name: string, team?: TeamName) {
   ).toBeVisible({ timeout: 30_000 })
   await page.getByLabel('Your name').fill(name)
   await page.getByRole('button', { name: 'Continue' }).click()
-  if (team) await page.getByRole('button', { name: `Join ${team}` }).click()
   await expect(page.getByTestId('room-code')).toBeVisible({ timeout: 30_000 })
-  await openEveryLobbySettingsSection(page)
+  if (team) {
+    const roster = page.getByRole('list', { name: `${team} players` })
+    if ((await roster.getByText(name).count()) === 0) {
+      await page.getByRole('button', { name: `Join ${team}` }).click()
+    }
+    await expect(roster.getByText(name)).toBeVisible({ timeout: 10_000 })
+  }
 }
 
 async function openAdvancedSettings(page: Page) {
+  await openSettingsSheet(page)
   const section = page.getByTestId('advanced-settings')
   if ((await section.getAttribute('open')) === null) {
     await section.locator('summary').click()
@@ -607,12 +609,17 @@ async function openAdvancedSettings(page: Page) {
   await expect(section).toHaveAttribute('open', '')
 }
 
+/** Picks a setting in the sheet and leaves the sheet as it found it. */
 async function chooseSetting(page: Page, group: string, choice: string) {
-  const radio = page
+  const sheet = page.getByTestId('settings-sheet')
+  const wasOpen = await sheet.isVisible()
+  await openEveryLobbySettingsSection(page)
+  const radio = sheet
     .getByRole('radiogroup', { name: group })
     .getByRole('radio', { name: choice, exact: true })
   await radio.click()
   await expect(radio).toHaveAttribute('aria-checked', 'true')
+  if (!wasOpen) await closeSettingsSheet(page)
 }
 
 async function addBots(page: Page, team: TeamName, count: number) {

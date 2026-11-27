@@ -131,7 +131,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
         <h1 className="text-4xl font-bold tracking-[-0.05em]">
           You&apos;re signed in
         </h1>
-        <p className="mt-3 text-black/65">
+        <p className="mt-3 text-ink/65">
           Playing as <strong>@{account.username}</strong>. Your word history and
           stats are saved after every match.
         </p>
@@ -155,7 +155,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
   return (
     <Shell>
       <h1 className="text-4xl font-bold tracking-[-0.05em]">Quick account</h1>
-      <p className="mt-3 leading-7 text-black/65">
+      <p className="mt-3 leading-7 text-ink/65">
         No email. Just a username and password so your word history and stats
         follow you.
       </p>
@@ -163,7 +163,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
       <div
         role="tablist"
         aria-label="Account"
-        className="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-black/10 bg-white p-1"
+        className="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-ink/10 bg-surface p-1"
       >
         {tabs.map((tab) => (
           <button
@@ -177,8 +177,8 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
             className={cx(
               'min-h-11 rounded-xl text-sm font-bold transition',
               mode === tab.id
-                ? 'bg-[#181713] text-white'
-                : 'text-black/60 hover:bg-black/5',
+                ? 'bg-ink text-paper'
+                : 'text-ink/60 hover:bg-ink/5',
             )}
           >
             {tab.label}
@@ -305,7 +305,7 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
         {formError ? (
           <p
             role="alert"
-            className="rounded-xl border border-black/10 bg-[#ff6b4a] px-4 py-3 text-sm font-bold text-[#181713]"
+            className="rounded-xl border border-ink/10 bg-alert px-4 py-3 text-sm font-bold text-on-alert"
           >
             {formError}
           </p>
@@ -320,12 +320,12 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
         >
           {mode === 'signup' ? 'Create account' : 'Log in'}
         </Button>
-        <p className="text-center text-sm text-black/55">
+        <p className="text-center text-sm text-ink/55">
           {mode === 'signup' ? 'Already have one? ' : 'New here? '}
           <button
             type="button"
             onClick={() => switchMode(mode === 'signup' ? 'login' : 'signup')}
-            className="inline-flex min-h-11 items-center px-1 align-middle font-bold text-[#5c4cf2] underline underline-offset-4"
+            className="inline-flex min-h-11 items-center px-1 align-middle font-bold text-accent underline underline-offset-4"
           >
             {mode === 'signup' ? 'Log in' : 'Create an account'}
           </button>
@@ -337,15 +337,15 @@ export function AccountForm({ next, initialMode }: AccountFormProps) {
 
 function Shell({ children }: { readonly children: ReactNode }) {
   return (
-    <main className="min-h-dvh bg-[#f5f0e8] px-3 py-6 text-[#181713] sm:py-10">
+    <main className="min-h-dvh bg-paper px-3 py-6 text-ink sm:py-10">
       <div className="mx-auto max-w-md">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-black/60 hover:text-black"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-ink/60 hover:text-ink"
         >
           <span aria-hidden="true">←</span> Back to Dual Draw
         </Link>
-        <div className="mt-4 rounded-xl border border-black/10 bg-[#fffdf7] p-4 sm:p-8">
+        <div className="mt-4 rounded-xl border border-ink/10 bg-surface p-4 sm:p-8">
           {children}
         </div>
       </div>
@@ -373,15 +373,12 @@ function Field({
       </label>
       {children}
       {error ? (
-        <p
-          id={`${id}-error`}
-          className="text-xs font-bold leading-5 text-[#c2361b]"
-        >
+        <p id={`${id}-error`} className="text-xs font-bold leading-5 text-bad">
           {error}
         </p>
       ) : null}
       {hint ? (
-        <p id={`${id}-hint`} className="text-xs leading-5 text-black/50">
+        <p id={`${id}-hint`} className="text-xs leading-5 text-ink/50">
           {hint}
         </p>
       ) : null}
@@ -401,7 +398,7 @@ function describedBy(
 
 function inputClass(invalid: boolean): string {
   return cx(
-    'min-h-12 w-full rounded-xl border-2 bg-white px-4 text-base outline-none focus:ring-4 focus:ring-[#5c4cf2]/25',
-    invalid ? 'border-[#c2361b]' : 'border-[#181713]',
+    'min-h-12 w-full rounded-xl border-2 bg-surface px-4 text-base outline-none focus:ring-4 focus:ring-accent/25',
+    invalid ? 'border-bad' : 'border-ink',
   )
 }

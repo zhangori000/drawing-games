@@ -90,10 +90,14 @@ export function normalizeRoomCodeInput(raw: string): string | null {
   return ROOM_CODE_PATTERN.test(code) ? code : null
 }
 
+const NEW_ROOM_MODES = 'normal,frenzy'
+
 export async function createRoom(): Promise<string> {
   let body: unknown
   try {
-    body = await requestJson('/rooms', { method: 'POST' })
+    body = await requestJson(`/rooms?modes=${NEW_ROOM_MODES}`, {
+      method: 'POST',
+    })
   } catch (error) {
     if (error instanceof RoomsApiError && error.status !== null) {
       throw new RoomsApiError(

@@ -53,13 +53,13 @@ export function RecentWords({
       </div>
 
       {visible.length === 0 ? (
-        <p className="mt-4 rounded-xl border-2 border-dashed border-black/20 p-4 text-center text-black/55">
+        <p className="mt-4 rounded-xl border-2 border-dashed border-ink/20 p-4 text-center text-ink/55">
           {words.length === 0
             ? 'Play a match and your words will show up here.'
             : 'No words with this role yet.'}
         </p>
       ) : (
-        <ul className="mt-4 divide-y-2 divide-black/5 overflow-hidden rounded-xl border border-black/10 bg-white">
+        <ul className="mt-4 divide-y-2 divide-ink/5 overflow-hidden rounded-xl border border-ink/10 bg-surface">
           {visible.slice(0, 100).map((word, index) => {
             const context = wordEventContext(word)
             return (
@@ -72,17 +72,17 @@ export function RecentWords({
                   <p className="[overflow-wrap:anywhere] text-lg font-bold">
                     {word.term}
                   </p>
-                  <p className="[overflow-wrap:anywhere] text-xs text-black/50">
+                  <p className="[overflow-wrap:anywhere] text-xs text-ink/50">
                     {getWordPackName(word.packId)}
                   </p>
                 </div>
-                <p className="order-3 col-span-2 text-sm text-black/65 sm:order-none sm:col-span-1">
+                <p className="order-3 col-span-2 text-sm text-ink/65 sm:order-none sm:col-span-1">
                   {context === null ? null : (
                     <Badge tone="violet" className="mr-1.5 align-[1px]">
                       {context}
                     </Badge>
                   )}
-                  <span className="font-bold text-[#181713]">
+                  <span className="font-bold text-ink">
                     {WORD_ROLE_LABELS[word.role] ?? word.role}
                   </span>
                   {' · '}
@@ -93,7 +93,7 @@ export function RecentWords({
                 </Badge>
                 <time
                   dateTime={new Date(word.atMs).toISOString()}
-                  className="hidden text-right text-xs text-black/45 sm:block"
+                  className="hidden text-right text-xs text-ink/45 sm:block"
                 >
                   {now > 0 ? formatRelativeTime(word.atMs, now) : ''}
                 </time>
