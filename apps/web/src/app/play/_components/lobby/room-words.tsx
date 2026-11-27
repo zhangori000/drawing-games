@@ -11,6 +11,7 @@ import { plural } from '@/lib/plural'
 
 import {
   CUSTOM_WORD_LIMITS,
+  fitCustomWordsToMessage,
   mergeCustomWords,
   parseCustomWords,
 } from '../../_lib/custom-words'
@@ -42,10 +43,13 @@ function termOf(entry: string): string {
   return parseCustomWordEntry(entry)?.term ?? entry
 }
 
+/** Changes the level and keeps the word's definition, if it has one. */
 function withLevel(entry: string, level: Level): string {
+  const parsed = parseCustomWordEntry(entry)
   return formatCustomWordEntry({
-    term: termOf(entry),
+    term: parsed?.term ?? entry,
     difficulty: level === 'medium' ? null : level,
+    definition: parsed?.definition ?? null,
   })
 }
 
@@ -93,7 +97,7 @@ export function RoomWords({
     const parsed = parseCustomWords(raw)
     if (parsed.words.length === 0 && parsed.skipped.length === 0) return
     const merged = mergeCustomWords(saved, parsed.words)
-    draft.update({ customWords: merged.words })
+    draft.update({ customWords: fitCustomWordsToMessage(merged.words) })
     void draft.flush()
     const quoted = (reason: 'length' | 'tag') => {
       const entries = parsed.skipped

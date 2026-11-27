@@ -344,8 +344,12 @@ repeats, and the host's text stays in the box exactly as typed after the
 box loses focus, so a mistyped entry is still there to fix. Only a change
 from elsewhere (another tab, an edit the room refused) replaces it with the
 saved list; an import from the Word Library keeps the skipped entries below
-the new list. Custom words have no definition, so their cards offer no "What's
-this?", only Swap.
+the new list. A custom word can carry a short definition (up to 140
+characters), stored with it as `term|tag|definition` (the tag may be empty:
+`heap||A tree where each parent outranks its children.`). The lobby box shows
+only the words and tags and keeps each definition with its word while the
+host edits around it. A custom card with a definition offers "What's this?"
+like a curated one; without one it offers only Swap.
 
 The host's custom words are answers, so only the player who typed the list
 ever receives it, in the lobby and during a match. Everyone else sees how
@@ -400,6 +404,46 @@ Cards show curated terms as written: lowercase, except acronyms and letter
 names, which use capitals ("DNA", "watching TV", "T-shirt", "X-ray"). Guess
 matching ignores case, and a word's id never changes with its capitals, so
 histories and no-repeat memories saved earlier still name it.
+
+### My words and word packs
+
+Anyone can keep their own word packs at `/words` ("My words"): a pack is a
+named list of up to 300 words, each with an optional definition and an
+optional Easy/Medium/Hard tag, and packs can sit in colored folders (a
+class, a book club, game nights) or outside any folder. A pack is filled one
+word at a time or with Paste words, which reads one word per line, word and
+definition split by a tab, a spaced dash, a colon or a comma, comma lists,
+numbered or bulleted lists, spreadsheet and Quizlet rows, and a `| hard` tag
+at the end; it skips heading lines, repeats, and lines too long to be a word
+(often a sentence), and says what it skipped. The sheet offers a prompt to
+copy into any AI chat to get a list in a format it reads.
+
+In the lobby the host sees their packs, grouped by folder, as switches under
+"My words". Turning one on adds its words, tags and definitions to the
+room's custom words; turning it off takes them out again, keeping any word
+another switched-on pack also has. A pack only partly in the list (the room
+holds 300 custom words) shows how many of its words are in.
+
+Definitions are shown to the drawer on their cards and banner, and every
+player sees the word and its definition in the round results, for curated
+and custom words alike, so a study pack teaches while it is played. The
+whole custom list travels in one settings command, so when 300 long
+definitions would not fit the command limit, the lobby shortens every
+definition by the same amount (and drops them only when even short ones do
+not fit) and says so.
+
+Word packs are saved in the browser for now. Not built yet, in rough order:
+
+- Keeping packs and folders with the account, on every device.
+- "Play this folder" from My words, without opening the lobby first.
+- Community word packs: publishing a pack with several topic tags, a
+  searchable list sorted by most played or newly uploaded, and playing a
+  pack from it; "Stop sharing" takes it back down.
+- The idea board: ideas sent from the home page, anonymous unless the sender
+  shows their name, with likes and replies, and similar ideas merged.
+- An internal dashboard of what players ask for.
+- The swipeable home page cards (studying, book clubs, being made for the
+  people) from the Claude Design canvas.
 
 ## Drawing and guessing
 
@@ -810,6 +854,14 @@ The final page should make different kinds of contribution visible:
 - correct guesses, guess accuracy, median time to correct, and close attempts;
 - disconnect/reconnect count as a quality diagnostic, not a public shame stat;
 - per-word and per-round timeline for the room's recap.
+
+The match facts (rounds won, largest lead, showdown) sit in one small table
+with a column per team, headed by the team's name and color. Every drawing in
+the round-by-round recap opens larger from its magnifier, with a way to keep
+it: on a phone or tablet "Save image" opens the system share sheet (where
+Save Image and the photo apps are), and on a computer "Download" saves a PNG.
+The image is the drawing on white paper with a caption band naming the word
+and who drew it.
 
 Players who left mid-match keep their row in the per-player table, tagged
 "Left", so a player who rejoined by code under the same name (a new seat,

@@ -32,8 +32,8 @@ import { finalResultLine, formatSeconds } from '../../_lib/format'
 import { useRoomSession } from '../room-session'
 import { DifficultyChip } from '../shared/difficulty-chip'
 import { Eyebrow, PAGE_CLASS, ScrollPane } from '../shared/layout'
-import { CanvasThumb } from '../shared/room-canvas'
 import { AccountLinkModal, type LinkPurpose } from './account-link-modal'
+import { EnlargeableDrawing } from './drawing-viewer'
 import { StatsTable } from './stats-table'
 
 export function FinalScreen({ final }: { readonly final: FinalView }) {
@@ -312,10 +312,9 @@ function WinnerBanner({ final }: { readonly final: FinalView }) {
 
 function Facts({ final }: { readonly final: FinalView }) {
   const showdown = final.showdown
-  const facts: {
-    label: string
-    value: (team: TeamId) => string
-    note?: string
+  const rows: {
+    readonly label: string
+    readonly value: (team: TeamId) => string
   }[] = [
     { label: 'Rounds won', value: (team) => String(final.roundsWon[team]) },
     {
@@ -325,46 +324,69 @@ function Facts({ final }: { readonly final: FinalView }) {
     },
   ]
   if (showdown) {
-    facts.push({
+    rows.push({
       label: 'Showdown',
       value: (team) =>
         `${showdown.cleared[team]}/${showdown.cardCounts[team]} · +${showdown.points[team]}`,
-      note: showdown.firstClearTeam
-        ? `${TEAM_NAMES[showdown.firstClearTeam]} finished first`
-        : 'Nobody cleared every card',
     })
   }
   return (
-    <dl className="grid divide-y divide-ink/10 border-y border-ink/10 bg-surface sm:grid-cols-3 sm:gap-3 sm:divide-y-0 sm:border-0 sm:bg-transparent">
-      {facts.map((fact) => (
-        <div
-          key={fact.label}
-          className="px-4 py-2.5 sm:rounded-xl sm:border sm:border-ink/10 sm:bg-surface sm:p-3"
-        >
-          <dt className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-ink/55">
-            {fact.label}
-          </dt>
-          <dd className="mt-1 flex items-baseline gap-3">
+    <section
+      aria-label="Match facts"
+      data-testid="final-facts"
+      className="border-y border-ink/10 bg-surface px-4 py-2 sm:rounded-xl sm:border"
+    >
+      <table className="w-full text-[15px]">
+        <thead>
+          <tr>
+            <td />
             {TEAM_IDS.map((team) => (
-              <span
+              <th
                 key={team}
-                className="font-mono text-xl font-bold tabular-nums"
-                style={{ color: TEAM_COLORS[team] }}
+                scope="col"
+                className="pb-1 pt-1.5 text-right text-sm font-semibold"
               >
-                <span aria-hidden="true">{TEAM_SYMBOLS[team]}</span>
-                <span className="sr-only">{TEAM_NAMES[team]}: </span>{' '}
-                {fact.value(team)}
-              </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 rounded-full"
+                    style={{ backgroundColor: TEAM_COLORS[team] }}
+                  />
+                  {TEAM_NAMES[team]}
+                </span>
+              </th>
             ))}
-          </dd>
-          {fact.note ? (
-            <p className="mt-1 text-xs font-semibold text-ink/55">
-              {fact.note}
-            </p>
-          ) : null}
-        </div>
-      ))}
-    </dl>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-ink/[0.07]">
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th
+                scope="row"
+                className="py-2 pr-3 text-left font-normal text-ink/60"
+              >
+                {row.label}
+              </th>
+              {TEAM_IDS.map((team) => (
+                <td
+                  key={team}
+                  className="whitespace-nowrap py-2 pl-3 text-right font-bold tabular-nums"
+                >
+                  {row.value(team)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {showdown ? (
+        <p className="border-t border-ink/[0.07] py-2 text-sm text-ink/60">
+          {showdown.firstClearTeam
+            ? `${TEAM_NAMES[showdown.firstClearTeam]} finished the showdown first.`
+            : 'Nobody cleared every showdown card.'}
+        </p>
+      ) : null}
+    </section>
   )
 }
 
@@ -407,10 +429,14 @@ function Timeline({ rounds }: { readonly rounds: readonly FinalRoundView[] }) {
                     key={team}
                     className="grid content-start gap-1.5 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-x-3"
                   >
-                    <CanvasThumb
+                    <EnlargeableDrawing
                       className="md:row-span-2"
-                      canvasId={entry.canvasId}
-                      label={`${TEAM_NAMES[team]}: ${entry.drawerName}'s drawing of ${entry.term}`}
+                      drawing={{
+                        canvasId: entry.canvasId,
+                        label: `${TEAM_NAMES[team]}: ${entry.drawerName}'s drawing of ${entry.term}`,
+                        term: entry.term,
+                        drawerName: entry.drawerName,
+                      }}
                     />
                     <p className="flex flex-wrap items-center gap-1.5">
                       <strong className="font-bold">{entry.term}</strong>

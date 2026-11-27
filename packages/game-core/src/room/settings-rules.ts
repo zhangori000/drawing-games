@@ -100,7 +100,13 @@ function sanitizeCustomWords(raw: unknown): string[] {
     const key = term.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
-    words.push(formatCustomWordEntry({ term, difficulty: parsed.difficulty }))
+    words.push(
+      formatCustomWordEntry({
+        term,
+        difficulty: parsed.difficulty,
+        definition: parsed.definition ?? null,
+      }),
+    )
   }
   if (words.length > limits.maxCount) {
     return reject(

@@ -1,6 +1,7 @@
 export * from './custom-entry'
 export * from './inflection'
 export * from './matching'
+export * from './paste-words'
 export * from './pool'
 export * from './same-word'
 export * from './selection'

@@ -744,6 +744,7 @@ export interface RoundResultTeamView {
   readonly drawerName: string
   readonly wordId: string
   readonly term: string
+  readonly definition?: string | null
   readonly difficulty: WordDifficulty
   readonly unrated: boolean
   readonly packName: string

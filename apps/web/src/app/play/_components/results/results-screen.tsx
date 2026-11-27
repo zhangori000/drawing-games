@@ -206,6 +206,14 @@ function TeamResult({
               {result.packName}
             </span>
           </p>
+          {result.definition ? (
+            <p
+              className="mt-1 text-sm leading-6 text-ink/65"
+              data-testid="result-definition"
+            >
+              {result.definition}
+            </p>
+          ) : null}
         </div>
         <ReadOnlyCanvas
           canvasId={result.canvasId}

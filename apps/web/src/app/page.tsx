@@ -43,6 +43,9 @@ export default function Home() {
 
       <footer className="mx-auto w-full max-w-xl px-4 pb-4 text-sm text-ink/60">
         <nav aria-label="Tools" className="flex flex-wrap gap-x-5">
+          <Link href="/words" className={FOOTER_LINK_CLASS}>
+            My words
+          </Link>
           <Link href="/me" className={FOOTER_LINK_CLASS}>
             Your stats
           </Link>

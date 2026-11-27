@@ -207,7 +207,7 @@ export function WordSources({
         icon="📁"
         title="My packs"
         testId="my-packs"
-        summary="Packs you made in the Word Library"
+        summary="Word packs you made in My words"
       >
         <MyPacks draft={draft} editable={editable} />
       </WordGroup>
