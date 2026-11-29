@@ -17,6 +17,14 @@
 				"name": "USAGE",
 				"class_name": "UsageMeter",
 			},
+			{
+				"name": "PACK_LIBRARY",
+				"class_name": "PackLibrary",
+			},
+			{
+				"name": "IDEA_BOARD",
+				"class_name": "IdeaBoard",
+			},
 		],
 	},
 	"migrations": [
@@ -31,6 +39,10 @@
 		{
 			"tag": "v3",
 			"new_sqlite_classes": ["UsageMeter"],
+		},
+		{
+			"tag": "v4",
+			"new_sqlite_classes": ["PackLibrary", "IdeaBoard"],
 		},
 	],
 	"observability": {

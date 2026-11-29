@@ -42,6 +42,13 @@ export interface WordFolder {
   readonly createdAt: number
 }
 
+/** Where a pack lives in community word packs, and the key that proves it is ours. */
+export interface SharedPackLink {
+  readonly id: string
+  readonly ownerKey: string
+  readonly sharedAt: number
+}
+
 export interface WordPack {
   readonly id: string
   readonly name: string
@@ -49,6 +56,10 @@ export interface WordPack {
   readonly words: readonly PackWord[]
   readonly createdAt: number
   readonly updatedAt: number
+  /** Set while this pack is shared as a community word pack. */
+  readonly shared?: SharedPackLink
+  /** The community word pack this one was saved from, if any. */
+  readonly copiedFrom?: string
 }
 
 export interface WordPackLibrary {
@@ -123,6 +134,26 @@ function readFolder(value: unknown): WordFolder | null {
   }
 }
 
+const COMMUNITY_PACK_ID = /^[A-Za-z0-9_-]{8,32}$/
+const OWNER_KEY = /^[A-Za-z0-9_-]{16,64}$/
+
+function readShared(value: unknown): SharedPackLink | null {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== 'string' ||
+    !COMMUNITY_PACK_ID.test(value.id) ||
+    typeof value.ownerKey !== 'string' ||
+    !OWNER_KEY.test(value.ownerKey)
+  ) {
+    return null
+  }
+  return {
+    id: value.id,
+    ownerKey: value.ownerKey,
+    sharedAt: typeof value.sharedAt === 'number' ? value.sharedAt : 0,
+  }
+}
+
 function readPack(
   value: unknown,
   folderIds: ReadonlySet<string>,
@@ -149,6 +180,13 @@ function readPack(
     words: words.slice(0, WORD_PACK_LIMITS.maxWordsPerPack),
     createdAt: typeof value.createdAt === 'number' ? value.createdAt : 0,
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
+    ...(readShared(value.shared) === null
+      ? {}
+      : { shared: readShared(value.shared) as SharedPackLink }),
+    ...(typeof value.copiedFrom === 'string' &&
+    COMMUNITY_PACK_ID.test(value.copiedFrom)
+      ? { copiedFrom: value.copiedFrom }
+      : {}),
   }
 }
 
@@ -318,6 +356,60 @@ export function updatePack(
       }
     }),
   }))
+}
+
+/** Remembers (or forgets) that a pack is shared as a community word pack. */
+export function setPackShared(
+  packId: string,
+  shared: SharedPackLink | null,
+): void {
+  update((library) => ({
+    ...library,
+    packs: library.packs.map((pack) => {
+      if (pack.id !== packId) return pack
+      if (shared !== null) return { ...pack, shared }
+      const unshared: { -readonly [Key in keyof WordPack]: WordPack[Key] } = {
+        ...pack,
+      }
+      delete unshared.shared
+      return unshared
+    }),
+  }))
+}
+
+/**
+ * Saves a community word pack as the player's own pack. Saving the same one
+ * again returns the copy already made, so it never piles up.
+ */
+export function saveCommunityCopy(source: {
+  readonly id: string
+  readonly title: string
+  readonly words: readonly {
+    readonly term: string
+    readonly definition: string | null
+  }[]
+}): string | null {
+  const library = readWordPackLibrary()
+  const existing = library.packs.find((pack) => pack.copiedFrom === source.id)
+  if (existing !== undefined) return existing.id
+  if (library.packs.length >= WORD_PACK_LIMITS.maxPacks) return null
+  const now = Date.now()
+  const words = dedupeWords(
+    source.words
+      .map((word) => cleanPackWord(word))
+      .filter((word): word is PackWord => word !== null),
+  ).slice(0, WORD_PACK_LIMITS.maxWordsPerPack)
+  const pack: WordPack = {
+    id: randomId(12),
+    name: cleanName(source.title, 'Word pack'),
+    folderId: null,
+    words,
+    createdAt: now,
+    updatedAt: now,
+    copiedFrom: source.id,
+  }
+  save({ ...library, packs: [pack, ...library.packs] })
+  return pack.id
 }
 
 export function deletePack(packId: string): void {

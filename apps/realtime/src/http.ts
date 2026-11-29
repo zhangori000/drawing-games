@@ -2,8 +2,8 @@ import { retryAfterSeconds } from './rate-limit';
 
 export const CORS_HEADERS: Readonly<Record<string, string>> = Object.freeze({
 	'Access-Control-Allow-Origin': '*',
-	'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-	'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+	'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+	'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Device',
 	'Access-Control-Max-Age': '600',
 	'Access-Control-Expose-Headers': 'Retry-After',
 });

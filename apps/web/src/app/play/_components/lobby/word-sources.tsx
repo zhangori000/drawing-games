@@ -14,6 +14,7 @@ import type { SettingsDraft } from '../../_lib/use-settings-draft'
 import { useRoomSession } from '../room-session'
 import { MyPacks } from './my-packs'
 import { NewCategoriesNote, PackPicker } from './pack-picker'
+import { PublicPacks } from './public-packs'
 import { RoomWords } from './room-words'
 import { WordGroup } from './word-group'
 
@@ -186,21 +187,10 @@ export function WordSources({
       <WordGroup
         icon="🌍"
         title="Public packs"
-        badge="Coming soon"
         testId="public-packs"
-        summary="Packs other players share, like “anime” or “nursing school”"
-        disabled
+        summary="Word packs other players shared"
       >
-        <p className="text-sm leading-6 text-ink/60">
-          Soon you’ll search packs other players made public and add them to
-          your room in one tap.
-        </p>
-        <input
-          disabled
-          aria-label="Search public packs"
-          placeholder="Search public packs"
-          className="min-h-11 rounded-xl border border-ink/10 bg-ink/[0.03] px-3 text-base"
-        />
+        <PublicPacks draft={draft} editable={editable} />
       </WordGroup>
 
       <WordGroup

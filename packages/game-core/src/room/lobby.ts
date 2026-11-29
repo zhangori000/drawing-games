@@ -391,7 +391,7 @@ export function lobbyBlockers(state: RoomState): string[] {
     const needed = frenzyWordsNeeded(state.settings)
     if (frenzyPool(state.settings).length < needed) {
       blockers.push(
-        `Frenzy needs at least ${needed} easy words. Turn on more packs or tag your own words |easy`,
+        `Frenzy needs at least ${needed} easy words. Turn on more packs, or add more words set to Easy or Med.`,
       )
     }
   }

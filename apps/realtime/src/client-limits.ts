@@ -7,6 +7,12 @@ export const CLIENT_RATE_LIMITS = Object.freeze({
 	login: { capacity: 30, refillPerSecond: 1 / 5 },
 	usageRead: { capacity: 30, refillPerSecond: 1 / 2 },
 	accountSession: { capacity: 60, refillPerSecond: 1 },
+	communityRead: { capacity: 120, refillPerSecond: 2 },
+	communityWrite: { capacity: 20, refillPerSecond: 1 / 10 },
+	communityLike: { capacity: 60, refillPerSecond: 1 / 2 },
+	ideasRead: { capacity: 120, refillPerSecond: 2 },
+	ideasWrite: { capacity: 12, refillPerSecond: 1 / 20 },
+	ideasLike: { capacity: 60, refillPerSecond: 1 / 2 },
 } satisfies Record<string, TokenBucketPolicy>);
 
 export type ClientLimitName = keyof typeof CLIENT_RATE_LIMITS;
@@ -36,6 +42,12 @@ const limiters: Readonly<Record<ClientLimitName, ClientLimiters>> = {
 	login: clientLimiters(CLIENT_RATE_LIMITS.login),
 	usageRead: clientLimiters(CLIENT_RATE_LIMITS.usageRead),
 	accountSession: clientLimiters(CLIENT_RATE_LIMITS.accountSession),
+	communityRead: clientLimiters(CLIENT_RATE_LIMITS.communityRead),
+	communityWrite: clientLimiters(CLIENT_RATE_LIMITS.communityWrite),
+	communityLike: clientLimiters(CLIENT_RATE_LIMITS.communityLike),
+	ideasRead: clientLimiters(CLIENT_RATE_LIMITS.ideasRead),
+	ideasWrite: clientLimiters(CLIENT_RATE_LIMITS.ideasWrite),
+	ideasLike: clientLimiters(CLIENT_RATE_LIMITS.ideasLike),
 };
 
 export function takeClientToken(request: Request, name: ClientLimitName, nowMs = Date.now()): number {

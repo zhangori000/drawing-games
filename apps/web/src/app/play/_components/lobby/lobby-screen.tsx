@@ -31,16 +31,27 @@ import {
   SettingsPanel,
 } from './settings-panel'
 import { TeamPanel } from './team-panel'
+import { useArrivingPack } from './use-arriving-pack'
 
 export function LobbyScreen() {
   const { view, me, actions } = useRoomSession()
   const draft = useSettingsDraft(view.settings, actions.updateSettings)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const arrivingPackNote = useArrivingPack(draft, me.isHost)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ScrollPane>
         <div className={PAGE_CLASS}>
+          {arrivingPackNote ? (
+            <p
+              role="status"
+              data-testid="arriving-pack-note"
+              className={cx(INSET_CLASS, 'text-sm leading-6 text-ink/75')}
+            >
+              {arrivingPackNote}
+            </p>
+          ) : null}
           <InviteCard />
           <ModeCard
             draft={draft}
@@ -118,7 +129,7 @@ function ModeCard({
         aria-label="Game mode"
         aria-readonly={!editable || undefined}
         data-testid="lobby-mode"
-        className="grid grid-cols-4 gap-1 rounded-xl bg-ink/5 p-1"
+        className="grid grid-cols-3 gap-1 rounded-xl bg-ink/5 p-1"
       >
         {MODE_CHOICES.map((option) => {
           const checked = option.value === choice

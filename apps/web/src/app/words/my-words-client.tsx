@@ -72,6 +72,24 @@ export function MyWordsClient() {
       <p className="mt-1 text-sm leading-6 text-ink/70">
         Your own word packs. Add definitions if you want them.
       </p>
+      <Link
+        href="/words/community"
+        className="mt-3 flex min-h-[56px] items-center gap-3 rounded-[14px] border border-ink/[0.08] bg-surface px-3.5 hover:bg-ink/[0.02] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35"
+      >
+        <span
+          aria-hidden="true"
+          className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-accent/10 text-lg"
+        >
+          🌍
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-base font-semibold">Community word packs</span>
+          <span className="text-[13px] text-ink/70">
+            Packs other players shared
+          </span>
+        </span>
+        <ChevronRightIcon className="size-4 text-ink/50" />
+      </Link>
 
       {library === null ? (
         <p className="mt-8 text-sm text-ink/70">Loading your words…</p>

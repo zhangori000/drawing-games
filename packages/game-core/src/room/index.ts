@@ -6,6 +6,7 @@ export {
 } from './constants'
 export * from './canvas-preview'
 export * from './engine'
+export * from './frenzy'
 export {
   INK_FIELDS,
   LIVE_INK_FIELDS,

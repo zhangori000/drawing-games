@@ -1,5 +1,7 @@
 import { handleAccountsRequest } from './accounts/routes';
+import { handleCommunityRequest } from './community/routes';
 import type { Env } from './env';
+import { handleIdeasRequest } from './ideas/routes';
 import { jsonResponse, methodNotAllowed, notFound, preflightResponse } from './http';
 import { handleRoomsRequest, normalizeRoomCode } from './room/routes';
 import { reportUsage } from './usage/client';
@@ -7,7 +9,9 @@ import { handleUsageRequest } from './usage/routes';
 import { UsageTally } from './usage/tally';
 
 export { AccountActor } from './accounts/account-actor';
+export { PackLibrary } from './community/pack-library';
 export type { Env } from './env';
+export { IdeaBoard } from './ideas/idea-board';
 export { GameRoom } from './room/game-room';
 export { UsageMeter } from './usage/usage-meter';
 export { normalizeRoomCode };
@@ -32,6 +36,14 @@ async function route(request: Request, env: Env): Promise<Response> {
 
 	if (url.pathname === '/accounts' || url.pathname.startsWith('/accounts/')) {
 		return handleAccountsRequest(request, env, url, frontDoorUsage);
+	}
+
+	if (url.pathname === '/community' || url.pathname.startsWith('/community/')) {
+		return handleCommunityRequest(request, env, url);
+	}
+
+	if (url.pathname === '/ideas' || url.pathname.startsWith('/ideas/')) {
+		return handleIdeasRequest(request, env, url);
 	}
 
 	if (url.pathname === '/usage') return handleUsageRequest(request, env);

@@ -181,6 +181,83 @@ const DUST = [
   { dx: 4, dy: 15 },
 ]
 
+// Squares thrown out of the picked hole: up and out, then they fall.
+const CONFETTI = [
+  { dx: -44, dy: -34, tint: 0 },
+  { dx: -30, dy: -56, tint: 1 },
+  { dx: -12, dy: -66, tint: 2 },
+  { dx: 6, dy: -72, tint: 0 },
+  { dx: 22, dy: -60, tint: 1 },
+  { dx: 38, dy: -44, tint: 2 },
+  { dx: 52, dy: -22, tint: 0 },
+  { dx: -54, dy: -14, tint: 1 },
+  { dx: -22, dy: -40, tint: 2 },
+  { dx: 14, dy: -42, tint: 0 },
+]
+
+// The mouse's three runs, as fractions of the whole pick (see mp-walk).
+const RUNS = [
+  { from: 0.12, to: 0.26 },
+  { from: 0.37, to: 0.5 },
+  { from: 0.58, to: 0.67 },
+] as const
+const PRINTS_PER_RUN = [0.3, 0.55, 0.8]
+const PRINT_LIFE = 0.3
+// mp-walk eases each run with cubic-bezier(0.45, 0, 0.35, 1).
+const WALK_EASE = { x1: 0.45, y1: 0, x2: 0.35, y2: 1 }
+
+function bezier(a: number, b: number, t: number): number {
+  const u = 1 - t
+  return 3 * u * u * t * a + 3 * u * t * t * b + t * t * t
+}
+
+/** How far through a run (in time) the mouse is when it has covered `distance` of it. */
+function timeAtDistance(distance: number): number {
+  let low = 0
+  let high = 1
+  for (let step = 0; step < 20; step += 1) {
+    const middle = (low + high) / 2
+    if (bezier(WALK_EASE.y1, WALK_EASE.y2, middle) < distance) low = middle
+    else high = middle
+  }
+  return bezier(WALK_EASE.x1, WALK_EASE.x2, (low + high) / 2)
+}
+
+interface PawPrint {
+  readonly at: Point
+  readonly angle: number
+  /** When the mouse has just passed, as a fraction of the whole pick. */
+  readonly appears: number
+}
+
+function pawPrints(path: readonly Point[]): PawPrint[] {
+  return RUNS.flatMap((run, index) => {
+    const from = path[index]
+    const to = path[index + 1]
+    if (!from || !to) return []
+    const length = Math.hypot(to.x - from.x, to.y - from.y)
+    if (length < 24) return []
+    return PRINTS_PER_RUN.map((distance, step) => {
+      // Left and right feet land either side of the line the mouse runs.
+      const side = step % 2 === 0 ? 5 : -5
+      const nx = -(to.y - from.y) / length
+      const ny = (to.x - from.x) / length
+      return {
+        at: {
+          x: from.x + (to.x - from.x) * distance + nx * side,
+          y: from.y + (to.y - from.y) * distance + ny * side,
+        },
+        angle: facing(from, to),
+        // The body is about 30px long behind its pivot.
+        appears:
+          run.from +
+          (run.to - run.from) *
+            timeAtDistance(Math.min(1, distance + 30 / length)),
+      }
+    })
+  })
+}
+
 const KEYFRAMES = `
 .mp-anim { animation-fill-mode: both; animation-iteration-count: 1; }
 @keyframes mp-glass {
@@ -190,9 +267,14 @@ const KEYFRAMES = `
 @keyframes mp-walk {
   0%, 12% { transform: translate(var(--sx), var(--sy)) rotate(var(--r1)) scale(1); opacity: 1; }
   26% { transform: translate(var(--ax), var(--ay)) rotate(var(--r1)) scale(1); }
+  28% { transform: translate(var(--ax), var(--ay)) rotate(calc(var(--r1) - 16deg)) scale(1); }
+  30% { transform: translate(var(--ax), var(--ay)) rotate(calc(var(--r1) + 16deg)) scale(1); }
+  32% { transform: translate(var(--ax), var(--ay)) rotate(calc(var(--r1) - 8deg)) scale(1); }
   33% { transform: translate(var(--ax), var(--ay)) rotate(var(--r1)) scale(1); }
   37% { transform: translate(var(--ax), var(--ay)) rotate(var(--r2)) scale(1); }
   50% { transform: translate(var(--bx), var(--by)) rotate(var(--r2)) scale(1); }
+  52% { transform: translate(var(--bx), var(--by)) rotate(calc(var(--r2) + 16deg)) scale(1); }
+  54% { transform: translate(var(--bx), var(--by)) rotate(calc(var(--r2) - 16deg)) scale(1); }
   55% { transform: translate(var(--bx), var(--by)) rotate(var(--r2)) scale(1); }
   58% { transform: translate(var(--bx), var(--by)) rotate(var(--r3)) scale(1); }
   67% { transform: translate(var(--rx), var(--ry)) rotate(var(--r3)) scale(1); }
@@ -240,6 +322,33 @@ const KEYFRAMES = `
   0%, 83% { transform: translateY(0); }
   87% { transform: translateY(-10px); }
   91%, 100% { transform: translateY(-5px); }
+}
+@keyframes mp-sniff-a {
+  0%, 25%, 34%, 100% { transform: rotate(0deg); }
+  27%, 31% { transform: rotate(-9deg); }
+  29%, 33% { transform: rotate(9deg); }
+}
+@keyframes mp-sniff-b {
+  0%, 49%, 56%, 100% { transform: rotate(0deg); }
+  51%, 55% { transform: rotate(9deg); }
+  53% { transform: rotate(-9deg); }
+}
+@keyframes mp-print {
+  0% { opacity: 0; }
+  6% { opacity: 0.95; }
+  55% { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+@keyframes mp-ring {
+  0%, 82% { transform: scale(0.5); opacity: 0; }
+  84% { transform: scale(0.6); opacity: 0.9; }
+  95%, 100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes mp-confetti {
+  0%, 83% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  85% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  93% { transform: translate(var(--px), var(--py)) rotate(140deg); opacity: 1; }
+  100% { transform: translate(var(--px), calc(var(--py) + 14px)) rotate(220deg); opacity: 0; }
 }
 @keyframes mp-dim {
   0%, 82% { opacity: 1; }
@@ -338,6 +447,15 @@ export function MousePick({
     animationDelay: delay,
   })
   const targetAt = target?.at ?? start
+  const prints = pawPrints([start, pointA, pointB, rim])
+  const sniffOf = (index: number): string | null =>
+    index === pick.hole
+      ? null
+      : index === pick.detours[0]
+        ? 'mp-sniff-a'
+        : index === pick.detours[1]
+          ? 'mp-sniff-b'
+          : null
   const entry = pointAt(targetAngle, ring - HOLE_RY - 2)
 
   return (
@@ -470,7 +588,15 @@ export function MousePick({
                         className: 'mp-anim mp-final',
                         style: timing('mp-flag-pop', 'ease-out'),
                       }
-                    : null
+                    : sniffOf(index)
+                      ? {
+                          className: 'mp-anim',
+                          style: {
+                            transformOrigin: `${hole.at.x + HOLE_RX + 6}px ${hole.at.y + 6}px`,
+                            ...timing(sniffOf(index) ?? '', 'ease-in-out'),
+                          },
+                        }
+                      : null
                 }
               />
               <text
@@ -492,6 +618,72 @@ export function MousePick({
           )
         })}
         <g className="mp-mouse">
+          {prints.map((print, index) => (
+            <g
+              key={`print-${index}`}
+              className="mp-anim"
+              style={{
+                animationName: 'mp-print',
+                animationDuration: `${pick.durationMs * PRINT_LIFE}ms`,
+                animationTimingFunction: 'linear',
+                animationDelay: `${pick.durationMs * print.appears - elapsedMs}ms`,
+              }}
+            >
+              <g
+                transform={`translate(${Math.round(print.at.x)} ${Math.round(print.at.y)}) rotate(${Math.round(print.angle)})`}
+                style={{ fill: 'var(--mp-dust)' }}
+              >
+                <rect x={-2} y={0} width={4} height={4} />
+                <rect x={-4} y={-4} width={2} height={2} />
+                <rect x={-1} y={-5} width={2} height={2} />
+                <rect x={2} y={-4} width={2} height={2} />
+              </g>
+            </g>
+          ))}
+          <ellipse
+            className="mp-anim"
+            cx={targetAt.x}
+            cy={targetAt.y}
+            rx={HOLE_RX + 6}
+            ry={HOLE_RY + 6}
+            fill="none"
+            strokeWidth={4}
+            shapeRendering="geometricPrecision"
+            style={{
+              stroke: (MODE_VARS[pick.picked] ?? MODE_VARS.normal).edge,
+              transformOrigin: `${targetAt.x}px ${targetAt.y}px`,
+              ...timing('mp-ring', 'ease-out'),
+            }}
+          />
+          {CONFETTI.map((piece, index) => {
+            const colors = MODE_VARS[pick.picked] ?? MODE_VARS.normal
+            const fill =
+              piece.tint === 0
+                ? colors.edge
+                : piece.tint === 1
+                  ? colors.ink
+                  : '#e9c46a'
+            return (
+              <rect
+                key={`confetti-${index}`}
+                className="mp-anim"
+                x={targetAt.x - 3}
+                y={targetAt.y - 3}
+                width={6}
+                height={6}
+                style={
+                  {
+                    fill,
+                    transformBox: 'fill-box',
+                    transformOrigin: 'center',
+                    '--px': px(piece.dx),
+                    '--py': px(piece.dy),
+                    ...timing('mp-confetti', 'ease-out'),
+                  } as CSSProperties
+                }
+              />
+            )
+          })}
           {DUST.map((speck, index) => (
             <rect
               key={index}
@@ -574,7 +766,12 @@ export function MousePick({
         aria-live="polite"
       >
         <p className="text-2xl font-bold tracking-[-0.02em]">
-          Next round: {info.name}
+          Next round:{' '}
+          <span
+            style={{ color: (MODE_VARS[pick.picked] ?? MODE_VARS.normal).ink }}
+          >
+            {info.name}
+          </span>
         </p>
         <p className="text-sm font-semibold text-ink/60">{info.line}</p>
       </div>

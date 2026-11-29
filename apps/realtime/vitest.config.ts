@@ -5,6 +5,7 @@ export default defineConfig({
 	plugins: [
 		cloudflareTest({
 			wrangler: { configPath: './wrangler.jsonc' },
+			miniflare: { bindings: { ADMIN_KEY: 'admin-key-used-only-by-tests' } },
 		}),
 	],
 	test: {

@@ -5,10 +5,11 @@ import {
   createSameWordSet,
   type WordDifficulty,
 } from '@drawing-games/word-bank'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
-import { Button } from '@/components/ui/button'
+import { Button, buttonClassName } from '@/components/ui/button'
 import { cx } from '@/components/ui/cx'
 import { DIFFICULTY_LABELS } from '@/lib/difficulty-labels'
 import {
@@ -149,6 +150,18 @@ export function PackEditor({
           <ClipboardIcon className="size-[18px]" />
           Paste words
         </Button>
+        <Link
+          href={`/words/pack/${pack.id}/share`}
+          className={buttonClassName('secondary', 'sm')}
+        >
+          {pack.shared ? (
+            <>
+              <span aria-hidden="true">✓</span> Shared
+            </>
+          ) : (
+            'Share'
+          )}
+        </Link>
       </div>
 
       <p className="mt-3 text-sm text-ink/70">
