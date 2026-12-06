@@ -1,11 +1,12 @@
 'use client'
 
-import { TEAM_NAMES, type TeamId } from '@drawing-games/game-core'
+import type { TeamId } from '@drawing-games/game-core'
 import type { ReactNode } from 'react'
 
 import { cx } from '@/components/ui/cx'
 import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
 
+import { useRoomSession } from '../room-session'
 import { CanvasThumb, OpponentPreview } from '../shared/room-canvas'
 import { usePlayChrome, usePlayLayout } from './play-layout'
 
@@ -33,7 +34,8 @@ export function OpponentTile({
   unlockedLabel = 'Your team solved it',
 }: OpponentTileProps) {
   const layout = usePlayLayout()
-  const name = TEAM_NAMES[team]
+  const { view } = useRoomSession()
+  const name = view.teams[team].name
   const full = access === 'full'
   const picture = full ? (
     <CanvasThumb canvasId={canvasId} label={`${name}'s drawing`} />
@@ -52,7 +54,7 @@ export function OpponentTile({
           <p className="flex min-w-0 items-center gap-1 font-bold">
             <span
               aria-hidden="true"
-              className="grid size-5 shrink-0 place-items-center rounded-full border border-ink/10 text-[10px] text-white"
+              className="grid size-5 shrink-0 place-items-center rounded-full text-[10px] text-on-team"
               style={{ backgroundColor: TEAM_COLORS[team] }}
             >
               {TEAM_SYMBOLS[team]}
@@ -134,7 +136,7 @@ export function OpponentTile({
     >
       <header className="mb-2 flex items-center gap-2">
         <span
-          className="inline-flex items-center gap-1 rounded-full border border-ink/10 px-2 py-0.5 text-xs font-bold text-white"
+          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold text-on-team"
           style={{ backgroundColor: TEAM_COLORS[team] }}
         >
           <span aria-hidden="true">{TEAM_SYMBOLS[team]}</span>
@@ -183,14 +185,15 @@ export interface OpponentChipProps {
 
 export function OpponentChip({ team, status, done }: OpponentChipProps) {
   const { opponentInDock } = usePlayChrome()
+  const { view } = useRoomSession()
   if (!opponentInDock) return null
-  const name = TEAM_NAMES[team]
+  const name = view.teams[team].name
   return (
     <span
       data-testid="opponent-chip"
       className={cx(
         'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-ink/10 px-2 py-px text-[11px] font-bold',
-        done ? 'bg-good text-white' : 'text-white',
+        done ? 'bg-good text-white' : 'text-on-team',
       )}
       style={done ? undefined : { backgroundColor: TEAM_COLORS[team] }}
     >

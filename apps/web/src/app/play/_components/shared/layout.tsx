@@ -28,6 +28,8 @@ export function ScrollPane({
 export const PAGE_CLASS =
   'mx-auto grid w-full max-w-5xl gap-2 py-3 sm:gap-4 sm:px-3 sm:py-6'
 export const INSET_CLASS = 'px-4 sm:px-1'
+/** A flat lobby card: the surface color alone sets it apart, no outline. */
+export const LOBBY_CARD_CLASS = 'bg-surface sm:rounded-2xl'
 export const SECTION_CLASS =
   'border-y border-ink/10 bg-surface sm:rounded-xl sm:border'
 

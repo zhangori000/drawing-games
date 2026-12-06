@@ -13,13 +13,13 @@ test('a quick account signs up, sees /me, signs out, and logs back in', async ({
   await expect(page.getByText('No email needed.')).toBeVisible()
 
   await page.getByLabel('Username').fill('no')
-  await page.getByLabel('Password').fill('123')
+  await page.getByLabel('Password', { exact: true }).fill('123')
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByLabel('Username')).toHaveAttribute(
     'aria-invalid',
     'true',
   )
-  await expect(page.getByLabel('Password')).toHaveAttribute(
+  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute(
     'aria-invalid',
     'true',
   )
@@ -28,7 +28,7 @@ test('a quick account signs up, sees /me, signs out, and logs back in', async ({
     /Add 1 more character: usernames need at least 3\./,
   )
   await expect(
-    page.getByText('Add 3 more characters: passwords need at least 6.'),
+    page.getByText('Add 5 more characters: passwords need at least 8.'),
   ).toBeVisible()
   await expect(page.getByText('There is no reset by email')).toBeVisible()
 
@@ -37,9 +37,9 @@ test('a quick account signs up, sees /me, signs out, and logs back in', async ({
     'aria-invalid',
     'true',
   )
-  await page.getByLabel('Password').fill(password)
+  await page.getByLabel('Password', { exact: true }).fill(password)
   await expect(
-    page.getByText('Add 3 more characters: passwords need at least 6.'),
+    page.getByText('Add 5 more characters: passwords need at least 8.'),
   ).toHaveCount(0)
   await page.getByLabel('Display name (optional)').fill('E2E Painter')
   await page.getByRole('button', { name: 'Create account' }).click()
@@ -76,14 +76,14 @@ test('a quick account signs up, sees /me, signs out, and logs back in', async ({
     'true',
   )
   await page.getByLabel('Username').fill(username.toUpperCase())
-  await page.getByLabel('Password').fill('wrong-password')
+  await page.getByLabel('Password', { exact: true }).fill('wrong-password')
   await page
     .getByRole('tabpanel')
     .getByRole('button', { name: 'Log in' })
     .click()
   await expect(page.getByRole('tabpanel').getByRole('alert')).toBeVisible()
 
-  await page.getByLabel('Password').fill(password)
+  await page.getByLabel('Password', { exact: true }).fill(password)
   await page
     .getByRole('tabpanel')
     .getByRole('button', { name: 'Log in' })
@@ -132,7 +132,7 @@ test('?next= after signing up never leaves this site', async ({ page }) => {
 
   await page.goto('/account?next=/%09/example.com/pwn')
   await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Password').fill('correct-horse-42')
+  await page.getByLabel('Password', { exact: true }).fill('correct-horse-42')
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/me$/)
   expect(offSite).toEqual([])
@@ -153,7 +153,7 @@ test.describe('phone-sized /me', () => {
     const username = `e2e_rn${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
     await page.goto('/account')
     await page.getByLabel('Username').fill(username)
-    await page.getByLabel('Password').fill('correct-horse-42')
+    await page.getByLabel('Password', { exact: true }).fill('correct-horse-42')
     await page.getByLabel('Display name (optional)').fill('Renamé Ünicode Long')
     await page.getByRole('button', { name: 'Create account' }).click()
     await expect(page).toHaveURL(/\/me$/)
@@ -240,7 +240,7 @@ test.describe('320 px /me', () => {
     const username = `e2e_nm${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
     await page.goto('/account')
     await page.getByLabel('Username').fill(username)
-    await page.getByLabel('Password').fill('correct-horse-42')
+    await page.getByLabel('Password', { exact: true }).fill('correct-horse-42')
     await page.getByRole('button', { name: 'Create account' }).click()
     await expect(page).toHaveURL(/\/me$/)
 
@@ -277,7 +277,7 @@ test('signing out in another tab stops the open room seat saving stats', async (
   const username = `e2e_so${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
   await page.goto('/account')
   await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Password').fill('correct-horse-42')
+  await page.getByLabel('Password', { exact: true }).fill('correct-horse-42')
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page).toHaveURL(/\/me$/)
 

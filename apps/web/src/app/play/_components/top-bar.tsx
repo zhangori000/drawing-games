@@ -2,7 +2,6 @@
 
 import {
   TEAM_IDS,
-  TEAM_NAMES,
   isRunningMatchPhase,
   type RoomPhase,
 } from '@drawing-games/game-core'
@@ -18,6 +17,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { Modal } from '@/components/ui/modal'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
+import { BackArrow } from '@/components/ui/back-arrow'
 
 import {
   leaveRoomDescription,
@@ -28,6 +28,11 @@ import {
 import { ForfeitButton, ForfeitDialog, useCanForfeit } from './forfeit'
 import { useTypingOnShortLandscape } from './play/play-layout'
 import { useRoomSession } from './room-session'
+import {
+  navigateFromOverlay,
+  useBackButton,
+} from '@/lib/navigation/back-button'
+import { markLeftRoom } from '@/lib/navigation/left-room'
 
 const noopSubscribe = () => () => {}
 
@@ -44,6 +49,13 @@ export function TopBar() {
   const { view, roomCode, serverNow } = useRoomSession()
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [confirmForfeit, setConfirmForfeit] = useState(false)
+  // Back (or a phone's edge swipe while drawing) in the lobby or a match asks
+  // before leaving, like the Leave room button, instead of dropping the
+  // player on the home page while they still hold a seat. The final screen
+  // lets Back go home.
+  useBackButton(view.phase !== 'stats', () => setConfirmLeave(true), {
+    stay: true,
+  })
   const slim = useGameViewport().keyboardOpen
   const typingOnShortLandscape = useTypingOnShortLandscape()
   const hidden =
@@ -64,9 +76,7 @@ export function TopBar() {
         onClick={() => setConfirmLeave(true)}
         className={slim ? 'size-10!' : 'max-sm:size-10'}
       >
-        <span aria-hidden="true" className="text-xl font-bold leading-none">
-          ←
-        </span>
+        <BackArrow />
       </IconButton>
       <ForfeitButton slim={slim} onClick={() => setConfirmForfeit(true)} />
       <InviteChip
@@ -205,11 +215,11 @@ function Scores() {
       {TEAM_IDS.map((team) => (
         <span
           key={team}
-          className="inline-flex min-w-10 items-center justify-center gap-0.5 rounded-full px-1.5 py-1 font-mono text-sm font-bold tabular-nums text-white sm:min-w-12 sm:gap-1 sm:px-2"
+          className="inline-flex min-w-10 items-center justify-center gap-0.5 rounded-full px-1.5 py-1 font-mono text-sm font-bold tabular-nums text-on-team sm:min-w-12 sm:gap-1 sm:px-2"
           style={{ backgroundColor: TEAM_COLORS[team] }}
         >
           <span aria-hidden="true">{TEAM_SYMBOLS[team]}</span>
-          <span className="sr-only">{TEAM_NAMES[team]}</span>
+          <span className="sr-only">{view.teams[team].name}</span>
           {view.teams[team].score}
         </span>
       ))}
@@ -276,14 +286,18 @@ function LeaveDialog({
   readonly onClose: () => void
   readonly onForfeit: () => void
 }) {
-  const { view, actions, pending } = useRoomSession()
+  const { view, roomCode, actions, pending } = useRoomSession()
   const router = useRouter()
   const canForfeit = useCanForfeit()
 
   const leave = () =>
     pending.run('leave', async () => {
+      // Leaving closes this dialog and the room's guard; their history
+      // entries are handed to the replace instead of stepped back over.
+      navigateFromOverlay()
       await actions.leave()
-      router.push('/')
+      markLeftRoom(roomCode)
+      router.replace('/')
     })
 
   return (

@@ -1,6 +1,6 @@
 import { frenzyPool, frenzyWordsNeeded, playableRoundModes } from './frenzy'
 import type { TeamId } from '../types'
-import { TEAM_IDS } from '../types'
+import { TEAM_IDS, otherTeam } from '../types'
 import { creditLinkedMember, markMatchCredited } from './account-effects'
 import { BOT_NAMES, MAX_STORED_MEMBERS_INCLUDING_LEFT } from './constants'
 import { handOffDrawerTurn, markLateJoiner } from './drawer-handoff'
@@ -26,6 +26,7 @@ import {
   TEAM_NAMES,
 } from './settings'
 import { applySettingsPatch, settingsEqual } from './settings-rules'
+import { cleanTeamName, teamName } from './team-names'
 import { dedupeDisplayName, sanitizeDisplayName } from './text'
 import type { RoomCommand, RoomMember, RoomState } from './types'
 import { countCustomWords } from './words'
@@ -199,9 +200,43 @@ export function handleSetTeam(
   if (!isTeamId(command.team)) reject('BAD_COMMAND', 'Unknown team.')
   if (target.team === command.team) return
   if (teamRoster(ctx.state, command.team).length >= MAX_MEMBERS_PER_TEAM) {
-    reject('NOT_ALLOWED', `${TEAM_NAMES[command.team]} is full.`)
+    reject('NOT_ALLOWED', `${teamName(ctx.state, command.team)} is full.`)
   }
   updateMember(ctx, target.id, (member) => ({ ...member, team: command.team }))
+}
+
+/**
+ * Renames a team. Anyone on the team may name it, and the host may name
+ * either team. A blank name, or the default one, goes back to "Team 1" or
+ * "Team 2". Two teams can't share a name, or nobody could tell them apart.
+ */
+export function handleSetTeamName(
+  ctx: RoomContext,
+  command: Command<'lobby.set-team-name'>,
+): void {
+  requireLobby(ctx, 'Teams can only be renamed in the lobby.')
+  const actor = requireHuman(ctx, command.actorId)
+  if (!isTeamId(command.team)) reject('BAD_COMMAND', 'Unknown team.')
+  if (actor.team !== command.team && ctx.state.hostId !== actor.id) {
+    reject('NOT_ALLOWED', 'Only that team or the host can rename it.')
+  }
+  const cleaned = cleanTeamName(command.name)
+  const custom =
+    cleaned === null || cleaned === TEAM_NAMES[command.team] ? null : cleaned
+  const other = otherTeam(command.team)
+  if (
+    custom !== null &&
+    [teamName(ctx.state, other), TEAM_NAMES[other]].some(
+      (taken) => taken.toLowerCase() === custom.toLowerCase(),
+    )
+  ) {
+    reject('NOT_ALLOWED', 'The other team already has that name.')
+  }
+  if ((ctx.state.teamNames?.[command.team] ?? null) === custom) return
+  const teamNames: Partial<Record<TeamId, string>> = { ...ctx.state.teamNames }
+  if (custom === null) delete teamNames[command.team]
+  else teamNames[command.team] = custom
+  patchState(ctx, { teamNames })
 }
 
 export function handleShuffleTeams(
@@ -285,7 +320,7 @@ export function handleAddBot(
     reject('ROOM_FULL', `This room is full (${MAX_ROOM_MEMBERS} players).`)
   }
   if (teamRoster(ctx.state, command.team).length >= MAX_MEMBERS_PER_TEAM) {
-    reject('NOT_ALLOWED', `${TEAM_NAMES[command.team]} is full.`)
+    reject('NOT_ALLOWED', `${teamName(ctx.state, command.team)} is full.`)
   }
   let number = ctx.state.nextBotNumber
   while (findMember(ctx.state, `bot_${number}`) !== undefined) number += 1
@@ -362,17 +397,17 @@ export function lobbyBlockers(state: RoomState): string[] {
     const here = roster.length - offline.length
     if (roster.length < MIN_MEMBERS_PER_TEAM) {
       blockers.push(
-        `${TEAM_NAMES[team]} needs at least ${MIN_MEMBERS_PER_TEAM} players`,
+        `${teamName(state, team)} needs at least ${MIN_MEMBERS_PER_TEAM} players`,
       )
     } else if (roster.length > MAX_MEMBERS_PER_TEAM) {
       blockers.push(
-        `${TEAM_NAMES[team]} has more than ${MAX_MEMBERS_PER_TEAM} players`,
+        `${teamName(state, team)} has more than ${MAX_MEMBERS_PER_TEAM} players`,
       )
     } else if (here < MIN_MEMBERS_PER_TEAM) {
       const names = listNames(offline.map((member) => member.displayName))
       const verb = offline.length === 1 ? 'is' : 'are'
       blockers.push(
-        `${names} ${verb} offline, so ${TEAM_NAMES[team]} would start with ${playerCount(here)}`,
+        `${names} ${verb} offline, so ${teamName(state, team)} would start with ${playerCount(here)}`,
       )
     }
   }

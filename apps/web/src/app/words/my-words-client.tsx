@@ -31,6 +31,7 @@ import {
   WordsShell,
   plural,
 } from './_components/words-ui'
+import { navigateFromOverlay } from '@/lib/navigation/back-button'
 
 const LOOSE_PACKS_SHOWN = 4
 
@@ -172,8 +173,9 @@ export function MyWordsClient() {
         open={folderOpen}
         onClose={() => setFolderOpen(false)}
         onCreated={(folderId) => {
+          navigateFromOverlay()
           setFolderOpen(false)
-          router.push(`/words/folder/${folderId}`)
+          router.replace(`/words/folder/${folderId}`)
         }}
       />
     </WordsShell>

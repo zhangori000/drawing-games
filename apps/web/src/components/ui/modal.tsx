@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
+import { useBackButton } from '@/lib/navigation/back-button'
+
 import { cx } from './cx'
 
 export interface ModalProps {
@@ -26,6 +28,7 @@ export function Modal({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
+  useBackButton(open, onClose)
 
   useEffect(() => {
     const dialog = dialogRef.current

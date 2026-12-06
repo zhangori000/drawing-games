@@ -7,6 +7,8 @@ import {
   type Page,
 } from '@playwright/test'
 
+import { fillJoinName, useNormalRoundsIfHost } from './support/lobby'
+
 const PHASE_TIMEOUT = 90_000
 
 test.describe.configure({ timeout: 180_000 })
@@ -597,9 +599,10 @@ async function join(page: Page, name: string) {
   await expect(
     page.getByRole('heading', { name: 'Join the room' }),
   ).toBeVisible({ timeout: 30_000 })
-  await page.getByLabel('Your name').fill(name)
+  await fillJoinName(page, name)
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByTestId('room-code')).toBeVisible({ timeout: 30_000 })
+  await useNormalRoundsIfHost(page)
 }
 
 async function documentScroll(page: Page): Promise<number> {

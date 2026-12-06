@@ -1,6 +1,5 @@
 import {
   DIFFICULTY_MULTIPLIERS,
-  TEAM_NAMES,
   type GuessScoreBreakdown,
   type RoomView,
   type TeamId,
@@ -29,8 +28,8 @@ export function difficultyStake(
     : label
 }
 
-export function teamName(team: TeamId): string {
-  return TEAM_NAMES[team]
+export function teamName(view: Pick<RoomView, 'teams'>, team: TeamId): string {
+  return view.teams[team].name
 }
 
 export function signedPoints(points: number): string {
@@ -168,7 +167,7 @@ export function phaseAnnouncement(view: RoomView): string {
       const team = view.round?.mine?.team ?? null
       if (picker !== null && team !== null) {
         if (picker !== team) {
-          return `Round ${round}. ${TEAM_NAMES[picker]} is picking the word for both teams.`
+          return `Round ${round}. ${view.teams[picker].name} is picking the word for both teams.`
         }
         return view.me?.role === 'drawer'
           ? `Round ${round}. Pick the word for both teams.`

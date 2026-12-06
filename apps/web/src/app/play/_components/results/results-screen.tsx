@@ -2,7 +2,6 @@
 
 import {
   TEAM_IDS,
-  TEAM_NAMES,
   otherTeam,
   type RoundResultTeamView,
   type RoundResultsView,
@@ -55,7 +54,7 @@ export function ResultsScreen({
               data-testid="round-winner"
             >
               {winner
-                ? `${TEAM_NAMES[winner]} wins round ${results.roundNumber}`
+                ? `${view.teams[winner].name} wins round ${results.roundNumber}`
                 : results.teams.A.solved || results.teams.B.solved
                   ? 'Round tied'
                   : 'Nobody solved it'}
@@ -63,8 +62,8 @@ export function ResultsScreen({
             {winner && results.shutdownBonus > 0 ? (
               <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-xl border border-ink/10 bg-note px-3 py-2 text-sm font-bold">
                 Shutdown bonus {signedPoints(results.shutdownBonus)}:{' '}
-                {TEAM_NAMES[winner]} ended {TEAM_NAMES[otherTeam(winner)]}’s win
-                streak.
+                {view.teams[winner].name} ended{' '}
+                {view.teams[otherTeam(winner)].name}’s win streak.
               </p>
             ) : null}
           </header>
@@ -97,12 +96,12 @@ export function ResultsScreen({
             {TEAM_IDS.map((team) => (
               <div
                 key={team}
-                className="rounded-xl border border-ink/10 px-4 py-3 text-white"
+                className="rounded-xl px-4 py-3 text-on-team"
                 style={{ backgroundColor: TEAM_COLORS[team] }}
               >
                 <p className="text-sm font-bold">
                   <span aria-hidden="true">{TEAM_SYMBOLS[team]} </span>
-                  {TEAM_NAMES[team]}
+                  {view.teams[team].name}
                 </p>
                 <p className="font-mono text-3xl font-bold tabular-nums">
                   {results.scores[team]}
@@ -139,7 +138,7 @@ export function ResultsScreen({
             >
               {results.continueHeldBy === me.team
                 ? 'Your team is voting on a forfeit.'
-                : `${TEAM_NAMES[results.continueHeldBy]} is voting on a forfeit.`}
+                : `${view.teams[results.continueHeldBy].name} is voting on a forfeit.`}
             </p>
           ) : (
             <p className="text-sm text-ink/55">The host can skip ahead.</p>
@@ -161,7 +160,8 @@ function TeamResult({
   readonly shutdown: number
   readonly mine: boolean
 }) {
-  const name = TEAM_NAMES[result.team]
+  const { view } = useRoomSession()
+  const name = view.teams[result.team].name
   const total = result.points + shutdown
   return (
     <article
@@ -169,14 +169,16 @@ function TeamResult({
       className={cx(SECTION_CLASS, 'sm:overflow-hidden')}
     >
       <header
-        className="flex items-center gap-2 border-b border-ink/10 px-4 py-2 text-white"
+        className="flex items-center gap-2 px-4 py-2 text-on-team"
         style={{ backgroundColor: TEAM_COLORS[result.team] }}
       >
         <span className="font-bold">
           <span aria-hidden="true">{TEAM_SYMBOLS[result.team]} </span>
           {name}
           {mine ? (
-            <span className="ml-1 text-xs font-bold text-white/75">(you)</span>
+            <span className="ml-1 text-xs font-bold text-on-team/70">
+              (you)
+            </span>
           ) : null}
         </span>
         {won ? (
@@ -274,6 +276,7 @@ function FrenzyResults({
   readonly results: RoundResultsView
   readonly myTeam: string
 }) {
+  const { view } = useRoomSession()
   const pairs = results.frenzyPairs ?? []
   return (
     <div className="grid gap-3" data-testid="frenzy-results">
@@ -291,7 +294,7 @@ function FrenzyResults({
             >
               <p className="text-sm font-bold">
                 <span aria-hidden="true">{TEAM_SYMBOLS[team]} </span>
-                {TEAM_NAMES[team]} · {frenzy?.solvedCount ?? 0} words ·{' '}
+                {view.teams[team].name} · {frenzy?.solvedCount ?? 0} words ·{' '}
                 {signedPoints(result.points)}
               </p>
               <ul className="mt-1.5 flex flex-wrap gap-1.5">
@@ -335,7 +338,7 @@ function FrenzyResults({
                     <ReadOnlyCanvas
                       key={team}
                       canvasId={pair.canvasIds[team]}
-                      label={`${TEAM_NAMES[team]}'s ${pair.term}`}
+                      label={`${view.teams[team].name}'s ${pair.term}`}
                       className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-ink/10 bg-surface"
                     />
                   ))}

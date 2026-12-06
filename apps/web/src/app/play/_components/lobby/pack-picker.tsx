@@ -169,10 +169,7 @@ function CategoryGroup({
       role="group"
       aria-label={`${name} subcategories`}
       data-testid="pack-category"
-      className={cx(
-        'grid basis-full gap-2 rounded-xl border-2 p-2',
-        someOn ? 'border-ink/70' : 'border-ink/15',
-      )}
+      className={cx('grid basis-full gap-2 py-1')}
     >
       <button
         type="button"
@@ -187,13 +184,11 @@ function CategoryGroup({
           )
         }}
         className={cx(
-          'inline-flex min-h-11 items-center gap-2 justify-self-start rounded-full border-2 px-3.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
-          allOn
-            ? 'border-ink bg-ink/[0.06] text-ink'
-            : someOn
-              ? 'border-ink bg-surface text-ink'
-              : 'border-ink/15 bg-surface text-ink/65',
-          editable && !allOn && 'hover:border-ink',
+          'inline-flex min-h-11 items-center gap-2 justify-self-start rounded-full px-3.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
+          allOn || someOn
+            ? 'bg-ink/[0.08] text-ink'
+            : 'bg-transparent text-ink/50',
+          editable && !allOn && 'hover:bg-ink/10',
           !editable && 'cursor-default',
         )}
       >
@@ -267,12 +262,10 @@ function PackChip({
         if (editable) onToggle(pack.id)
       }}
       className={cx(
-        'inline-flex items-center gap-2 rounded-full border-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
+        'inline-flex items-center gap-2 rounded-full text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
         compact ? 'min-h-10 px-3' : 'min-h-11 px-3.5',
-        on
-          ? 'border-ink bg-ink/[0.06] text-ink'
-          : 'border-ink/15 bg-surface text-ink/65',
-        editable && !on && 'hover:border-ink',
+        on ? 'bg-ink/[0.08] text-ink' : 'bg-transparent text-ink/50',
+        editable && !on && 'hover:bg-ink/10',
         !editable && 'cursor-default',
         !editable && !on && 'opacity-55',
       )}
@@ -296,10 +289,7 @@ function PackChip({
 function KidBadge({ on }: { readonly on: boolean }) {
   return (
     <span
-      className={cx(
-        'rounded-full px-1.5 text-[10px] font-bold uppercase tracking-wider',
-        on ? 'bg-note text-ink' : 'bg-good-soft text-good-ink',
-      )}
+      className={cx('text-xs font-medium', on ? 'text-ink/55' : 'text-ink/40')}
     >
       Kid-friendly
     </span>

@@ -1,6 +1,6 @@
 'use client'
 
-import { TEAM_NAMES, type ShowdownView } from '@drawing-games/game-core'
+import type { ShowdownView } from '@drawing-games/game-core'
 import { useState } from 'react'
 
 import { useDrawingTools } from '@/components/drawing/use-drawing-tools'
@@ -32,7 +32,7 @@ export function ShowdownScreen({
   const opponent = showdown.opponent
   if (!mine || !opponent) return null
 
-  const opponentName = TEAM_NAMES[opponent.team]
+  const opponentName = view.teams[opponent.team].name
   const rules = `Relay: redraw your team’s words. +${showdown.pointsPerCard} per card, +${showdown.finishBonus} for the first team to finish.`
   const watchingOpponent = watching && opponent.canvasAccess === 'full'
   const drawing = mine.canDraw && !watchingOpponent

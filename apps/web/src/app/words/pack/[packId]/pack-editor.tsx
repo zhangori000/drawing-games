@@ -38,6 +38,7 @@ import {
 } from '../../_components/words-ui'
 import { NewFolderModal } from '../../my-words-client'
 import { PasteWordsSheet } from './paste-words-sheet'
+import { navigateFromOverlay } from '@/lib/navigation/back-button'
 
 const TAG_STYLES: Readonly<Record<WordDifficulty, string>> = {
   easy: 'bg-good-soft text-good-ink',
@@ -238,7 +239,10 @@ export function PackEditor({
         onDelete={() => {
           setLeaving(true)
           deletePack(pack.id)
-          router.push(back.href)
+          // Replace, so Back does not return to the deleted pack. The
+          // confirm dialog's history entry goes to the replace too.
+          navigateFromOverlay()
+          router.replace(back.href)
         }}
       />
 

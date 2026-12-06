@@ -19,6 +19,7 @@ import {
 
 import { Button } from '../ui/button'
 import { cx } from '../ui/cx'
+import { forgetLeftRoom } from '@/lib/navigation/left-room'
 
 type Busy = 'create' | 'practice' | 'practice-watch' | 'join' | null
 type JoinField = 'code' | 'name'
@@ -70,6 +71,7 @@ export function HomeActions() {
     setError(null)
     try {
       const roomCode = await createRoom()
+      forgetLeftRoom()
       router.push(`/play/${roomCode}${START_SEARCH[kind]}`)
     } catch (caught) {
       setError({ for: 'create', field: null, message: messageOf(caught) })
@@ -108,6 +110,7 @@ export function HomeActions() {
         return
       }
       saveJoinName(roomCode, displayName)
+      forgetLeftRoom()
       router.push(`/play/${roomCode}`)
     } catch (caught) {
       setError({ for: 'join', field: null, message: messageOf(caught) })

@@ -217,10 +217,10 @@ export function PublicPacks({
                   disabled={busy !== null}
                   onClick={() => (on ? remove(pack.id) : void add(pack.id))}
                   className={cx(
-                    'inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 disabled:opacity-50',
+                    'inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 disabled:opacity-50',
                     on
-                      ? 'border-ink bg-ink text-paper'
-                      : 'border-ink/15 bg-surface text-ink hover:bg-ink/[0.03]',
+                      ? 'bg-ink text-paper'
+                      : 'bg-ink/[0.06] text-ink hover:bg-ink/10',
                   )}
                 >
                   {busy === pack.id ? (

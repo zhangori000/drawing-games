@@ -33,6 +33,7 @@ import {
   plural,
 } from '../../_components/words-ui'
 import { HeartIcon, TopicTag } from '../_components/community-ui'
+import { forgetLeftRoom } from '@/lib/navigation/left-room'
 
 const WORDS_SHOWN = 6
 const LONG_DEFINITION = 80
@@ -106,6 +107,7 @@ export function CommunityPackClient({ packId }: { readonly packId: string }) {
     setProblem(null)
     try {
       const roomCode = await createRoom()
+      forgetLeftRoom()
       router.push(`/play/${roomCode}?pack=${encodeURIComponent(pack.id)}`)
     } catch (caught) {
       setProblem(

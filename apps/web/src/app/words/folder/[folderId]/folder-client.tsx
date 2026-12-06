@@ -31,6 +31,7 @@ import {
   plural,
 } from '../../_components/words-ui'
 import { PackRow } from '../../my-words-client'
+import { navigateFromOverlay } from '@/lib/navigation/back-button'
 
 export function FolderClient({ folderId }: { readonly folderId: string }) {
   const library = useWordPackLibrary()
@@ -125,7 +126,10 @@ export function FolderClient({ folderId }: { readonly folderId: string }) {
         folder={folder}
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        onDeleted={() => router.push('/words')}
+        onDeleted={() => {
+          navigateFromOverlay()
+          router.replace('/words')
+        }}
       />
       <MovePacksHere
         folder={folder}

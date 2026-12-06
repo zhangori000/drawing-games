@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useState, type ReactNode, type SVGProps } from 'react'
 
 import { ChevronLeftIcon } from '@/app/words/_components/words-ui'
+import { BackLink } from '@/components/ui/back-link'
 import { cx } from '@/components/ui/cx'
 import { STATUS_LABELS, needsMore } from '@/lib/ideas/board'
 import { plural } from '@/lib/plural'
@@ -38,7 +39,7 @@ export function IdeasShell({
     <main className="flex min-h-dvh flex-col bg-paper text-ink">
       <div className="mx-auto w-full max-w-xl flex-1 px-4 pb-10 pt-3">
         <header className="flex items-center justify-between gap-3">
-          <Link
+          <BackLink
             href={back.href}
             className={cx(
               'inline-flex min-h-11 items-center gap-1.5 rounded-lg text-[15px] font-semibold text-ink',
@@ -47,7 +48,7 @@ export function IdeasShell({
           >
             <ChevronLeftIcon className="size-[18px]" />
             {back.label}
-          </Link>
+          </BackLink>
           {action}
         </header>
         {children}

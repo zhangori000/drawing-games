@@ -23,7 +23,7 @@ export function SettingsSection({
       data-testid={testId}
       className="group border-t border-ink/10 first:border-t-0"
     >
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/35 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/35 [&::-webkit-details-marker]:hidden">
         <span className="grid min-w-0 gap-0.5">
           <span className="text-base font-bold">{title}</span>
           <span className="text-sm leading-5 text-ink/55">
@@ -38,9 +38,7 @@ export function SettingsSection({
           ⌄
         </span>
       </summary>
-      <div className={cx('border-t border-ink/10 px-4 py-3', className)}>
-        {children}
-      </div>
+      <div className={cx('pb-4 pt-2', className)}>{children}</div>
     </details>
   )
 }

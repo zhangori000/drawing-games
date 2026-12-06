@@ -33,6 +33,7 @@ export const TOPIC_LABELS: Readonly<Record<IdeaTopic, string>> = {
   rooms: 'Rooms and teams',
   modes: 'Game modes',
   accounts: 'Accounts',
+  stats: 'Stats',
   other: 'Other',
 }
 

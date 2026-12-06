@@ -32,16 +32,10 @@ export function WordGroup({
     <details
       data-testid={testId}
       open={defaultOpen || undefined}
-      className={cx(
-        'group rounded-xl border border-ink/10 bg-surface',
-        disabled && 'opacity-75',
-      )}
+      className={cx('group border-t border-ink/10', disabled && 'opacity-75')}
     >
-      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 [&::-webkit-details-marker]:hidden">
-        <span
-          aria-hidden="true"
-          className="grid size-10 shrink-0 place-items-center rounded-lg bg-ink/5 text-lg"
-        >
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="w-6 shrink-0 text-center text-lg">
           {icon}
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
@@ -63,9 +57,7 @@ export function WordGroup({
           ⌄
         </span>
       </summary>
-      <div className="grid gap-3 border-t border-ink/10 px-3 py-3">
-        {children}
-      </div>
+      <div className="grid gap-3 pb-4 pl-9">{children}</div>
     </details>
   )
 }
@@ -109,14 +101,14 @@ export function GroupSwitch({
       <span
         aria-hidden="true"
         className={cx(
-          'relative h-7 w-12 rounded-full border border-ink/10 transition-colors',
+          'relative h-7 w-12 rounded-full transition-colors',
           checked ? 'bg-good' : 'bg-line',
           disabled && 'opacity-50',
         )}
       >
         <span
           className={cx(
-            'absolute top-0.5 size-5 rounded-full border border-ink/10 bg-surface transition-[left]',
+            'absolute top-1 size-5 rounded-full bg-surface shadow-sm transition-[left]',
             checked ? 'left-[calc(100%-1.375rem)]' : 'left-0.5',
           )}
         />

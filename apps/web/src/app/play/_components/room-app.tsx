@@ -18,6 +18,8 @@ import {
   type PackInfo,
   type RoomSession,
 } from './room-session'
+import { useRouter } from 'next/navigation'
+import { leftRoomRecently } from '@/lib/navigation/left-room'
 
 export interface RoomAppProps {
   readonly roomCode: string
@@ -34,6 +36,7 @@ export function RoomApp({
 }: RoomAppProps) {
   const room = useRoom(roomCode)
   const pending = usePending()
+  useSendHomeAfterLeaving(roomCode)
 
   return (
     <>
@@ -244,6 +247,18 @@ function Seated({
       <MatchScreen reconnecting={room.status !== 'open'} />
     </RoomSessionProvider>
   )
+}
+
+/**
+ * The browser's Back from the home page can reopen a room the player just
+ * left with the Leave button. Send them home again instead of showing that
+ * room's join screen as if the game had pulled them back.
+ */
+function useSendHomeAfterLeaving(roomCode: string): void {
+  const router = useRouter()
+  useEffect(() => {
+    if (leftRoomRecently(roomCode)) router.replace('/')
+  }, [roomCode, router])
 }
 
 function usePracticeSetup(session: RoomSession, practice: boolean): void {

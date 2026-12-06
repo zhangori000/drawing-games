@@ -120,7 +120,7 @@ export function WordSources({
         <p
           role="status"
           data-testid="repeat-warning"
-          className="rounded-xl border border-ink/10 bg-alert-soft px-4 py-3 text-sm leading-6"
+          className="rounded-xl bg-alert-soft px-4 py-3 text-sm leading-6"
         >
           <strong className="font-bold">Words will repeat.</strong> This room
           has {plural(lobby.unusedWordCount, 'word')} it hasn’t drawn yet, so{' '}

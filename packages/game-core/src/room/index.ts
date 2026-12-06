@@ -17,6 +17,7 @@ export {
 export * from './phases'
 export * from './records'
 export * from './settings'
+export * from './team-names'
 export * from './types'
 export { cleanDisplayName, hasVisibleCharacter } from './text'
 export { MODE_PICK_HOLES_PER_MODE, MODE_PICK_MS } from './mode-pick'

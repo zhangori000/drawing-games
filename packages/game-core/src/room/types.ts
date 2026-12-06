@@ -301,6 +301,8 @@ export interface RoomState {
   readonly hostId: string | null
   readonly settings: RoomSettings
   readonly customWordsOwnerId?: string
+  /** Names the players chose for their teams; a missing team uses the default. */
+  readonly teamNames?: Readonly<Partial<Record<TeamId, string>>>
   readonly members: readonly RoomMember[]
   readonly nextBotNumber: number
   readonly match: MatchState | null
@@ -362,6 +364,12 @@ export type RoomCommand =
       readonly type: 'lobby.remove-member'
       readonly actorId: string
       readonly memberId: string
+    }
+  | {
+      readonly type: 'lobby.set-team-name'
+      readonly actorId: string
+      readonly team: TeamId
+      readonly name: string
     }
   | {
       readonly type: 'lobby.set-host'

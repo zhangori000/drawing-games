@@ -3,8 +3,10 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import {
   addRoomWords,
   closeSettingsSheet,
+  fillJoinName,
   openEveryLobbySettingsSection,
   openSettingsSheet,
+  useNormalRoundsIfHost,
 } from './support/lobby'
 
 const PHASE_TIMEOUT = 90_000
@@ -182,10 +184,11 @@ test('the host’s custom words stay hidden from everyone else', async ({
     const code = await createRoomFromHome(ari, 'Create a room')
     await joinRoom(ari, 'Ari', 'Team 1')
     await addRoomWords(ari, words)
-    await ari.getByRole('switch', { name: /Use only these words/ }).click()
+    await ari.getByRole('switch', { name: 'Use built-in packs' }).click()
+    // Built-in packs off: only the room's own words are used.
     await expect(
-      ari.getByRole('switch', { name: /Use only these words/ }),
-    ).toHaveAttribute('aria-checked', 'true')
+      ari.getByRole('switch', { name: 'Use built-in packs' }),
+    ).toHaveAttribute('aria-checked', 'false')
 
     await mina.goto(`/play/${code}`)
     await joinRoom(mina, 'Mina', 'Team 2')
@@ -206,8 +209,9 @@ test('the host’s custom words stay hidden from everyone else', async ({
     await expect(
       mina.getByText('A word drawn in this room is not used again.'),
     ).toBeVisible()
+    // Two changes: word swaps here, and Normal rounds set when Ari joined.
     await expect(mina.getByTestId('advanced-settings')).toContainText(
-      '1 change',
+      '2 changes',
     )
 
     await openAdvancedSettings(mina)
@@ -257,10 +261,11 @@ test('tagged custom words draft like rated cards, and a missed pick is explained
       .getByRole('radiogroup', { name: 'Level for submarine' })
       .getByRole('radio', { name: 'Hard' }),
   ).toHaveAttribute('aria-checked', 'true')
-  await page.getByRole('switch', { name: /Use only these words/ }).click()
+  await page.getByRole('switch', { name: 'Use built-in packs' }).click()
+  // Built-in packs off: only the room's own words are used.
   await expect(
-    page.getByRole('switch', { name: /Use only these words/ }),
-  ).toHaveAttribute('aria-checked', 'true')
+    page.getByRole('switch', { name: 'Use built-in packs' }),
+  ).toHaveAttribute('aria-checked', 'false')
   await chooseSetting(page, 'Rounds', '2')
   await closeSettingsSheet(page)
   await expect(page.getByTestId('lobby-start')).toBeEnabled({ timeout: 15_000 })
@@ -588,9 +593,10 @@ async function joinRoom(page: Page, name: string, team?: TeamName) {
   await expect(
     page.getByRole('heading', { name: 'Join the room' }),
   ).toBeVisible({ timeout: 30_000 })
-  await page.getByLabel('Your name').fill(name)
+  await fillJoinName(page, name)
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByTestId('room-code')).toBeVisible({ timeout: 30_000 })
+  await useNormalRoundsIfHost(page)
   if (team) {
     const roster = page.getByRole('list', { name: `${team} players` })
     if ((await roster.getByText(name).count()) === 0) {

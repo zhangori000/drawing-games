@@ -5,7 +5,7 @@ import { patchState, reject, updateMatch } from './context'
 import { endMatch } from './match'
 import { findActiveMember } from './members'
 import { startNextRound } from './mode-pick'
-import { TEAM_NAMES } from './settings'
+import { teamName } from './team-names'
 import { startShowdown } from './showdown'
 import type { RoomCommand, RoomState, SurrenderVoteState } from './types'
 import {
@@ -59,7 +59,7 @@ export function handleRoundContinue(
   if (heldBy !== null) {
     reject(
       'NOT_ALLOWED',
-      `${TEAM_NAMES[heldBy]} is voting on a forfeit. Results continue when the clock runs out.`,
+      `${teamName(ctx.state, heldBy)} is voting on a forfeit. Results continue when the clock runs out.`,
     )
   }
   continueAfterResults(ctx)

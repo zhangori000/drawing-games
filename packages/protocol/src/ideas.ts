@@ -20,6 +20,7 @@ export const IDEA_TOPICS = [
   'rooms',
   'modes',
   'accounts',
+  'stats',
   'other',
 ] as const
 

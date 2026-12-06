@@ -28,6 +28,7 @@ import type { TeamId, TeamScores } from '../types'
 import { otherTeam } from '../types'
 import { matchCreditFor } from './account-effects'
 import { lobbyBlockers } from './lobby'
+import { teamName } from './team-names'
 import {
   activeMembers,
   findActiveMember,
@@ -44,7 +45,6 @@ import {
   MIN_MEMBERS_PER_TEAM,
   opponentCardsVisible,
   ownWordCluesAllowed,
-  TEAM_NAMES,
 } from './settings'
 import { nextPhaseAfterResults } from './results'
 import {
@@ -209,7 +209,7 @@ function teamView(
 ): TeamView {
   return {
     id: team,
-    name: TEAM_NAMES[team],
+    name: teamName(state, team),
     score: match?.scores[team] ?? 0,
     roundsWon: match === null ? 0 : roundsWon(match, team),
     memberIds: teamRoster(state, team).map((member) => member.id),

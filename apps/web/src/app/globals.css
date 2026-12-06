@@ -17,12 +17,16 @@
   --on-accent: #fffefb;
   --note: #f7efcf;
 
-  --team-a: #3b6fe0;
-  --team-a-soft: #e3ebfb;
-  --team-a-ink: #1f47a3;
-  --team-b: #dc4646;
-  --team-b-soft: #fbe5e3;
-  --team-b-ink: #a12828;
+  /* Lime and lilac (picked 2026-12-06). Both are light, so text on a solid
+   * team color is --on-team (dark), and text written in a team's color uses
+   * the team's -ink shade, never the solid. */
+  --team-a: #b5d94a;
+  --team-a-soft: #eef6d6;
+  --team-a-ink: #4a6411;
+  --team-b: #c4a8ff;
+  --team-b-soft: #f0e9ff;
+  --team-b-ink: #5b3fb0;
+  --on-team: #1b1a17;
 
   --good: #1f9d72;
   --good-soft: #dcf2e8;
@@ -65,10 +69,10 @@
   --on-accent: #131315;
   --note: #3a3421;
 
-  --team-a-soft: #1c2947;
-  --team-a-ink: #a9c3f8;
-  --team-b-soft: #3f1f20;
-  --team-b-ink: #f5aead;
+  --team-a-soft: #262e14;
+  --team-a-ink: #cfe88a;
+  --team-b-soft: #29213d;
+  --team-b-ink: #d9c8ff;
 
   --good-soft: #15382a;
   --good-ink: #8ee0bd;
@@ -110,6 +114,7 @@
   --color-team-b: var(--team-b);
   --color-team-b-soft: var(--team-b-soft);
   --color-team-b-ink: var(--team-b-ink);
+  --color-on-team: var(--on-team);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-good-ink: var(--good-ink);
@@ -126,6 +131,18 @@
 
 @theme {
   --animate-urgent-pulse: urgent-pulse 1s ease-out infinite;
+  --animate-word-pop: word-pop 320ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+
+  @keyframes word-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
 
   @keyframes urgent-pulse {
     0% {

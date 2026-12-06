@@ -33,7 +33,7 @@ const MODE_INFO: Readonly<
   },
   frenzy: {
     name: 'Frenzy',
-    line: 'Three boards each, easy words, 100 per word.',
+    line: 'Your drawer gets three words at once. Guess any board, 100 each.',
   },
 }
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { TEAM_NAMES, type RoomView } from '@drawing-games/game-core'
+import type { RoomView } from '@drawing-games/game-core'
 
 import { Spinner } from '@/components/ui/button'
 
@@ -90,7 +90,7 @@ function announcement(view: RoomView): string {
     )
   }
   if (opponent?.solved)
-    parts.push(`${TEAM_NAMES[opponent.team]} solved their word.`)
+    parts.push(`${view.teams[opponent.team].name} solved their word.`)
   return parts.join(' ')
 }
 

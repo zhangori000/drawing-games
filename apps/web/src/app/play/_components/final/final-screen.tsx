@@ -2,7 +2,6 @@
 
 import {
   TEAM_IDS,
-  TEAM_NAMES,
   otherTeam,
   type FinalRoundView,
   type FinalView,
@@ -20,7 +19,11 @@ import {
 
 import { Button, buttonClassName } from '@/components/ui/button'
 import { cx } from '@/components/ui/cx'
-import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
+import {
+  TEAM_COLORS,
+  TEAM_INK_COLORS,
+  TEAM_SYMBOLS,
+} from '@/components/ui/team-badge'
 import { plural } from '@/lib/plural'
 
 import {
@@ -35,6 +38,8 @@ import { Eyebrow, PAGE_CLASS, ScrollPane } from '../shared/layout'
 import { AccountLinkModal, type LinkPurpose } from './account-link-modal'
 import { EnlargeableDrawing } from './drawing-viewer'
 import { StatsTable } from './stats-table'
+import { navigateFromOverlay } from '@/lib/navigation/back-button'
+import { markLeftRoom } from '@/lib/navigation/left-room'
 
 export function FinalScreen({ final }: { readonly final: FinalView }) {
   const { me } = useRoomSession()
@@ -254,15 +259,15 @@ function StatsSaved({
 }
 
 function WinnerBanner({ final }: { readonly final: FinalView }) {
-  const { me } = useRoomSession()
+  const { me, view } = useRoomSession()
   const winner = final.winner
   const loser = winner ? otherTeam(winner) : null
   const headline = winner
-    ? `${TEAM_SYMBOLS[winner]} ${TEAM_NAMES[winner]} wins!`
+    ? `${TEAM_SYMBOLS[winner]} ${view.teams[winner].name} wins!`
     : 'It’s a tie!'
   const sub =
     final.endedReason === 'surrender' && loser
-      ? `${TEAM_NAMES[loser]} forfeited.`
+      ? `${view.teams[loser].name} forfeited.`
       : winner === null
         ? 'Dead level after every round. Rematch?'
         : !playedFinishedMatch(me)
@@ -274,10 +279,13 @@ function WinnerBanner({ final }: { readonly final: FinalView }) {
   return (
     <section
       aria-labelledby="final-heading"
-      className="border-y border-ink/10 px-4 py-4 text-white sm:rounded-xl sm:border sm:p-7"
+      className={cx(
+        'px-4 py-4 sm:rounded-xl sm:p-7',
+        winner ? 'text-on-team' : 'text-white',
+      )}
       style={{ backgroundColor: winner ? TEAM_COLORS[winner] : '#181713' }}
     >
-      <Eyebrow className="text-white/70">Final score</Eyebrow>
+      <Eyebrow className="text-current! opacity-70">Final score</Eyebrow>
       <h2
         id="final-heading"
         aria-live="polite"
@@ -286,7 +294,7 @@ function WinnerBanner({ final }: { readonly final: FinalView }) {
       >
         {headline}
       </h2>
-      <p className="mt-2 text-base font-semibold text-white/85">{sub}</p>
+      <p className="mt-2 text-base font-semibold opacity-85">{sub}</p>
       <div
         className="mt-5 flex flex-wrap items-end gap-4"
         data-testid="final-scores"
@@ -298,7 +306,7 @@ function WinnerBanner({ final }: { readonly final: FinalView }) {
           >
             <span className="block text-sm font-bold">
               <span aria-hidden="true">{TEAM_SYMBOLS[team]} </span>
-              {TEAM_NAMES[team]}
+              {view.teams[team].name}
             </span>
             <span className="font-mono text-5xl font-bold tabular-nums">
               {final.scores[team]}
@@ -311,6 +319,7 @@ function WinnerBanner({ final }: { readonly final: FinalView }) {
 }
 
 function Facts({ final }: { readonly final: FinalView }) {
+  const { view } = useRoomSession()
   const showdown = final.showdown
   const rows: {
     readonly label: string
@@ -352,7 +361,7 @@ function Facts({ final }: { readonly final: FinalView }) {
                     className="size-2.5 rounded-full"
                     style={{ backgroundColor: TEAM_COLORS[team] }}
                   />
-                  {TEAM_NAMES[team]}
+                  {view.teams[team].name}
                 </span>
               </th>
             ))}
@@ -382,7 +391,7 @@ function Facts({ final }: { readonly final: FinalView }) {
       {showdown ? (
         <p className="border-t border-ink/[0.07] py-2 text-sm text-ink/60">
           {showdown.firstClearTeam
-            ? `${TEAM_NAMES[showdown.firstClearTeam]} finished the showdown first.`
+            ? `${view.teams[showdown.firstClearTeam].name} finished the showdown first.`
             : 'Nobody cleared every showdown card.'}
         </p>
       ) : null}
@@ -391,6 +400,7 @@ function Facts({ final }: { readonly final: FinalView }) {
 }
 
 function Timeline({ rounds }: { readonly rounds: readonly FinalRoundView[] }) {
+  const { view } = useRoomSession()
   if (rounds.length === 0) return null
   return (
     <section aria-labelledby="timeline-heading" className="grid gap-3">
@@ -410,10 +420,11 @@ function Timeline({ rounds }: { readonly rounds: readonly FinalRoundView[] }) {
               Round {round.number}
               {round.winner ? (
                 <span
-                  className="rounded-full border border-ink/10 px-2 py-0.5 text-xs text-white"
+                  className="rounded-full px-2 py-0.5 text-xs text-on-team"
                   style={{ backgroundColor: TEAM_COLORS[round.winner] }}
                 >
-                  {TEAM_SYMBOLS[round.winner]} {TEAM_NAMES[round.winner]} won
+                  {TEAM_SYMBOLS[round.winner]} {view.teams[round.winner].name}{' '}
+                  won
                 </span>
               ) : (
                 <span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs">
@@ -427,13 +438,15 @@ function Timeline({ rounds }: { readonly rounds: readonly FinalRoundView[] }) {
                 return (
                   <div
                     key={team}
-                    className="grid content-start gap-1.5 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-x-3"
+                    // minmax(0, 1fr) lets the drawing shrink below its
+                    // canvas's pixel width, so two fit side by side on a phone.
+                    className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-x-3"
                   >
                     <EnlargeableDrawing
                       className="md:row-span-2"
                       drawing={{
                         canvasId: entry.canvasId,
-                        label: `${TEAM_NAMES[team]}: ${entry.drawerName}'s drawing of ${entry.term}`,
+                        label: `${view.teams[team].name}: ${entry.drawerName}'s drawing of ${entry.term}`,
                         term: entry.term,
                         drawerName: entry.drawerName,
                       }}
@@ -444,7 +457,7 @@ function Timeline({ rounds }: { readonly rounds: readonly FinalRoundView[] }) {
                     </p>
                     <p className="text-xs leading-5 text-ink/60">
                       <span
-                        style={{ color: TEAM_COLORS[team] }}
+                        style={{ color: TEAM_INK_COLORS[team] }}
                         aria-hidden="true"
                       >
                         {TEAM_SYMBOLS[team]}{' '}
@@ -466,12 +479,14 @@ function Timeline({ rounds }: { readonly rounds: readonly FinalRoundView[] }) {
 }
 
 function FinalActions({ final }: { readonly final: FinalView }) {
-  const { actions, pending } = useRoomSession()
+  const { actions, pending, roomCode } = useRoomSession()
   const router = useRouter()
   const home = () =>
     pending.run('home', async () => {
+      navigateFromOverlay()
       await actions.leave()
-      router.push('/')
+      markLeftRoom(roomCode)
+      router.replace('/')
     })
   return (
     <div className="shrink-0 border-t border-ink/10 bg-surface px-4 py-3 sm:px-3">

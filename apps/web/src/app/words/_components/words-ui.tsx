@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import type { ReactNode, SVGProps } from 'react'
 
+import { BackLink } from '@/components/ui/back-link'
 import { cx } from '@/components/ui/cx'
 import type { FolderColor } from '@/lib/word-packs'
 
@@ -29,13 +29,13 @@ export function WordsShell({
   return (
     <main className="flex min-h-dvh flex-col bg-paper text-ink">
       <div className="mx-auto w-full max-w-xl flex-1 px-4 pb-28 pt-3">
-        <Link
+        <BackLink
           href={back.href}
           className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-ink"
         >
           <ChevronLeftIcon className="size-[18px]" />
           {back.label}
-        </Link>
+        </BackLink>
         {children}
       </div>
       {footer ? (

@@ -49,9 +49,13 @@ interface LoadProblem {
   readonly message: string
 }
 
-export function IdeaBoardClient() {
+export function IdeaBoardClient({
+  startingTopics = [],
+}: {
+  readonly startingTopics?: readonly IdeaTopic[]
+}) {
   const [viewId, setViewId] = useState<BoardViewId>('top')
-  const [topics, setTopics] = useState<readonly IdeaTopic[]>([])
+  const [topics, setTopics] = useState<readonly IdeaTopic[]>(startingTopics)
   const [loaded, setLoaded] = useState<LoadedList | null>(null)
   const [problem, setProblem] = useState<LoadProblem | null>(null)
   const [attempt, setAttempt] = useState(0)

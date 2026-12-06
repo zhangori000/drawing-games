@@ -53,11 +53,9 @@ export function ChoiceGroup<T extends string | number>({
                 if (!readOnly && !checked) onChange(choice.value)
               }}
               className={cx(
-                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border-2 px-3 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
-                checked
-                  ? 'border-ink bg-ink text-paper'
-                  : 'border-ink/15 bg-surface text-ink/70',
-                !readOnly && !checked && 'hover:border-ink',
+                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
+                checked ? 'bg-ink text-paper' : 'bg-ink/[0.06] text-ink/70',
+                !readOnly && !checked && 'hover:bg-ink/10',
                 readOnly && !checked && 'opacity-55',
                 readOnly && 'cursor-default',
               )}
@@ -126,14 +124,14 @@ export function Toggle({
       <span
         aria-hidden="true"
         className={cx(
-          'relative h-7 w-12 shrink-0 rounded-full border border-ink/10 transition-colors',
+          'relative h-7 w-12 shrink-0 rounded-full transition-colors',
           checked ? 'bg-good' : 'bg-line',
           readOnly && 'opacity-60',
         )}
       >
         <span
           className={cx(
-            'absolute top-0.5 size-5 rounded-full border border-ink/10 bg-surface transition-[left]',
+            'absolute top-1 size-5 rounded-full bg-surface shadow-sm transition-[left]',
             checked ? 'left-[calc(100%-1.375rem)]' : 'left-0.5',
           )}
         />
@@ -227,7 +225,7 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-11 place-items-center rounded-xl border border-ink/10 bg-surface text-xl font-bold transition active:translate-x-px active:translate-y-px disabled:opacity-35"
+      className="grid size-11 place-items-center rounded-full bg-ink/[0.06] text-xl font-bold transition active:translate-x-px active:translate-y-px disabled:opacity-35"
     >
       {children}
     </button>

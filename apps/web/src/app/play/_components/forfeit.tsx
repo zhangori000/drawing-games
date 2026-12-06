@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  TEAM_NAMES,
   otherTeam,
   type MemberView,
   type SurrenderView,
@@ -63,8 +62,8 @@ function ForfeitDialogContent({
   readonly surrender: SurrenderView
   readonly onClose: () => void
 }) {
-  const { actions, pending } = useRoomSession()
-  const winner = TEAM_NAMES[otherTeam(surrender.team)]
+  const { view, actions, pending } = useRoomSession()
+  const winner = view.teams[otherTeam(surrender.team)].name
   const alone = surrender.votesNeeded <= 1
   const forfeit = () =>
     pending.run('forfeit', async () => {

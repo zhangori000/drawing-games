@@ -19,6 +19,7 @@ import {
   handleRemoveMember,
   handleRename,
   handleSetHost,
+  handleSetTeamName,
   handleSetReady,
   handleSetTeam,
   handleShuffleTeams,
@@ -52,6 +53,8 @@ export function dispatchCommand(ctx: RoomContext, command: RoomCommand): void {
       return handleAddBot(ctx, command)
     case 'lobby.remove-member':
       return handleRemoveMember(ctx, command)
+    case 'lobby.set-team-name':
+      return handleSetTeamName(ctx, command)
     case 'lobby.set-host':
       return handleSetHost(ctx, command)
     case 'match.start':

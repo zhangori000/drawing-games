@@ -1,6 +1,6 @@
 'use client'
 
-import { TEAM_NAMES, type RoundView } from '@drawing-games/game-core'
+import type { RoundView } from '@drawing-games/game-core'
 import { useState } from 'react'
 
 import { useDrawingTools } from '@/components/drawing/use-drawing-tools'
@@ -29,7 +29,7 @@ export function DrawingScreen({ round }: { readonly round: RoundView }) {
   const tools = useDrawingTools()
 
   if (!mine || !opponent) return null
-  const opponentName = TEAM_NAMES[opponent.team]
+  const opponentName = view.teams[opponent.team].name
   const watchingOpponent = watching && opponent.canvasAccess === 'full'
   const drawing = mine.amDrawer && mine.canDraw && !watchingOpponent
   const solution = mine.solution
@@ -82,7 +82,7 @@ export function DrawingScreen({ round }: { readonly round: RoundView }) {
           </span>
         ) : round.wordPicker !== null && round.wordPicker !== mine.team ? (
           <span data-testid="shared-word-note">
-            {TEAM_NAMES[round.wordPicker]} picked this word for both teams.
+            {view.teams[round.wordPicker].name} picked this word for both teams.
           </span>
         ) : undefined
       }

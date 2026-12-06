@@ -1,9 +1,9 @@
 'use client'
 
-import { TEAM_IDS, TEAM_NAMES } from '@drawing-games/game-core'
+import { TEAM_IDS } from '@drawing-games/game-core'
 
 import { cx } from '@/components/ui/cx'
-import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
+import { TEAM_INK_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
 import { plural } from '@/lib/plural'
 
 import { useMembers, useRoomSession } from '../room-session'
@@ -38,10 +38,10 @@ export function Scoreboard({ className }: { readonly className?: string }) {
             <p className="flex items-center justify-between gap-1">
               <span
                 className="inline-flex items-center gap-1 text-sm font-bold"
-                style={{ color: TEAM_COLORS[team] }}
+                style={{ color: TEAM_INK_COLORS[team] }}
               >
                 <span aria-hidden="true">{TEAM_SYMBOLS[team]}</span>
-                {TEAM_NAMES[team]}
+                {info.name}
               </span>
               {me.team === team ? (
                 <span className="text-[10px] font-bold uppercase text-ink/45">

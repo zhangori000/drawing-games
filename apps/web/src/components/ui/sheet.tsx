@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 import { cx } from './cx'
+import { BackArrow } from './back-arrow'
+import { useBackButton } from '@/lib/navigation/back-button'
 
 /**
  * A page-sized dialog: full screen on a phone, a tall centered panel on a
@@ -33,6 +35,9 @@ export function Sheet({
     if (!open && dialog.open) dialog.close()
   }, [open])
 
+  // On a phone the sheet looks like its own page, so Back closes it.
+  useBackButton(open, onClose)
+
   return (
     <dialog
       ref={dialogRef}
@@ -52,7 +57,16 @@ export function Sheet({
     >
       {open ? (
         <div className="flex h-full min-h-0 flex-col">
-          <header className="flex shrink-0 items-center gap-3 border-b border-ink/10 bg-surface px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+          <header className="flex shrink-0 items-center gap-2 border-b border-ink/10 bg-surface py-2 pl-2 pr-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Back"
+              title="Back"
+              className="grid size-11 shrink-0 place-items-center rounded-xl text-ink hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35"
+            >
+              <BackArrow />
+            </button>
             <div className="min-w-0 flex-1">
               <h2
                 id={titleId}

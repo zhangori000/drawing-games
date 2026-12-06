@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  TEAM_NAMES,
   type FrenzyBoardView,
   type FrenzySolveView,
   type MyFrenzyView,
@@ -26,6 +25,7 @@ import { useRoomSession } from '../room-session'
 import { DrawerCanvas, ReadOnlyCanvas } from '../shared/room-canvas'
 import { BannerTimer } from './banners'
 import { DrawerToolbar } from './drawer-toolbar'
+import { FrenzyHelp } from './frenzy-help'
 import { GuessFeed, LatestTeamGuess } from './guess-feed'
 import { PlayLayout } from './play-layout'
 import { Scoreboard } from './scoreboard'
@@ -34,6 +34,8 @@ import { useFeedbackForCanvas } from './use-feedback-for-canvas'
 const BANNER =
   'relative flex h-[3.75rem] shrink-0 items-center gap-2 border-b border-ink/10 px-3'
 const GOT_IT_MS = 1100
+/** The drawer needs longer to read who got it and what to draw next. */
+const DRAWER_GOT_IT_MS = 1800
 const SKIP_CONFIRM_MS = 2000
 const BOARD_GAP_PX = 6
 
@@ -65,12 +67,19 @@ interface FrenzyPartProps {
   readonly opponent: OpponentRoundView
 }
 
-function countsLine(frenzy: MyFrenzyView, opponent: OpponentRoundView): string {
+function countsLine(
+  frenzy: MyFrenzyView,
+  opponent: OpponentRoundView,
+  opponentName: string,
+): string {
   const theirs = opponent.frenzy?.solvedCount ?? 0
-  return `Got ${frenzy.solvedCount} · ${TEAM_NAMES[opponent.team]} got ${theirs}`
+  return `Got ${frenzy.solvedCount} · ${opponentName} got ${theirs}`
 }
 
-function useFreshSolves(solves: readonly FrenzySolveView[]): FrenzySolveView[] {
+function useFreshSolves(
+  solves: readonly FrenzySolveView[],
+  showForMs: number = GOT_IT_MS,
+): FrenzySolveView[] {
   const baseline = useRef<number | null>(null)
   if (baseline.current === null) {
     baseline.current = solves.reduce(
@@ -93,9 +102,9 @@ function useFreshSolves(solves: readonly FrenzySolveView[]): FrenzySolveView[] {
     setFresh((current) => [...current, ...added])
     const timer = window.setTimeout(() => {
       setFresh((current) => current.filter((solve) => !added.includes(solve)))
-    }, GOT_IT_MS)
+    }, showForMs)
     return () => window.clearTimeout(timer)
-  }, [latestAt, solves])
+  }, [latestAt, solves, showForMs])
   return fresh
 }
 
@@ -124,10 +133,10 @@ function useBigSlot(round: RoundView, boards: readonly FrenzyBoardView[]) {
 }
 
 function FrenzyDrawer({ round, mine, frenzy, opponent }: FrenzyPartProps) {
-  const { actions } = useRoomSession()
+  const { view, actions } = useRoomSession()
   const tools = useDrawingTools()
   const big = useBigSlot(round, frenzy.boards)
-  const fresh = useFreshSolves(frenzy.solves)
+  const fresh = useFreshSolves(frenzy.solves, DRAWER_GOT_IT_MS)
   const bigBoard = frenzy.boards.find((board) => board.slot === big.slot)
   const others = frenzy.boards.filter((board) => board.slot !== big.slot)
   const latest = fresh[fresh.length - 1]
@@ -163,11 +172,12 @@ function FrenzyDrawer({ round, mine, frenzy, opponent }: FrenzyPartProps) {
         >
           {latest
             ? `${latest.guesserName ?? 'Your team'} got it · ${latest.term ?? ''}`
-            : `Draw this · ${countsLine(frenzy, opponent)}`}
+            : `Frenzy · draw this · ${countsLine(frenzy, opponent, view.teams[opponent.team].name)}`}
         </p>
         <strong
+          key={bigBoard?.term ?? 'none'}
           data-testid="frenzy-big-word"
-          className="block truncate text-xl font-bold leading-7 tracking-[-0.02em]"
+          className="block animate-word-pop truncate text-xl font-bold leading-7 tracking-[-0.02em]"
         >
           {bigBoard?.term ?? 'No more words'}
         </strong>
@@ -187,6 +197,7 @@ function FrenzyDrawer({ round, mine, frenzy, opponent }: FrenzyPartProps) {
           {confirming ? 'Tap again to skip' : `Skip · ${frenzy.skipsLeft}`}
         </button>
       ) : null}
+      <FrenzyHelp role="drawer" />
       <BannerTimer />
     </div>
   )
@@ -195,12 +206,30 @@ function FrenzyDrawer({ round, mine, frenzy, opponent }: FrenzyPartProps) {
     bigCanvasId !== null && mine.canDraw ? (
       <div
         className={cx(
-          'size-full rounded-xl transition-shadow',
+          'relative size-full rounded-xl transition-shadow',
           latest?.slot === big.slot
             ? 'shadow-[0_0_0_3px_var(--good)]'
             : undefined,
         )}
       >
+        {latest?.slot === big.slot ? (
+          <div
+            key={latest.atMs}
+            role="status"
+            data-testid="frenzy-next-word"
+            className="pointer-events-none absolute inset-x-3 top-3 z-10 grid animate-word-pop justify-items-center gap-0.5 rounded-xl bg-good px-4 py-3 text-center text-white shadow-lg"
+          >
+            <span className="text-sm font-semibold">
+              ✓ {latest.guesserName ?? 'Your team'} got “{latest.term ?? ''}”
+            </span>
+            <span className="text-xs font-semibold opacity-85">
+              Board cleared. Now draw:
+            </span>
+            <span className="text-2xl font-bold tracking-[-0.02em]">
+              {bigBoard?.term ?? 'No more words'}
+            </span>
+          </div>
+        ) : null}
         <DrawerCanvas
           key={bigCanvasId}
           canvasId={bigCanvasId}
@@ -218,6 +247,14 @@ function FrenzyDrawer({ round, mine, frenzy, opponent }: FrenzyPartProps) {
 
   const smallBoards = (
     <div className="flex min-w-0 flex-wrap items-start gap-2 p-1.5">
+      {others.some((board) => board.canvasId !== null) ? (
+        <p
+          data-testid="frenzy-switch-hint"
+          className="basis-full px-0.5 text-xs font-semibold text-ink/55"
+        >
+          Your other words · tap one to draw it big
+        </p>
+      ) : null}
       {others.map((board) => (
         <button
           key={board.slot}
@@ -363,7 +400,7 @@ function BoardGallery({ boards }: { readonly boards: readonly ReactNode[] }) {
 }
 
 function FrenzyGuesser({ round, mine, frenzy, opponent }: FrenzyPartProps) {
-  const { actions } = useRoomSession()
+  const { view, actions } = useRoomSession()
   const feedback = useFeedbackForCanvas(frenzyScopeId(round))
   const fresh = useFreshSolves(frenzy.solves)
 
@@ -411,9 +448,11 @@ function FrenzyGuesser({ round, mine, frenzy, opponent }: FrenzyPartProps) {
           Frenzy · guess any board
         </p>
         <p className="truncate text-sm font-bold">
-          {mine.drawerName} is drawing · {countsLine(frenzy, opponent)}
+          {mine.drawerName} is drawing ·{' '}
+          {countsLine(frenzy, opponent, view.teams[opponent.team].name)}
         </p>
       </div>
+      <FrenzyHelp role="guesser" />
       <BannerTimer />
     </div>
   )

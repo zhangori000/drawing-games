@@ -193,6 +193,13 @@ export const lobbyRemoveMemberCommandSchema = z.strictObject({
   memberId: memberIdSchema,
 })
 
+/** Blank resets the team to its default name; the room cleans and caps it. */
+export const lobbyTeamNameCommandSchema = z.strictObject({
+  type: z.literal('lobby.team-name'),
+  team: teamIdSchema,
+  name: stringCappedBeforeAnyPatternRuns(80),
+})
+
 export const lobbySetHostCommandSchema = z.strictObject({
   type: z.literal('lobby.host'),
   memberId: memberIdSchema,
@@ -289,6 +296,7 @@ export const clientCommandSchema = z.discriminatedUnion('type', [
   lobbyAddBotCommandSchema,
   lobbyRemoveMemberCommandSchema,
   lobbySetHostCommandSchema,
+  lobbyTeamNameCommandSchema,
   matchStartCommandSchema,
   roundContinueCommandSchema,
   devSkipPhaseCommandSchema,

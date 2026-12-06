@@ -843,6 +843,10 @@ describe('mapMemberCommand', () => {
 		});
 		expect(mapMemberCommand({ type: 'lobby.team', team: 'B' }, 'm_1')).toMatchObject({ command: { memberId: 'm_1', actorId: 'm_1' } });
 		expect(mapMemberCommand({ type: 'lobby.team', team: 'B', memberId: 'bot_1' }, 'm_1')).toMatchObject({ command: { memberId: 'bot_1' } });
+		expect(mapMemberCommand({ type: 'lobby.team-name', team: 'B', name: 'Owls' }, 'm_1')).toEqual({
+			kind: 'room',
+			command: { type: 'lobby.set-team-name', actorId: 'm_1', team: 'B', name: 'Owls' },
+		});
 		expect(mapMemberCommand({ type: 'room.leave' }, 'm_1')).toEqual({ kind: 'room', command: { type: 'member.leave', memberId: 'm_1' } });
 		expect(mapMemberCommand({ type: 'rematch.vote', mode: 'decline' }, 'm_1')).toEqual({ kind: 'ack-only' });
 		expect(mapMemberCommand({ type: 'rematch.vote', mode: 'change-settings' }, 'm_1')).toMatchObject({

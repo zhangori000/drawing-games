@@ -1,10 +1,9 @@
 'use client'
 
-import { TEAM_NAMES } from '@drawing-games/game-core'
-
-import { TEAM_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
+import { TEAM_INK_COLORS, TEAM_SYMBOLS } from '@/components/ui/team-badge'
 
 import type { RolePlayer, TeamRoles } from '../../_lib/round-roles'
+import { useRoomSession } from '../room-session'
 
 const HEAD_CLASS =
   'pb-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink/45'
@@ -19,6 +18,7 @@ export function RoundRoles({
 }: {
   readonly teams: readonly TeamRoles[]
 }) {
+  const { view } = useRoomSession()
   return (
     <table
       data-testid="round-roles"
@@ -50,11 +50,11 @@ export function RoundRoles({
             >
               <span
                 aria-hidden="true"
-                style={{ color: TEAM_COLORS[roles.team] }}
+                style={{ color: TEAM_INK_COLORS[roles.team] }}
               >
                 {TEAM_SYMBOLS[roles.team]}{' '}
               </span>
-              {TEAM_NAMES[roles.team]}
+              {view.teams[roles.team].name}
             </th>
             <td className={`${NAME_CELL_CLASS} pr-2 font-bold`}>
               {nameOf(roles.drawer)}

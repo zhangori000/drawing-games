@@ -1,9 +1,9 @@
 'use client'
 
 import {
-  TEAM_NAMES,
   type MyTeamRoundView,
   type OpponentRoundView,
+  type RoomView,
   type RoundView,
   type WordDifficulty,
 } from '@drawing-games/game-core'
@@ -65,6 +65,7 @@ export function DraftScreen({ round }: { readonly round: RoundView }) {
               )}
             >
               {draftHeading({
+                teams: view.teams,
                 mine,
                 opponent,
                 oneWordForBothTeams,
@@ -120,11 +121,13 @@ export function DraftScreen({ round }: { readonly round: RoundView }) {
 }
 
 function draftHeading({
+  teams,
   mine,
   opponent,
   oneWordForBothTeams,
   otherTeamPicks,
 }: {
+  readonly teams: RoomView['teams']
   readonly mine: MyTeamRoundView
   readonly opponent: OpponentRoundView | null
   readonly oneWordForBothTeams: boolean
@@ -132,7 +135,7 @@ function draftHeading({
 }): string {
   if (otherTeamPicks) {
     const picker = opponent
-      ? `${opponent.drawerName} (${TEAM_NAMES[opponent.team]})`
+      ? `${opponent.drawerName} (${teams[opponent.team].name})`
       : mine.drawerName
     return `${picker} is picking the word for both teams…`
   }
@@ -322,7 +325,8 @@ function GuesserDraft({ mine }: { readonly mine: MyTeamRoundView }) {
 }
 
 function OpponentDraft({ opponent }: { readonly opponent: OpponentRoundView }) {
-  const teamName = TEAM_NAMES[opponent.team]
+  const { view } = useRoomSession()
+  const teamName = view.teams[opponent.team].name
   const swapCount = opponent.actions?.length ?? 0
   return (
     <section
@@ -335,7 +339,7 @@ function OpponentDraft({ opponent }: { readonly opponent: OpponentRoundView }) {
         className="flex flex-wrap items-center gap-2 text-base font-bold"
       >
         <span
-          className="inline-flex items-center gap-1 rounded-full border border-ink/10 px-2 py-0.5 text-sm text-white"
+          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm text-on-team"
           style={{ backgroundColor: TEAM_COLORS[opponent.team] }}
         >
           <span aria-hidden="true">{TEAM_SYMBOLS[opponent.team]}</span>

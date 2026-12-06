@@ -4,7 +4,7 @@ import type { RoomContext } from './context'
 import { reject, requireRound, updateMember, updateTeamRound } from './context'
 import { startDrawing } from './drawing'
 import { findActiveMember, rememberWords } from './members'
-import { TEAM_NAMES } from './settings'
+import { teamName } from './team-names'
 import { picksOwnWord, wordAudience } from './shared-word'
 import type {
   DraftOption,
@@ -70,7 +70,7 @@ function requireOpenDraft(
   }
   const round = requireRound(ctx.state)
   if (!picksOwnWord(round, drawer.team)) {
-    const picker = TEAM_NAMES[otherTeam(drawer.team)]
+    const picker = teamName(ctx.state, otherTeam(drawer.team))
     reject(
       'NOT_ALLOWED',
       `${picker}'s drawer picks the word for both teams this round.`,

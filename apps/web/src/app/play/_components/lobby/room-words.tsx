@@ -195,7 +195,7 @@ export function RoomWords({
       {saved.length > 0 ? (
         <ul
           aria-label="This room’s words"
-          className="grid max-h-80 gap-1 overflow-y-auto overscroll-contain rounded-xl border border-ink/10 p-1"
+          className="grid max-h-80 gap-1 overflow-y-auto overscroll-contain rounded-xl bg-ink/[0.03] p-1"
         >
           {saved.map((entry, index) => (
             <WordRow

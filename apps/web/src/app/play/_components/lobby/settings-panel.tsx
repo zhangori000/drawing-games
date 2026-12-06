@@ -177,7 +177,7 @@ export function SettingsPanel({
         }
       />
 
-      <div className="overflow-hidden rounded-xl border border-ink/10 bg-surface">
+      <div className="border-t border-ink/10">
         <AdvancedSettings settings={settings}>
           <Group title="Round types" testId="mode-settings">
             <ChoiceGroup

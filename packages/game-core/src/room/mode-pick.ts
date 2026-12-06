@@ -5,7 +5,7 @@ import { playableRoundModes } from './frenzy'
 import { startRound } from './round-start'
 import type { ModePickState, RoundMode } from './types'
 
-export const MODE_PICK_MS = 4000
+export const MODE_PICK_MS = 3350
 /** Every mode gets the same number of holes, so no mode looks more likely. */
 export const MODE_PICK_HOLES_PER_MODE = 3
 const MODE_PICK_DETOURS = 2

@@ -5,6 +5,7 @@ import {
   createRoomState,
   getNextWakeAtMs,
 } from './engine'
+import { projectView } from './projection'
 import { DEFAULT_ROOM_SETTINGS, MAX_ROOM_MEMBERS } from './settings'
 import { customWordList, RoomDriver } from './test-driver'
 
@@ -550,5 +551,114 @@ describe('handing over hosting', () => {
       driver.fail({ type: 'lobby.set-host', actorId: 'ana', memberId: 'zed' })
         .code,
     ).toBe('BAD_COMMAND')
+  })
+})
+
+describe('team names', () => {
+  function threePlayers(): RoomDriver {
+    const driver = new RoomDriver()
+    driver.join('ana', 'Ana', { team: 'A' })
+    driver.join('ben', 'Ben', { team: 'B' })
+    driver.join('cy', 'Cy', { team: 'B' })
+    return driver
+  }
+
+  it('lets a player name their own team, and shows it everywhere', () => {
+    const driver = threePlayers()
+    driver.ok({
+      type: 'lobby.set-team-name',
+      actorId: 'ben',
+      team: 'B',
+      name: '  The   Moons ',
+    })
+    expect(driver.state.teamNames).toEqual({ B: 'The Moons' })
+    const view = projectView(driver.state, 'ana', driver.now)
+    expect(view.teams.B.name).toBe('The Moons')
+    expect(view.teams.A.name).toBe('Team 1')
+    expect(view.lobby?.blockers.join(' ')).toMatch(/Team 1 needs/)
+  })
+
+  it('lets the host name either team but not other players', () => {
+    const driver = threePlayers()
+    driver.ok({
+      type: 'lobby.set-team-name',
+      actorId: 'ana',
+      team: 'B',
+      name: 'Owls',
+    })
+    expect(driver.state.teamNames?.B).toBe('Owls')
+    expect(
+      driver.fail({
+        type: 'lobby.set-team-name',
+        actorId: 'ben',
+        team: 'A',
+        name: 'Bats',
+      }).message,
+    ).toMatch(/Only that team or the host/)
+  })
+
+  it('goes back to the default name when cleared and refuses a name the other team has', () => {
+    const driver = threePlayers()
+    driver.ok({
+      type: 'lobby.set-team-name',
+      actorId: 'ana',
+      team: 'A',
+      name: 'Owls',
+    })
+    expect(
+      driver.fail({
+        type: 'lobby.set-team-name',
+        actorId: 'ben',
+        team: 'B',
+        name: 'owls',
+      }).message,
+    ).toMatch(/already has that name/)
+    expect(
+      driver.fail({
+        type: 'lobby.set-team-name',
+        actorId: 'ben',
+        team: 'B',
+        name: 'Team 1',
+      }).message,
+    ).toMatch(/already has that name/)
+    driver.ok({
+      type: 'lobby.set-team-name',
+      actorId: 'ana',
+      team: 'A',
+      name: '   ',
+    })
+    expect(driver.state.teamNames).toEqual({})
+    driver.ok({
+      type: 'lobby.set-team-name',
+      actorId: 'ana',
+      team: 'A',
+      name: 'Team 1',
+    })
+    expect(driver.state.teamNames).toEqual({})
+  })
+
+  it('caps the length and only renames in the lobby', () => {
+    const driver = threePlayers()
+    driver.ok({
+      type: 'lobby.set-team-name',
+      actorId: 'ana',
+      team: 'A',
+      name: 'A really long team name that keeps going',
+    })
+    expect(
+      Array.from(driver.state.teamNames?.A ?? '').length,
+    ).toBeLessThanOrEqual(20)
+    driver.ok({ type: 'lobby.add-bot', actorId: 'ana', team: 'A' })
+    driver.ok({ type: 'lobby.set-ready', actorId: 'ben', ready: true })
+    driver.ok({ type: 'lobby.set-ready', actorId: 'cy', ready: true })
+    driver.ok({ type: 'match.start', actorId: 'ana' })
+    expect(
+      driver.fail({
+        type: 'lobby.set-team-name',
+        actorId: 'ana',
+        team: 'A',
+        name: 'Owls',
+      }).message,
+    ).toMatch(/lobby/)
   })
 })

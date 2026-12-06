@@ -16,11 +16,10 @@ import { useMembers, useRoomSession } from '../room-session'
 import { cx } from '@/components/ui/cx'
 
 import {
-  Eyebrow,
   INSET_CLASS,
   PAGE_CLASS,
   ScrollPane,
-  SECTION_CLASS,
+  LOBBY_CARD_CLASS,
 } from '../shared/layout'
 import { useInviteLink } from '../top-bar'
 import { SettingsPanel } from './settings-panel'
@@ -46,11 +45,13 @@ export function LobbyScreen() {
               {arrivingPackNote}
             </p>
           ) : null}
-          <InviteCard />
-          <SettingsCard
-            draft={draft}
-            onOpenSettings={() => setSettingsOpen(true)}
-          />
+          <section className={cx(LOBBY_CARD_CLASS, 'grid')}>
+            <InviteCard />
+            <SettingsCard
+              draft={draft}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          </section>
           <Teams />
         </div>
       </ScrollPane>
@@ -94,44 +95,43 @@ function SettingsCard({
   const hasDrawing = modes.some((mode) => mode !== 'frenzy')
   const time =
     hasFrenzy && hasDrawing
-      ? `${settings.drawingSeconds}s or ${frenzySeconds}s rounds`
+      ? `${settings.drawingSeconds}s / ${frenzySeconds}s`
       : hasFrenzy
-        ? `${frenzySeconds}s rounds`
-        : `${settings.drawingSeconds}s to draw`
-  const words = view.lobby
-    ? ` · ${view.lobby.poolSize.toLocaleString('en-US')} ${view.lobby.poolSize === 1 ? 'word' : 'words'}`
-    : ''
+        ? `${frenzySeconds}s`
+        : `${settings.drawingSeconds}s`
+  const poolSize = view.lobby?.poolSize ?? null
   return (
-    <section
+    <div
+      role="group"
       aria-labelledby="settings-heading"
       data-testid="lobby-settings"
-      className={cx(
-        SECTION_CLASS,
-        'flex items-center justify-between gap-3 px-4 py-3 sm:p-4',
-      )}
+      className="flex items-center justify-between gap-3 border-t border-ink/10 px-4 py-2"
     >
-      <div className="min-w-0">
-        <h2
-          id="settings-heading"
-          className="text-base font-bold tracking-[-0.01em]"
-        >
+      <div className="grid min-w-0 gap-0.5">
+        <h2 id="settings-heading" className="sr-only">
           Game settings
         </h2>
-        <p className="mt-0.5 text-sm text-ink/65">
-          {plural(settings.rounds, 'round')} · {time}
-          {words}
+        <p className="text-sm font-medium leading-5">
+          {plural(settings.rounds, 'round')}
         </p>
+        <p className="text-xs leading-4 text-ink/50">{time} to draw</p>
+        {poolSize !== null ? (
+          <p className="text-xs leading-4 text-ink/50">
+            {poolSize.toLocaleString('en-US')}{' '}
+            {poolSize === 1 ? 'word' : 'words'} to draw from
+          </p>
+        ) : null}
       </div>
       <button
         type="button"
         onClick={onOpenSettings}
         data-testid="open-settings"
-        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-3 text-sm font-bold text-ink/75 hover:bg-ink/5 hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35"
+        className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] font-semibold text-ink/70 hover:bg-ink/5 hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35"
       >
-        {me.isHost ? 'Edit' : 'See'}
+        Game settings
         <span aria-hidden="true">›</span>
       </button>
-    </section>
+    </div>
   )
 }
 
@@ -140,37 +140,27 @@ function InviteCard() {
   const link = useInviteLink(roomCode)
   const humans = view.members.filter((member) => member.kind === 'human').length
   return (
-    <section
+    <div
+      role="group"
       aria-labelledby="invite-heading"
-      className={cx(
-        SECTION_CLASS,
-        'flex flex-wrap items-center gap-3 px-4 py-3 sm:p-3',
-      )}
+      className="flex min-h-14 items-center gap-3 px-4 py-2"
     >
       <div className="min-w-0 flex-1">
-        <Eyebrow>Invite friends</Eyebrow>
         <h2
           id="invite-heading"
-          className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1"
+          className="flex min-w-0 items-center gap-2 whitespace-nowrap"
         >
-          <span className="font-mono text-3xl font-bold tracking-[0.2em]">
+          <span className="sr-only">Invite friends with room code</span>
+          <span className="font-mono text-lg font-bold leading-none tracking-[0.18em]">
             {roomCode}
           </span>
-          <span className="text-sm font-semibold text-ink/55">
+          <span className="truncate text-xs leading-none text-ink/50">
             {humans === 1 ? 'Just you so far' : `${humans} players here`}
           </span>
         </h2>
-        <p className="mt-1 hidden [overflow-wrap:anywhere] text-xs text-ink/45 sm:block">
-          {link}
-        </p>
       </div>
-      <CopyButton
-        text={link}
-        label="Copy invite link"
-        variant="primary"
-        size="md"
-      />
-    </section>
+      <CopyButton text={link} label="Copy link" variant="secondary" size="sm" />
+    </div>
   )
 }
 
@@ -181,19 +171,20 @@ function Teams() {
       <div
         className={cx(
           INSET_CLASS,
-          'flex flex-wrap items-center justify-between gap-2',
+          'flex flex-wrap items-center justify-between gap-2 pt-2',
         )}
       >
         <h2
           id="teams-heading"
-          className="text-2xl font-bold tracking-[-0.03em]"
+          className="text-xs font-semibold uppercase tracking-[0.14em] text-ink/45"
         >
           Teams
         </h2>
         {me.isHost ? (
           <Button
             size="sm"
-            variant="secondary"
+            variant="ghost"
+            className="-mr-2 text-[13px] font-semibold text-ink/65"
             loading={pending.has('shuffle')}
             onClick={() => void pending.run('shuffle', () => actions.shuffle())}
           >
@@ -230,7 +221,7 @@ function LobbyActionBar({ draft }: { readonly draft: SettingsDraft }) {
         <div className="min-w-0 flex-1" aria-live="polite">
           {blockers.length > 0 ? (
             <ul
-              className="grid gap-0.5 text-sm font-semibold text-ink/65"
+              className="grid gap-0.5 text-[13px] font-medium text-ink/55"
               data-testid="lobby-blockers"
             >
               {blockers.slice(0, 3).map((blocker) => (
@@ -244,7 +235,7 @@ function LobbyActionBar({ draft }: { readonly draft: SettingsDraft }) {
               ) : null}
             </ul>
           ) : (
-            <p className="text-sm font-bold text-good-ink">
+            <p className="text-sm font-semibold text-ink/70">
               {me.isHost
                 ? 'Everyone’s set. Start when you like!'
                 : `Waiting for ${host?.displayName ?? 'the host'} to start.`}
@@ -254,7 +245,7 @@ function LobbyActionBar({ draft }: { readonly draft: SettingsDraft }) {
         {me.isHost ? (
           <Button
             size="lg"
-            variant="success"
+            variant="primary"
             disabled={!lobby?.canStart}
             data-testid="lobby-start"
             loading={pending.has('start')}
@@ -265,7 +256,7 @@ function LobbyActionBar({ draft }: { readonly draft: SettingsDraft }) {
         ) : (
           <Button
             size="lg"
-            variant={ready ? 'secondary' : 'success'}
+            variant={ready ? 'secondary' : 'primary'}
             aria-pressed={ready}
             data-testid="lobby-ready"
             loading={pending.has('ready')}

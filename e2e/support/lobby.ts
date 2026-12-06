@@ -37,3 +37,30 @@ export async function addRoomWords(page: Page, words: readonly string[]) {
   await input.fill(words.join(', '))
   await input.press('Enter')
 }
+
+/**
+ * New rooms mix Normal and Frenzy rounds, and the mouse picks one at random.
+ * Frenzy has no word picking, so a test that walks through a normal round
+ * asks for Normal rounds only. Only the host can change it.
+ */
+export async function useNormalRoundsIfHost(page: Page) {
+  if ((await page.getByTestId('lobby-start').count()) === 0) return
+  await openEveryLobbySettingsSection(page)
+  const normal = page
+    .getByTestId('settings-sheet')
+    .getByRole('radiogroup', { name: 'Game mode' })
+    .getByRole('radio', { name: 'Normal', exact: true })
+  await normal.click()
+  await expect(normal).toHaveAttribute('aria-checked', 'true')
+  await closeSettingsSheet(page)
+}
+
+/** Types a name into the join form once the form is ready to keep it. */
+export async function fillJoinName(page: Page, name: string) {
+  const field = page.getByLabel('Your name')
+  await expect(field).toBeVisible({ timeout: 30_000 })
+  await expect(async () => {
+    await field.fill(name)
+    await expect(field).toHaveValue(name, { timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
+}
