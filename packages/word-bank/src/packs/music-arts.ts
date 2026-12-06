@@ -940,5 +940,11 @@ export const MUSIC_ARTS_PACK: WordPackData = {
       definition:
         'A mime pressing flat palms against pretend walls, trapped inside nothing at all.',
     },
+    {
+      term: 'anime',
+      difficulty: 'medium',
+      definition:
+        'Japanese-style cartoons with huge shiny eyes, spiky hair and dramatic speed lines.',
+    },
   ],
 }

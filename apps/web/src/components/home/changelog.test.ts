@@ -104,10 +104,10 @@ describe('the changelog itself', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  test('only community word packs and the idea board are next', () => {
-    expect(NEXT_CHANGES.map((item) => item.id)).toEqual([
-      'community-word-packs',
-      'idea-board',
-    ])
+  test('lists community word packs and the idea board as shipped, not next', () => {
+    const shipped = SHIPPED_CHANGES.map((item) => item.id)
+    expect(shipped).toContain('community-word-packs')
+    expect(shipped).toContain('idea-board')
+    expect(NEXT_CHANGES.map((item) => item.id)).toEqual(['my-words-sync'])
   })
 })

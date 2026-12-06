@@ -8,32 +8,16 @@ import {
 } from '@drawing-games/protocol';
 import { describe, expect, it } from 'vitest';
 
-import { cleanPackDraft, likePattern } from '../src/community/clean';
+import { MAX_LIKE_PATTERN_BYTES, cleanPackDraft, likePattern } from '../src/community/clean';
 import { PACK_LIBRARY_LIMITS } from '../src/community/pack-library';
 import { findUnkindWord } from '../src/moderation';
-import { fetchWorker } from './room/harness';
+import { ADMIN, callWorker, newDevice, packDraft } from './community/helpers';
 
-let deviceCounter = 0;
-
-function newDevice(): string {
-	deviceCounter += 1;
-	return `device_for_test_${String(deviceCounter).padStart(6, '0')}`;
-}
-
-function draft(overrides: Partial<CommunityPackDraft> = {}): CommunityPackDraft {
-	return {
-		title: 'Kitchen things',
-		description: 'Things you find in a kitchen.',
-		topics: ['fun'],
-		kidFriendly: true,
-		showName: false,
-		words: ['kettle', 'toaster', 'frying pan', 'whisk', 'colander', 'ladle'].map((term) => ({ term, definition: null })),
-		...overrides,
-	};
-}
-
-const ADMIN = { Authorization: 'Bearer admin-key-used-only-by-tests' };
-
+/**
+ * Each call comes from its own made-up address unless a test names one, so
+ * per-network rules act like the per-browser ones here; the network rules
+ * have their own tests in test/community/.
+ */
 function call(
 	path: string,
 	method: string,
@@ -41,16 +25,10 @@ function call(
 	body?: unknown,
 	extraHeaders: Record<string, string> = {},
 ): Promise<Response> {
-	return fetchWorker(path, {
-		method,
-		headers: {
-			...(device === null ? {} : { 'X-Device': device }),
-			...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-			...extraHeaders,
-		},
-		...(body === undefined ? {} : { body: JSON.stringify(body) }),
-	});
+	return callWorker(path, { method, device, body, headers: extraHeaders });
 }
+
+const draft = packDraft;
 
 async function share(device: string, overrides: Partial<CommunityPackDraft> = {}) {
 	const response = await call('/community/packs', 'POST', device, { draft: draft(overrides) });
@@ -93,6 +71,31 @@ describe('cleaning a shared pack', () => {
 
 	it('escapes search wildcards', () => {
 		expect(likePattern('50%_off')).toBe('%50\\%\\_off%');
+	});
+
+	it('keeps every search pattern within the 50 bytes Cloudflare allows (live-data finding F3)', () => {
+		const bytes = (text: string) => new TextEncoder().encode(text).length;
+		const searches = [
+			'a'.repeat(60),
+			'猫'.repeat(30),
+			'🦊'.repeat(20),
+			'é'.repeat(40),
+			'%_\\'.repeat(20),
+			`${'a'.repeat(47)}%`,
+			`${'a'.repeat(46)}🦊`,
+		];
+		for (const search of searches) {
+			const pattern = likePattern(search);
+			expect(bytes(pattern)).toBeLessThanOrEqual(MAX_LIKE_PATTERN_BYTES);
+			expect(pattern.startsWith('%') && pattern.endsWith('%')).toBe(true);
+			// Never ends inside an escape: a lone backslash before the closing % would escape it.
+			expect(pattern.slice(1, -1)).not.toMatch(/(^|[^\\])(\\\\)*\\$/);
+			expect(pattern).not.toContain('\uFFFD');
+		}
+		expect(likePattern('a'.repeat(60))).toBe(`%${'a'.repeat(48)}%`);
+		expect(likePattern(`${'a'.repeat(47)}%`)).toBe(`%${'a'.repeat(47)}%`);
+		expect(likePattern('🦊'.repeat(20))).toBe(`%${'🦊'.repeat(12)}%`);
+		expect(likePattern('kitchen things')).toBe('%kitchen things%');
 	});
 });
 

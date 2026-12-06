@@ -6,6 +6,7 @@ import { cx } from '@/components/ui/cx'
 import { plural } from '@/lib/plural'
 
 import {
+  minimumCustomWordsForOnly,
   setPacksEnabled,
   togglePackIds,
   type PackToggle,
@@ -16,7 +17,7 @@ import { MyPacks } from './my-packs'
 import { NewCategoriesNote, PackPicker } from './pack-picker'
 import { PublicPacks } from './public-packs'
 import { RoomWords } from './room-words'
-import { WordGroup } from './word-group'
+import { GroupSwitch, WordGroup } from './word-group'
 
 export function WordSources({
   draft,
@@ -74,6 +75,7 @@ export function WordSources({
   const customCount = editable
     ? settings.customWords.length
     : view.settings.customWordCount
+  const ownNeeded = minimumCustomWordsForOnly(settings.wordChoiceCount)
   const packWordCount = packs
     .filter((pack) => enabled.has(pack.id))
     .reduce((sum, pack) => sum + pack.wordCount, 0)
@@ -144,11 +146,27 @@ export function WordSources({
 
       <WordGroup
         icon="🎲"
-        title="Game packs"
+        title="Built-in packs"
         testId="game-packs"
+        control={
+          <GroupSwitch
+            label="Use built-in packs"
+            testId="built-in-switch"
+            checked={!onlyCustom}
+            disabled={!editable || (!onlyCustom && customCount < ownNeeded)}
+            onChange={(on) =>
+              draft.update({ customWordsMode: on ? 'mix' : 'only' })
+            }
+          />
+        }
         summary={
           onlyCustom ? (
-            'Off: using only this room’s words'
+            'Off · only your own words are used'
+          ) : editable && customCount < ownNeeded ? (
+            <>
+              Words that come with the game · add {ownNeeded} of your own to
+              turn these off
+            </>
           ) : (
             <>
               {plural(settings.packIds.length, 'pack')} on ·{' '}
@@ -209,7 +227,7 @@ export function WordSources({
         defaultOpen={editable && settings.customWords.length > 0}
         summary={
           customCount > 0
-            ? `${plural(customCount, 'word')}${onlyCustom ? ' · only these are used' : ''}`
+            ? plural(customCount, 'word')
             : 'Type your own words for this room'
         }
       >

@@ -458,5 +458,17 @@ export const APPS_PACK: WordPackData = {
       definition:
         'The purple school and work chat app with a big letter T, where classes meet on video calls.',
     },
+    {
+      term: 'Roblox',
+      difficulty: 'easy',
+      definition:
+        'The online game world of blocky characters, whose logo is a tilted square with a hole in the middle.',
+    },
+    {
+      term: 'Crunchyroll',
+      difficulty: 'medium',
+      definition:
+        'The orange streaming app for Japanese cartoon shows, many with new episodes every week.',
+    },
   ],
 }

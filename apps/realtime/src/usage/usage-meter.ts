@@ -1,9 +1,14 @@
 import type { UsageToday } from '@drawing-games/protocol';
 import { DurableObject } from 'cloudflare:workers';
 
-import type { Env } from '../env';
+import { cloudflarePlan, type Env } from '../env';
+import { sendAlert, type Alert, type AlertDelivery } from '../load/alerts';
+import type { LoadSnapshot } from '../load/load-gauge';
+import { liveNumbersUrl } from '../load/links';
+import { LoadWatch } from '../load/watch';
 import { describeError } from '../room/log';
 import { summarizeUsage, USAGE_WINDOW_DAYS } from './estimate';
+import { FREE_PLAN_CHECK_EVERY_MS, freePlanAlertsDue, freePlanItems } from './free-plan-alerts';
 import { meterSql } from './metered-sql';
 import { NO_USAGE, USAGE_COUNT_NAMES, UsageTally, addUsage, isNoUsage, utcDay, type DayUsage, type UsageCounts } from './tally';
 
@@ -98,6 +103,16 @@ function countsOfRow(row: UsageDayRow): UsageCounts {
 export class UsageMeter extends DurableObject<Env> {
 	private readonly usage = new UsageTally(0);
 	private readonly sql = meterSql(this.ctx.storage.sql, this.usage);
+	/** The test seam for every alert this object sends. */
+	private alertSender: (alert: Alert) => Promise<AlertDelivery> = (alert) => sendAlert(this.env, alert);
+	private readonly load = new LoadWatch({
+		object: 'usage-meter',
+		sql: this.sql,
+		env: this.env,
+		waitUntil: (promise) => this.ctx.waitUntil(promise),
+		send: (alert) => this.alertSender(alert),
+	});
+	private freePlanCheckedAtMs: number | null = null;
 	private schemaReady = false;
 	private trimmedForDay: string | null = null;
 	private unsaved: readonly DayUsage[] = [];
@@ -107,6 +122,7 @@ export class UsageMeter extends DurableObject<Env> {
 	async add(report: readonly DayUsage[]): Promise<void> {
 		const nowMs = Date.now();
 		this.usage.count('doRequest', nowMs);
+		this.load.count(nowMs);
 		const days = mergeUsageDays([...this.unsaved, ...sanitizeUsageReport(report), ...this.usage.takeReport(nowMs, true)]);
 		const today = utcDay(nowMs);
 		const trim = this.trimmedForDay !== today;
@@ -127,15 +143,66 @@ export class UsageMeter extends DurableObject<Env> {
 		this.refusedWritesInARow = 0;
 		this.writesRefusedDay = null;
 		if (trim) this.trimmedForDay = today;
+		this.alertOnFreePlanCaps(nowMs);
 	}
 
 	async today(): Promise<UsageToday> {
 		const nowMs = Date.now();
 		this.usage.count('doRequest', nowMs);
+		this.load.count(nowMs);
+		return this.summary(nowMs);
+	}
+
+	/** today() for /admin/load: the developer's own checks do not count toward the load gauge. */
+	async adminToday(): Promise<UsageToday> {
+		const nowMs = Date.now();
+		this.usage.count('doRequest', nowMs);
+		return this.summary(nowMs);
+	}
+
+	/** For /admin/load; not counted by the gauge, but still a billed request, so it counts as usage. */
+	async loadSnapshot(): Promise<LoadSnapshot> {
+		const nowMs = Date.now();
+		this.usage.count('doRequest', nowMs);
+		return this.load.snapshot(nowMs);
+	}
+
+	private summary(nowMs: number): UsageToday {
 		this.prepareSchema();
 		const stored = readUsageDays(this.sql, utcDay(nowMs - (USAGE_WINDOW_DAYS - 1) * DAY_MS), utcDay(nowMs));
 		const summary = summarizeUsage([...stored, ...this.unsaved, ...this.usage.pending()], nowMs);
 		return this.writesRefusedDay === summary.day ? { ...summary, matchesLeft: 0, limitedBy: 'rowsWritten' } : summary;
+	}
+
+	/**
+	 * On the free plan, alerts once a day per daily cap at half and at 80%.
+	 * Reads only today's row, at most once a minute.
+	 */
+	private alertOnFreePlanCaps(nowMs: number): void {
+		if (cloudflarePlan(this.env) !== 'free') return;
+		if (
+			this.freePlanCheckedAtMs !== null &&
+			nowMs >= this.freePlanCheckedAtMs &&
+			nowMs - this.freePlanCheckedAtMs < FREE_PLAN_CHECK_EVERY_MS
+		) {
+			return;
+		}
+		this.freePlanCheckedAtMs = nowMs;
+		try {
+			const today = utcDay(nowMs);
+			const summary = summarizeUsage([...readUsageDays(this.sql, today, today), ...this.unsaved, ...this.usage.pending()], nowMs);
+			for (const { key, alert } of freePlanAlertsDue(
+				freePlanItems(summary.used),
+				this.load.cooldowns,
+				nowMs,
+				summary.resetsAtMs,
+				liveNumbersUrl(this.env),
+			)) {
+				this.ctx.waitUntil(this.load.cooldowns.send(key, nowMs, () => this.alertSender(alert)));
+			}
+		} catch (error) {
+			console.warn('usage: free plan check failed', describeError(error));
+		}
 	}
 
 	private prepareSchema(): void {

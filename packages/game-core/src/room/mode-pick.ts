@@ -1,8 +1,8 @@
 import type { RoomContext } from './context'
 import { patchState, requireMatch, updateMatch } from './context'
 import type { Rng } from './rng'
+import { playableRoundModes } from './frenzy'
 import { startRound } from './round-start'
-import { roundModesOf } from './settings'
 import type { ModePickState, RoundMode } from './types'
 
 export const MODE_PICK_MS = 4000
@@ -56,7 +56,7 @@ export function legacyModePickHoles(pick: ModePickState): ModePickHoles {
 }
 
 export function startNextRound(ctx: RoomContext): void {
-  const modes = roundModesOf(ctx.state.settings)
+  const modes = playableRoundModes(ctx.state.settings)
   if (modes.length === 1) {
     startRound(ctx, modes[0])
     return

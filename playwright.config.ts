@@ -43,7 +43,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'pnpm --filter @drawing-games/realtime exec wrangler dev --ip 127.0.0.1 --port 8788 --persist-to ../../test-results/.wrangler-e2e',
+        'pnpm --filter @drawing-games/realtime exec wrangler dev --ip 127.0.0.1 --port 8788 --persist-to ../../test-results/.wrangler-e2e --var ALLOWED_ORIGINS:http://127.0.0.1:3100',
       url: 'http://127.0.0.1:8788/health',
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

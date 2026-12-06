@@ -8,6 +8,7 @@ import { useAccount } from '@/lib/account/account-provider'
 import { lifetimeStatCards } from '@/lib/account/stats'
 import { countRememberedWords } from '@/lib/word-history'
 
+import { PasswordWarningLine } from './password-warning-line'
 import { ProfileHeader } from './profile-header'
 import { RecentMatches } from './recent-matches'
 import { RecentWords } from './recent-words'
@@ -58,6 +59,8 @@ export function MeClient() {
     <Page>
       <ProfileHeader profile={profile} />
 
+      <PasswordWarningLine warning={account.passwordWarning} />
+
       <section aria-labelledby="stats-heading" className="mt-10">
         <h2
           id="stats-heading"
@@ -107,6 +110,12 @@ export function MeClient() {
         <Button variant="secondary" onClick={() => void account.logout()}>
           Sign out
         </Button>
+        <Link
+          href="/account"
+          className="inline-flex min-h-11 items-center px-1 text-sm font-bold text-ink/60 underline underline-offset-4 hover:text-ink"
+        >
+          Sign-in and devices
+        </Link>
       </div>
     </Page>
   )

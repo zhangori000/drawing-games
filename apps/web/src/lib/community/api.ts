@@ -1,4 +1,5 @@
 import {
+  COMMUNITY_OWNER_KEY_HEADER,
   communityDoneSchema,
   communityLikeSchema,
   communityPackEnvelopeSchema,
@@ -73,11 +74,15 @@ async function request<T>(
     readonly device?: boolean
     readonly token?: string | null
     readonly admin?: boolean
+    readonly ownerKey?: string | null
     readonly signal?: AbortSignal
   } = {},
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (init.body !== undefined) headers['Content-Type'] = 'application/json'
+  // The owner key goes in a header, never the address, so it stays out of
+  // server logs and browser history.
+  if (init.ownerKey) headers[COMMUNITY_OWNER_KEY_HEADER] = init.ownerKey
   if (init.device !== false) headers[DEVICE_HEADER] = deviceId()
   if (init.admin) Object.assign(headers, adminHeaders())
   else if (init.token) headers.Authorization = `Bearer ${init.token}`
@@ -125,28 +130,40 @@ export function listCommunityPacks(
   )
 }
 
+/**
+ * One pack with its words. With `asDeveloper`, the developer's key goes along
+ * when this browser has one, so a hidden pack can be read before deciding on
+ * it.
+ */
 export async function getCommunityPack(
   packId: string,
   ownerKey: string | null = null,
   signal?: AbortSignal,
+  asDeveloper = false,
 ): Promise<CommunityPack> {
-  const owner =
-    ownerKey === null ? '' : `?owner=${encodeURIComponent(ownerKey)}`
   const { pack } = await request(
-    `/community/packs/${encodeURIComponent(packId)}${owner}`,
+    `/community/packs/${encodeURIComponent(packId)}`,
     packEnvelope,
-    { signal },
+    { ownerKey, signal, admin: asDeveloper },
   )
   return pack
+}
+
+/** Only sends `turnstileToken` when there is one, so a site without Turnstile sends none. */
+function withTurnstile(turnstileToken: string | null | undefined): {
+  readonly turnstileToken?: string
+} {
+  return turnstileToken ? { turnstileToken } : {}
 }
 
 export function shareCommunityPack(
   draft: CommunityPackDraft,
   token: string | null,
+  turnstileToken: string | null = null,
 ): Promise<CommunityPublished> {
   return request('/community/packs', communityPublishedSchema, {
     method: 'POST',
-    body: { draft },
+    body: { draft, ...withTurnstile(turnstileToken) },
     token,
   })
 }
@@ -160,7 +177,7 @@ export async function changeCommunityPack(
   const { pack } = await request(
     `/community/packs/${encodeURIComponent(packId)}`,
     packEnvelope,
-    { method: 'PUT', body: { ownerKey, draft }, token },
+    { method: 'PUT', body: { ownerKey, draft }, token, ownerKey },
   )
   return pack
 }
@@ -175,6 +192,7 @@ export async function stopSharingCommunityPack(
     {
       method: 'DELETE',
       body: { ownerKey },
+      ownerKey,
     },
   )
 }
@@ -187,7 +205,11 @@ export function likeCommunityPack(packId: string): Promise<CommunityLike> {
   )
 }
 
-/** Tells the library a pack was put into a room. Failing is fine: it is only a count. */
+/**
+ * Tells the library a pack was put into a room. It sends this browser's id,
+ * which the library needs to count one play per browser per day. Failing is
+ * fine: it is only a count.
+ */
 export async function countCommunityPlay(packId: string): Promise<void> {
   try {
     await request(
@@ -204,11 +226,15 @@ export async function reportCommunityPack(
   packId: string,
   reason: CommunityReportReason,
   note: string,
+  turnstileToken: string | null = null,
 ): Promise<void> {
   await request(
     `/community/packs/${encodeURIComponent(packId)}/report`,
     communityDoneSchema,
-    { method: 'POST', body: { reason, note } },
+    {
+      method: 'POST',
+      body: { reason, note, ...withTurnstile(turnstileToken) },
+    },
   )
 }
 
@@ -223,13 +249,23 @@ export async function listReportedPacks(
   return packs
 }
 
+/**
+ * The developer's decision. `updatedAt` is the version the developer looked
+ * at: the server refuses to restore a pack the maker changed since.
+ */
 export async function reviewCommunityPack(
   packId: string,
   action: 'hide' | 'restore' | 'remove',
+  updatedAt?: number,
 ): Promise<void> {
   await request(
     `/community/packs/${encodeURIComponent(packId)}/review`,
     communityDoneSchema,
-    { method: 'POST', body: { action }, admin: true, device: false },
+    {
+      method: 'POST',
+      body: updatedAt === undefined ? { action } : { action, updatedAt },
+      admin: true,
+      device: false,
+    },
   )
 }

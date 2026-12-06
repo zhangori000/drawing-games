@@ -7,7 +7,7 @@ import { AccountForm } from './account-form'
 export const metadata: Metadata = {
   title: 'Quick account',
   description:
-    'Sign up or log in with just a username and password to keep your Dual Draw word history and stats.',
+    'Sign up or log in to keep your Dual Draw word history and stats.',
 }
 
 interface AccountPageProps {

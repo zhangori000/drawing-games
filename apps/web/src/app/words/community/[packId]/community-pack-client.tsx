@@ -9,9 +9,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
+import { useTurnstile } from '@/components/turnstile/use-turnstile'
 import { Button } from '@/components/ui/button'
 import { cx } from '@/components/ui/cx'
 import { Modal } from '@/components/ui/modal'
+import { readAdminKey } from '@/lib/admin-key'
+import { holdForHumanCheck, humanCheckToken } from '@/lib/account/human-check'
 import {
   CommunityError,
   getCommunityPack,
@@ -60,7 +63,8 @@ export function CommunityPackClient({ packId }: { readonly packId: string }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    getCommunityPack(packId, null, controller.signal)
+    // The developer, coming from the reports page, can read a hidden pack.
+    getCommunityPack(packId, null, controller.signal, readAdminKey() !== null)
       .then((pack) => setLoad({ state: 'ready', pack }))
       .catch((caught: unknown) => {
         if (controller.signal.aborted) return
@@ -149,8 +153,9 @@ export function CommunityPackClient({ packId }: { readonly packId: string }) {
     >
       {pack.hidden ? (
         <p className="mt-2 rounded-xl bg-alert-soft px-3 py-2 text-sm leading-6 text-alert-ink">
-          Only you can see this pack right now. It was reported and is waiting
-          for a check.
+          {pack.mine
+            ? 'Only you can see this pack right now. It was reported and is waiting for a check.'
+            : 'Players cannot see this pack. It was reported and is waiting for your check.'}
         </p>
       ) : null}
       {pack.topics.length > 0 ? (
@@ -322,13 +327,20 @@ function ReportModal({
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const check = useTurnstile('report')
 
   const send = async () => {
     if (sending) return
+    const held = holdForHumanCheck(check, true)
+    if (held !== undefined) {
+      setProblem(held)
+      return
+    }
+    const { turnstileToken = null } = humanCheckToken(check, true)
     setSending(true)
     setProblem(null)
     try {
-      await reportCommunityPack(packId, reason, note)
+      await reportCommunityPack(packId, reason, note, turnstileToken)
       onReported()
     } catch (caught) {
       setProblem(
@@ -338,6 +350,8 @@ function ReportModal({
       )
     } finally {
       setSending(false)
+      // A check works once, so a sent one is thrown away either way.
+      if (turnstileToken) check.reset()
     }
   }
 
@@ -386,6 +400,7 @@ function ReportModal({
           className="w-full rounded-xl border border-ink/15 bg-surface px-3 py-2 text-base font-normal text-ink outline-none focus:ring-4 focus:ring-accent/25"
         />
       </label>
+      {check.widget ? <div className="mt-2">{check.widget}</div> : null}
       {problem ? (
         <p role="alert" className="mt-2 text-sm font-semibold text-bad-ink">
           {problem}

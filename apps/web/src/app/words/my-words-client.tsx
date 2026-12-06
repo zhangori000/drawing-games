@@ -21,7 +21,6 @@ import {
 import { useWordPackLibrary } from '@/lib/use-word-packs'
 import {
   ChevronRightIcon,
-  ClipboardIcon,
   FOLDER_COLOR_STYLES,
   FolderMark,
   ListBox,
@@ -43,6 +42,12 @@ export function MyWordsClient() {
   const [showAllLoose, setShowAllLoose] = useState(false)
   const searchId = useId()
 
+  // With nothing saved yet, the empty card's one button is the only way in.
+  const empty =
+    library !== null &&
+    library.packs.length === 0 &&
+    library.folders.length === 0
+
   const newPack = (paste = false) => {
     const packId = createPack('New pack')
     if (packId !== null) {
@@ -54,7 +59,7 @@ export function MyWordsClient() {
     <WordsShell back={{ href: '/', label: 'Home' }}>
       <div className="mt-1 flex items-center justify-between gap-3">
         <h1 className="text-[32px] font-bold tracking-[-0.03em]">My words</h1>
-        <div className="flex shrink-0 gap-2">
+        <div className={cx('flex shrink-0 gap-2', empty && 'hidden')}>
           <button
             type="button"
             aria-label="New folder"
@@ -93,8 +98,8 @@ export function MyWordsClient() {
 
       {library === null ? (
         <p className="mt-8 text-sm text-ink/70">Loading your words…</p>
-      ) : library.packs.length === 0 && library.folders.length === 0 ? (
-        <EmptyState onNewPack={() => newPack()} onPaste={() => newPack(true)} />
+      ) : empty ? (
+        <EmptyState onNewPack={() => newPack()} />
       ) : (
         <>
           <div className="mt-4">
@@ -270,13 +275,7 @@ function SearchResults({
   )
 }
 
-function EmptyState({
-  onNewPack,
-  onPaste,
-}: {
-  readonly onNewPack: () => void
-  readonly onPaste: () => void
-}) {
+function EmptyState({ onNewPack }: { readonly onNewPack: () => void }) {
   return (
     <section className="mt-6 rounded-[14px] border border-ink/[0.08] bg-surface p-4">
       <h2 className="text-lg font-bold">No word packs yet</h2>
@@ -284,16 +283,10 @@ function EmptyState({
         Make one for a game night, family jokes, a book club, a class you are
         studying for, anything. Then play it in any room you host.
       </p>
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        <Button onClick={onNewPack}>
-          <PlusIcon className="size-[18px]" />
-          Make a word pack
-        </Button>
-        <Button variant="secondary" onClick={onPaste}>
-          <ClipboardIcon className="size-[18px]" />
-          Paste words
-        </Button>
-      </div>
+      <Button block className="mt-4" onClick={onNewPack}>
+        <PlusIcon className="size-[18px]" />
+        Make a word pack
+      </Button>
     </section>
   )
 }

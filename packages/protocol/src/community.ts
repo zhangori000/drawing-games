@@ -37,6 +37,31 @@ export const COMMUNITY_LIMITS = Object.freeze({
   maxNoteLength: 240,
 })
 
+/** Cloudflare's documented maximum Turnstile token length. */
+export const MAX_COMMUNITY_TURNSTILE_TOKEN_LENGTH = 2048
+
+/**
+ * The Turnstile token ("are you a person" check) a share, report or idea post
+ * sends as `turnstileToken`. Optional in the schema: the server asks for it
+ * only once the owner has set Turnstile up (ADR 0016).
+ */
+export const communityTurnstileTokenSchema = z
+  .string()
+  .min(1)
+  .max(MAX_COMMUNITY_TURNSTILE_TOKEN_LENGTH)
+
+/** The header that carries a pack's owner key, so it never sits in a URL or a log. */
+export const COMMUNITY_OWNER_KEY_HEADER = 'X-Owner-Key'
+
+/**
+ * The emergency switch (COMMUNITY_WRITES_PAUSED): shares, edits, likes,
+ * plays, reports and idea posts answer 503 with this code and message while
+ * reads keep working.
+ */
+export const WRITES_PAUSED_CODE = 'WRITES_PAUSED'
+export const WRITES_PAUSED_MESSAGE =
+  'Posting, likes and reports are paused for a few minutes. Playing still works.'
+
 const packId = stringCappedBeforeAnyPatternRuns(32).regex(
   /^[A-Za-z0-9_-]{8,32}$/,
 )
@@ -73,8 +98,14 @@ export const communityPackSummarySchema = z.strictObject({
   hasDefinitions: z.boolean(),
   maker: z.string().nullable(),
   wordCount: count,
+  /** One per browser per day. */
   plays: count,
+  /** One per browser. */
   likes: count,
+  /**
+   * Plays in the last 7 days, counting one per internet connection per day,
+   * so inventing browser ids cannot push a pack up Trending.
+   */
   playsThisWeek: count,
   createdAt: count,
   updatedAt: count,
@@ -109,11 +140,21 @@ export const communityReportSchema = z.strictObject({
     .string()
     .max(COMMUNITY_LIMITS.maxNoteLength * 4)
     .optional(),
+  turnstileToken: communityTurnstileTokenSchema.optional(),
+})
+
+/** What a browser sends to share a pack. */
+export const communityShareRequestSchema = z.object({
+  draft: communityPackDraftSchema,
+  turnstileToken: communityTurnstileTokenSchema.optional(),
 })
 
 export const communityReportedPackSchema = z.strictObject({
   pack: communityPackSummarySchema,
   hidden: z.boolean(),
+  /** The maker changed it after the developer said it was fine: worth another look. */
+  editedAfterRestore: z.boolean(),
+  /** The newest reports only (at most 20); reportCount is how many there are in all. */
   reports: z.array(
     z.strictObject({
       reason: z.enum(COMMUNITY_REPORT_REASONS),
@@ -121,6 +162,7 @@ export const communityReportedPackSchema = z.strictObject({
       at: count,
     }),
   ),
+  reportCount: count,
 })
 
 export const communityReportedListSchema = z.strictObject({
@@ -138,6 +180,7 @@ export type CommunityPackList = z.infer<typeof communityPackListSchema>
 export type CommunityPublished = z.infer<typeof communityPublishedSchema>
 export type CommunityLike = z.infer<typeof communityLikeSchema>
 export type CommunityReport = z.infer<typeof communityReportSchema>
+export type CommunityShareRequest = z.infer<typeof communityShareRequestSchema>
 export type CommunityReportedPack = z.infer<typeof communityReportedPackSchema>
 export type CommunityReportedList = z.infer<typeof communityReportedListSchema>
 

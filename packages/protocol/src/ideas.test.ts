@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  IDEA_ERROR_CODES,
   IDEA_LIMITS,
   cleanIdeaText,
   cleanIdeaTitle,
@@ -45,6 +46,34 @@ describe('idea board contract', () => {
     ).toBe(false)
     expect(ideaDraftSchema.safeParse({ ...draft, id: 'short' }).success).toBe(
       false,
+    )
+  })
+
+  it('lets an idea post carry a Turnstile token, and only a sensible one', () => {
+    const draft = {
+      id,
+      title: 'A fill bucket',
+      details: '',
+      topic: 'drawing',
+      showName: false,
+    }
+    expect(
+      ideaDraftSchema.safeParse({ ...draft, turnstileToken: 'tok' }).success,
+    ).toBe(true)
+    expect(
+      ideaDraftSchema.safeParse({ ...draft, turnstileToken: '' }).success,
+    ).toBe(false)
+    expect(
+      ideaDraftSchema.safeParse({ ...draft, turnstileToken: 'x'.repeat(2049) })
+        .success,
+    ).toBe(false)
+  })
+
+  it('names the answers for a missing person check and paused posting', () => {
+    expect(IDEA_ERROR_CODES).toContain('TURNSTILE_REQUIRED')
+    expect(IDEA_ERROR_CODES).toContain('WRITES_PAUSED')
+    expect(IDEA_LIMITS.maxIdeasPerNetworkPerDay).toBeGreaterThan(
+      IDEA_LIMITS.maxIdeasPerBrowserPerDay,
     )
   })
 

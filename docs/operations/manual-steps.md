@@ -1,5 +1,9 @@
 # Manual steps and credential status
 
+The owner-only steps for Turnstile, Sign in with Google, phone alerts, the
+deploy order and the custom-domain-or-paid-plan decision are in
+`docs/operations/owner-setup.md`.
+
 ## What Orien must do now
 
 **Nothing is required to preserve this code or run its automated checks.** The
@@ -9,7 +13,7 @@ No API key, cloud account, database, billing method, or AI provider is needed.
 To use the local word-library console yourself:
 
 1. Open Terminal.
-2. Run `cd /Users/orienzhang/code/personal/drawing-games`.
+2. Go to the repository root.
 3. Run `corepack enable` once if `pnpm` is not available.
 4. Run `pnpm install`.
 5. Run `pnpm dev` and leave that terminal open.
@@ -37,7 +41,7 @@ Do these in order the first time this change is deployed.
    `ALTER TABLE` first.
 2. **Deploy realtime first.** The home page's free-plan line reads
    `GET /usage` from the realtime Worker. Run
-   `pnpm --filter @drawing-games/realtime deploy` (`wrangler deploy`); it
+   `pnpm --filter @drawing-games/realtime exec wrangler deploy`; it
    applies migration `v3`, which creates the `UsageMeter` object. Then open
    `<NEXT_PUBLIC_REALTIME_URL>/usage` in a browser and check that it answers
    JSON with a `matchesLeft` field. A web build that reaches users first is

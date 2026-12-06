@@ -87,7 +87,7 @@ export function Carousel({ label, slides }: CarouselProps) {
           role="group"
           onScroll={onScroll}
           onKeyDown={onKeyDown}
-          className="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-scrollbar]:hidden"
+          className="relative flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-scrollbar]:hidden"
         >
           {slides.map((slide, position) => (
             <div

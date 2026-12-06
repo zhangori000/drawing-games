@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 
 import { cx } from '@/components/ui/cx'
 
@@ -11,6 +11,7 @@ export function WordGroup({
   title,
   summary,
   badge,
+  control,
   testId,
   defaultOpen = false,
   disabled = false,
@@ -20,6 +21,8 @@ export function WordGroup({
   readonly title: string
   readonly summary: ReactNode
   readonly badge?: string
+  /** A switch for the whole group, shown on the row so it works closed. */
+  readonly control?: ReactNode
   readonly testId?: string
   readonly defaultOpen?: boolean
   readonly disabled?: boolean
@@ -52,6 +55,7 @@ export function WordGroup({
           </span>
           <span className="text-sm leading-5 text-ink/55">{summary}</span>
         </span>
+        {control}
         <span
           aria-hidden="true"
           className="shrink-0 text-xl text-ink/45 transition-transform group-open:rotate-180"
@@ -63,5 +67,60 @@ export function WordGroup({
         {children}
       </div>
     </details>
+  )
+}
+
+/**
+ * An on/off switch that sits on a word group's row. Tapping it changes the
+ * setting without opening or closing the group.
+ */
+export function GroupSwitch({
+  label,
+  checked,
+  disabled = false,
+  onChange,
+  testId,
+}: {
+  readonly label: string
+  readonly checked: boolean
+  readonly disabled?: boolean
+  readonly onChange: (checked: boolean) => void
+  readonly testId?: string
+}) {
+  const press = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (!disabled) onChange(!checked)
+  }
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      aria-disabled={disabled || undefined}
+      data-testid={testId}
+      onClick={press}
+      className={cx(
+        'grid min-h-11 shrink-0 place-items-center rounded-xl px-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
+        disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cx(
+          'relative h-7 w-12 rounded-full border border-ink/10 transition-colors',
+          checked ? 'bg-good' : 'bg-line',
+          disabled && 'opacity-50',
+        )}
+      >
+        <span
+          className={cx(
+            'absolute top-0.5 size-5 rounded-full border border-ink/10 bg-surface transition-[left]',
+            checked ? 'left-[calc(100%-1.375rem)]' : 'left-0.5',
+          )}
+        />
+      </span>
+    </button>
   )
 }

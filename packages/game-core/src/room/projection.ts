@@ -21,6 +21,7 @@ import {
   frenzySolvedCount,
   isFrenzyRound,
   openBoards,
+  playableRoundModes,
 } from './frenzy'
 import { legacyModePickHoles, MODE_PICK_MS } from './mode-pick'
 import type { TeamId, TeamScores } from '../types'
@@ -43,7 +44,6 @@ import {
   MIN_MEMBERS_PER_TEAM,
   opponentCardsVisible,
   ownWordCluesAllowed,
-  roundModesOf,
   TEAM_NAMES,
 } from './settings'
 import { nextPhaseAfterResults } from './results'
@@ -702,7 +702,7 @@ function resultsView(
     nextPhase: nextPhaseAfterResults(state),
     nextIsModePick:
       nextPhaseAfterResults(state) === 'word-draft' &&
-      roundModesOf(state.settings).length > 1,
+      playableRoundModes(state.settings).length > 1,
     mode: round.mode ?? 'normal',
     frenzyPairs: isFrenzyRound(round)
       ? frenzyPairs(round).map((pair) => ({

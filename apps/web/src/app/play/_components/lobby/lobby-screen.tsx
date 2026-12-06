@@ -1,6 +1,6 @@
 'use client'
 
-import { roundModesOf } from '@drawing-games/game-core'
+import { playableRoundModes, roundModesOf } from '@drawing-games/game-core'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -23,13 +23,7 @@ import {
   SECTION_CLASS,
 } from '../shared/layout'
 import { useInviteLink } from '../top-bar'
-import {
-  MODE_CHOICES,
-  modeChoice,
-  modeHint,
-  modesForChoice,
-  SettingsPanel,
-} from './settings-panel'
+import { SettingsPanel } from './settings-panel'
 import { TeamPanel } from './team-panel'
 import { useArrivingPack } from './use-arriving-pack'
 
@@ -53,7 +47,7 @@ export function LobbyScreen() {
             </p>
           ) : null}
           <InviteCard />
-          <ModeCard
+          <SettingsCard
             draft={draft}
             onOpenSettings={() => setSettingsOpen(true)}
           />
@@ -81,7 +75,7 @@ export function LobbyScreen() {
   )
 }
 
-function ModeCard({
+function SettingsCard({
   draft,
   onOpenSettings,
 }: {
@@ -90,10 +84,12 @@ function ModeCard({
 }) {
   const { view, me } = useRoomSession()
   const settings = draft.settings
-  const choice = modeChoice(settings)
-  const editable = me.isHost
   const frenzySeconds = settings.frenzySeconds ?? 60
-  const modes = roundModesOf(settings)
+  // Only the host's copy of the settings holds the room's own words, which
+  // decide whether Mix can fit Frenzy rounds in.
+  const modes = me.isHost
+    ? playableRoundModes(settings)
+    : roundModesOf(settings)
   const hasFrenzy = modes.includes('frenzy')
   const hasDrawing = modes.some((mode) => mode !== 'frenzy')
   const time =
@@ -107,65 +103,34 @@ function ModeCard({
     : ''
   return (
     <section
-      aria-labelledby="mode-heading"
-      className={cx(SECTION_CLASS, 'grid gap-3 px-4 py-3 sm:p-4')}
+      aria-labelledby="settings-heading"
+      data-testid="lobby-settings"
+      className={cx(
+        SECTION_CLASS,
+        'flex items-center justify-between gap-3 px-4 py-3 sm:p-4',
+      )}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="mode-heading" className="text-lg font-bold tracking-[-0.02em]">
-          Game mode
-        </h2>
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          data-testid="open-settings"
-          className="inline-flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-bold text-ink/75 hover:bg-ink/5 hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35"
+      <div className="min-w-0">
+        <h2
+          id="settings-heading"
+          className="text-base font-bold tracking-[-0.01em]"
         >
-          {editable ? 'Edit settings' : 'See settings'}
-          <span aria-hidden="true">›</span>
-        </button>
+          Game settings
+        </h2>
+        <p className="mt-0.5 text-sm text-ink/65">
+          {plural(settings.rounds, 'round')} · {time}
+          {words}
+        </p>
       </div>
-      <div
-        role="radiogroup"
-        aria-label="Game mode"
-        aria-readonly={!editable || undefined}
-        data-testid="lobby-mode"
-        className="grid grid-cols-3 gap-1 rounded-xl bg-ink/5 p-1"
+      <button
+        type="button"
+        onClick={onOpenSettings}
+        data-testid="open-settings"
+        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-3 text-sm font-bold text-ink/75 hover:bg-ink/5 hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35"
       >
-        {MODE_CHOICES.map((option) => {
-          const checked = option.value === choice
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              aria-disabled={!editable || undefined}
-              onClick={() => {
-                if (editable && !checked) {
-                  draft.update({
-                    roundModes: modesForChoice(option.value, settings),
-                  })
-                }
-              }}
-              className={cx(
-                'min-h-11 rounded-lg text-[15px] font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35',
-                checked
-                  ? 'bg-surface text-ink shadow-[0_1px_3px_rgb(0_0_0/0.14)] dark:bg-line'
-                  : 'text-ink/55',
-                editable && !checked && 'hover:text-ink',
-                !editable && 'cursor-default',
-              )}
-            >
-              {option.label}
-            </button>
-          )
-        })}
-      </div>
-      <p className="text-sm leading-6 text-ink/70">{modeHint(settings)}</p>
-      <p className="font-mono text-xs font-bold tracking-[0.02em] text-ink/50">
-        {plural(settings.rounds, 'round')} · {time}
-        {words}
-      </p>
+        {me.isHost ? 'Edit' : 'See'}
+        <span aria-hidden="true">›</span>
+      </button>
     </section>
   )
 }

@@ -16,7 +16,7 @@ import {
 } from './context'
 import { findActiveMember } from './members'
 import type { ActiveCanvas } from './selectors'
-import { frenzySecondsOf, type RoomSettings } from './settings'
+import { frenzySecondsOf, roundModesOf, type RoomSettings } from './settings'
 import type {
   DraftOption,
   FrenzyBoard,
@@ -26,6 +26,7 @@ import type {
   RoomCommand,
   RoomMember,
   RoomState,
+  RoundMode,
   RoundState,
   TeamRoundState,
 } from './types'
@@ -64,6 +65,21 @@ function isFrenzyWord(word: PlayableWord): boolean {
 
 export function frenzyPool(settings: RoomSettings): PlayableWord[] {
   return roomPool(settings).filter(isFrenzyWord)
+}
+
+/**
+ * The round modes a match can really play. Mix leaves Frenzy out when the
+ * room has too few easy words for it, so a room playing a short word pack
+ * gets Normal rounds instead of a start that is refused. A room set to
+ * Frenzy alone keeps it, and the lobby names the shortfall.
+ */
+export function playableRoundModes(
+  settings: RoomSettings,
+): readonly RoundMode[] {
+  const modes = roundModesOf(settings)
+  if (modes.length < 2 || !modes.includes('frenzy')) return modes
+  if (frenzyPool(settings).length >= frenzyWordsNeeded(settings)) return modes
+  return modes.filter((mode) => mode !== 'frenzy')
 }
 
 function wordsClash(a: PlayableWord, b: PlayableWord): boolean {

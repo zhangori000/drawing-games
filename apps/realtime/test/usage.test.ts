@@ -19,6 +19,7 @@ import {
 } from '../src/usage/usage-meter';
 import { actorStub, signup, uniqueUsername } from './accounts/helpers';
 import { closeAll, createRoom, fetchWorker, joinRoom, randomSessionId, RoomSocket, run } from './room/harness';
+import { WEB_APP_ORIGIN } from './web-origin';
 import { ROWS_WRITTEN_BY_STATEMENT as ROWS } from './room/rows-written';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -107,7 +108,7 @@ async function addBots(host: RoomSocket): Promise<void> {
 }
 
 function usageFrom(address: string, init: RequestInit = {}): Promise<Response> {
-	return fetchWorker('/usage', { ...init, headers: { 'CF-Connecting-IP': address } });
+	return fetchWorker('/usage', { ...init, headers: { 'CF-Connecting-IP': address, Origin: WEB_APP_ORIGIN } });
 }
 
 async function statuses(count: number, send: () => Promise<Response>): Promise<number[]> {
@@ -279,25 +280,26 @@ describe('UsageMeter', () => {
 
 describe('GET /usage', { timeout: 30_000 }, () => {
 	it("returns today's usage with CORS and a one-minute cache", async () => {
-		const response = await fetchWorker('/usage');
+		const response = await fetchWorker('/usage', { headers: { Origin: WEB_APP_ORIGIN } });
 
 		expect(response.status).toBe(200);
 		expect(response.headers.get('Cache-Control')).toBe('public, max-age=60');
-		expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+		expect(response.headers.get('Access-Control-Allow-Origin')).toBe(WEB_APP_ORIGIN);
+		expect(response.headers.get('Vary')).toBe('Origin');
 		const body = usageTodaySchema.parse(await response.json());
 		expect(body.day).toBe(utcDay(Date.now()));
 		expect(body.resetsAtMs).toBeGreaterThan(Date.now());
 	});
 
 	it('allows only GET, and answers a preflight', async () => {
-		const posted = await fetchWorker('/usage', { method: 'POST' });
+		const posted = await fetchWorker('/usage', { method: 'POST', headers: { Origin: WEB_APP_ORIGIN } });
 		expect(posted.status).toBe(405);
 		expect(posted.headers.get('Allow')).toBe('GET');
-		expect(posted.headers.get('Access-Control-Allow-Origin')).toBe('*');
+		expect(posted.headers.get('Access-Control-Allow-Origin')).toBe(WEB_APP_ORIGIN);
 
-		const preflight = await fetchWorker('/usage', { method: 'OPTIONS' });
+		const preflight = await fetchWorker('/usage', { method: 'OPTIONS', headers: { Origin: WEB_APP_ORIGIN } });
 		expect(preflight.status).toBe(204);
-		expect(preflight.headers.get('Access-Control-Allow-Origin')).toBe('*');
+		expect(preflight.headers.get('Access-Control-Allow-Origin')).toBe(WEB_APP_ORIGIN);
 	});
 
 	it('limits usage checks per address, with Retry-After and CORS', async () => {
@@ -307,7 +309,7 @@ describe('GET /usage', { timeout: 30_000 }, () => {
 		const limited = await usageFrom('203.0.113.60');
 		expect(limited.status).toBe(429);
 		expect(limited.headers.get('Retry-After')).toBe('2');
-		expect(limited.headers.get('Access-Control-Allow-Origin')).toBe('*');
+		expect(limited.headers.get('Access-Control-Allow-Origin')).toBe(WEB_APP_ORIGIN);
 		expect(await limited.json()).toMatchObject({ code: 'RATE_LIMITED', retryAfterMs: 2_000 });
 
 		expect((await usageFrom('203.0.113.61')).status).toBe(200);

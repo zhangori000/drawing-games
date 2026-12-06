@@ -10,7 +10,18 @@ import { env } from 'cloudflare:test';
 import { exports as workerExports } from 'cloudflare:workers';
 import { expect } from 'vitest';
 
+import { replaceAccountOutsideChecksForTests } from '../../src/accounts/outside-checks';
+
 export const PASSWORD = 'correct horse battery';
+
+/**
+ * Tests must never reach Have I Been Pwned (or any outside service). Every
+ * test file that signs up imports this module, and test files share one
+ * module registry (isolate: false), so this answer stays in place for all of
+ * them. Tests that need another answer replace it and put this one back.
+ * Turnstile needs no stand-in: with TURNSTILE_SECRET unset it never calls out.
+ */
+replaceAccountOutsideChecksForTests({ leakedPassword: async () => 'not-found' });
 
 export function uniqueUsername(prefix: string): string {
 	return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
@@ -21,14 +32,21 @@ interface CallOptions {
 	readonly rawBody?: string;
 	readonly token?: string;
 	readonly address?: string;
+	readonly origin?: string;
+	/** Replaces the application/json a body is sent with. */
+	readonly contentType?: string;
+	/** The browser id the web app sends as X-Device. */
+	readonly device?: string;
 }
 
 export function call(method: string, path: string, options: CallOptions = {}): Promise<Response> {
 	const headers = new Headers();
 	if (options.token !== undefined) headers.set('Authorization', `Bearer ${options.token}`);
 	if (options.address !== undefined) headers.set('CF-Connecting-IP', options.address);
+	if (options.origin !== undefined) headers.set('Origin', options.origin);
+	if (options.device !== undefined) headers.set('X-Device', options.device);
 	const body = options.rawBody ?? (options.body === undefined ? undefined : JSON.stringify(options.body));
-	if (body !== undefined) headers.set('Content-Type', 'application/json');
+	if (body !== undefined) headers.set('Content-Type', options.contentType ?? 'application/json');
 	return workerExports.default.fetch(new Request(`https://example.com${path}`, { method, headers, body }));
 }
 
@@ -59,6 +77,11 @@ export async function signup(username: string, password = PASSWORD, displayName?
 
 export function login(username: string, password = PASSWORD, address?: string): Promise<Response> {
 	return call('POST', '/accounts/session', { body: { username, password }, ...(address === undefined ? {} : { address }) });
+}
+
+/** A fresh browser id in the shape the web app makes (device-id.ts). */
+export function browserId(): string {
+	return crypto.randomUUID().replace(/-/g, '');
 }
 
 export async function getMe(token: string): Promise<AccountProfileView> {

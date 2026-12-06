@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { communityTurnstileTokenSchema } from './community'
 import { stringCappedBeforeAnyPatternRuns } from './shared'
 
 /** The idea board contract: ideas, likes, comments and merges. */
@@ -37,6 +38,10 @@ export const IDEA_ERROR_CODES = [
   'TOO_MANY',
   'RATE_LIMITED',
   'UNAVAILABLE',
+  /** Finish Cloudflare's "are you a person" check and send its token. */
+  'TURNSTILE_REQUIRED',
+  /** The emergency switch is on: posting waits, reading still works. */
+  'WRITES_PAUSED',
 ] as const
 
 export const IDEA_LIMITS = Object.freeze({
@@ -54,6 +59,9 @@ export const IDEA_LIMITS = Object.freeze({
   minDraftLengthForSimilar: 3,
   maxIdeasPerBrowserPerDay: 5,
   maxCommentsPerBrowserPerDay: 30,
+  /** Browser ids are free to invent, so each internet connection has its own cap. */
+  maxIdeasPerNetworkPerDay: 10,
+  maxCommentsPerNetworkPerDay: 60,
 })
 
 const RAW_TEXT_ALLOWANCE = 4
@@ -77,6 +85,8 @@ export const ideaDraftSchema = z.strictObject({
   details: z.string().max(IDEA_LIMITS.maxDetailsLength * RAW_TEXT_ALLOWANCE),
   topic: ideaTopicSchema,
   showName: z.boolean(),
+  /** Cloudflare Turnstile's token, sent once the site has Turnstile set up. */
+  turnstileToken: communityTurnstileTokenSchema.optional(),
 })
 
 export const ideaSimilarRequestSchema = z.strictObject({
@@ -95,7 +105,11 @@ export const ideaSchema = z.strictObject({
   status: ideaStatusSchema,
   /** The poster's username, or null for an anonymous player. */
   author: z.string().nullable(),
-  /** Likes on this idea, counting the ideas merged into it. */
+  /**
+   * Likes on this idea, one per browser, counting the ideas merged into it.
+   * "Most liked" sorts by how many internet connections liked it, so invented
+   * browser ids cannot push an idea up.
+   */
   likes: count,
   comments: count,
   createdAt: count,

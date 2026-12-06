@@ -15,6 +15,7 @@ import {
   clearAccountToken,
   clearAccountTokenIfStillCurrent,
   readAccountToken,
+  replaceAccountTokenIfStillCurrent,
   writeAccountToken,
 } from './token-store'
 
@@ -239,4 +240,23 @@ test('relative times read naturally', () => {
   expect(formatRelativeTime(now - 5 * 60_000, now)).toBe('5 min ago')
   expect(formatRelativeTime(now - 3 * 3_600_000, now)).toBe('3 h ago')
   expect(formatRelativeTime(now - 2 * 86_400_000, now)).toBe('2 d ago')
+})
+
+test('a token the server handed back after a password change replaces this one, unless this browser left that session', () => {
+  installMemoryStorage()
+  const rotated = `ana.${'c'.repeat(32)}`
+  writeAccountToken(TOKEN_ANA)
+  expect(replaceAccountTokenIfStillCurrent(TOKEN_ANA, rotated)).toBe(true)
+  expect(readAccountToken()).toBe(rotated)
+
+  // Signed in to another account while the change was on its way: nothing is written.
+  writeAccountToken(TOKEN_BEN)
+  expect(
+    replaceAccountTokenIfStillCurrent(rotated, `ana.${'d'.repeat(32)}`),
+  ).toBe(false)
+  expect(readAccountToken()).toBe(TOKEN_BEN)
+
+  clearAccountToken()
+  expect(replaceAccountTokenIfStillCurrent(TOKEN_BEN, rotated)).toBe(false)
+  expect(readAccountToken()).toBeNull()
 })

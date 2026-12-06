@@ -16,7 +16,9 @@
 		"@drawing-games/drawing-model": "workspace:*",
 		"@drawing-games/game-core": "workspace:*",
 		"@drawing-games/protocol": "workspace:*",
-		"@drawing-games/word-bank": "workspace:*"
+		"@drawing-games/word-bank": "workspace:*",
+		"@simplewebauthn/server": "^14.1.0",
+		"jose": "^6.2.19"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "0.18.4",

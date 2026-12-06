@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  DEFAULT_FRENZY_SECONDS,
   DEFAULT_ROOM_SETTINGS,
   effectiveHintUnlockSeconds,
   ownWordCluesAllowed,
@@ -141,29 +142,6 @@ export function SettingsPanel({
         {editable && draft.saving ? 'Saving…' : null}
       </p>
 
-      <section className="grid gap-3" data-testid="mode-settings">
-        <ChoiceGroup
-          label="Game mode"
-          value={modeChoice(settings)}
-          choices={MODE_CHOICES}
-          readOnly={readOnly}
-          onChange={(value) =>
-            set('roundModes', modesForChoice(value, settings))
-          }
-          hint={modeHint(settings)}
-        />
-        {!roundModesOf(settings).includes('frenzy') ? null : (
-          <ChoiceGroup
-            label="Frenzy round time"
-            value={settings.frenzySeconds ?? 60}
-            choices={FRENZY_SECONDS}
-            readOnly={readOnly}
-            onChange={(value) => set('frenzySeconds', value)}
-            hint="Draw and guess as many easy words as you can."
-          />
-        )}
-      </section>
-
       <section className="grid gap-3" data-testid="match-settings">
         <ChoiceGroup
           label="Rounds"
@@ -201,6 +179,29 @@ export function SettingsPanel({
 
       <div className="overflow-hidden rounded-xl border border-ink/10 bg-surface">
         <AdvancedSettings settings={settings}>
+          <Group title="Round types" testId="mode-settings">
+            <ChoiceGroup
+              label="Game mode"
+              value={modeChoice(settings)}
+              choices={MODE_CHOICES}
+              readOnly={readOnly}
+              onChange={(value) =>
+                set('roundModes', modesForChoice(value, settings))
+              }
+              hint={modeHint(settings)}
+            />
+            {!roundModesOf(settings).includes('frenzy') ? null : (
+              <ChoiceGroup
+                label="Frenzy round time"
+                value={settings.frenzySeconds ?? 60}
+                choices={FRENZY_SECONDS}
+                readOnly={readOnly}
+                onChange={(value) => set('frenzySeconds', value)}
+                hint="Draw and guess as many easy words as you can."
+              />
+            )}
+          </Group>
+
           <Group title="Showdown finale">
             <Toggle
               label="Showdown finale"
@@ -366,14 +367,20 @@ function AdvancedSettings({
   readonly settings: RoomSettings
   readonly children: ReactNode
 }) {
-  const changed = ADVANCED_SETTING_KEYS.filter(
-    (key) => settings[key] !== DEFAULT_ROOM_SETTINGS[key],
-  ).length
+  const changed =
+    ADVANCED_SETTING_KEYS.filter(
+      (key) => settings[key] !== DEFAULT_ROOM_SETTINGS[key],
+    ).length +
+    (modeChoice(settings) === modeChoice(DEFAULT_ROOM_SETTINGS) ? 0 : 1) +
+    ((settings.frenzySeconds ?? DEFAULT_FRENZY_SECONDS) ===
+    DEFAULT_FRENZY_SECONDS
+      ? 0
+      : 1)
   return (
     <SettingsSection
       title="More options"
       testId="advanced-settings"
-      summary={`Showdown, one word or two, picking a word, hints${
+      summary={`Round types, showdown, one word or two, picking a word, hints${
         changed > 0 ? ` · ${plural(changed, 'change')}` : ''
       }`}
       className="grid gap-5"
@@ -386,15 +393,21 @@ function AdvancedSettings({
 function Group({
   title,
   description,
+  testId,
   children,
 }: {
   readonly title: string
   readonly description?: string
+  readonly testId?: string
   readonly children: ReactNode
 }) {
   const id = `settings-${title.toLowerCase().replace(/\s+/g, '-')}`
   return (
-    <section aria-labelledby={id} className="grid content-start gap-3">
+    <section
+      aria-labelledby={id}
+      data-testid={testId}
+      className="grid content-start gap-3"
+    >
       <div className="grid gap-1">
         <h3 id={id} className="text-base font-bold">
           {title}

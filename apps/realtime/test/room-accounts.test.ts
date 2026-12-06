@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountActor } from '../src/accounts/account-actor';
 import { NO_USAGE, addUsage, type UsageCounts } from '../src/usage/tally';
+// Also keeps sign-ups here from asking Have I Been Pwned (see helpers.ts).
+import { PASSWORD } from './accounts/helpers';
 import { closeAll, createRoom, fetchWorker, joinRoom, resumeRoom, RoomSocket, run } from './room/harness';
-
-const PASSWORD = 'correct horse battery';
 
 async function signup(prefix: string): Promise<{ readonly username: string; readonly token: string }> {
 	const username = `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;

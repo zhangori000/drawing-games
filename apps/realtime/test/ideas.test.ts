@@ -28,9 +28,11 @@ import {
 	wordsOf,
 } from '../src/ideas/similarity';
 import { signup, uniqueUsername } from './accounts/helpers';
+import { uniqueAddress } from './community/helpers';
 import { fetchWorker } from './room/harness';
+import { WEB_APP_ORIGIN } from './web-origin';
 
-const ADMIN_KEY = 'admin-key-used-only-by-tests';
+const ADMIN_KEY = 'admin-key-used-only-by-the-realtime-tests';
 
 function randomLetters(length: number): string {
 	return Array.from(crypto.getRandomValues(new Uint8Array(length)), (byte) => 'bcdfghjklmnpqrstvwxz'[byte % 20]).join('');
@@ -55,14 +57,21 @@ interface CallOptions {
 	readonly admin?: boolean;
 	readonly token?: string;
 	readonly address?: string;
+	readonly origin?: string;
 }
 
+/**
+ * Each call comes from its own made-up address unless a test names one, so
+ * the per-network caps and rankings act like the per-browser ones did before
+ * networks counted. Tests about networks pass `address`.
+ */
 function call(method: string, path: string, options: CallOptions = {}): Promise<Response> {
 	const headers = new Headers();
+	if (options.origin !== undefined) headers.set('Origin', options.origin);
 	if (options.device !== undefined) headers.set('X-Device', options.device);
 	if (options.admin) headers.set('Authorization', `Bearer ${ADMIN_KEY}`);
 	if (options.token !== undefined) headers.set('Authorization', `Bearer ${options.token}`);
-	if (options.address !== undefined) headers.set('CF-Connecting-IP', options.address);
+	headers.set('CF-Connecting-IP', options.address ?? uniqueAddress());
 	if (options.body !== undefined) headers.set('Content-Type', 'application/json');
 	return fetchWorker(path, { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) });
 }
@@ -234,8 +243,14 @@ describe('posting ideas', { timeout: 30_000 }, () => {
 		expect(long.status).toBe(422);
 		const withName = await call('POST', '/ideas', { device, body: { ...draftOf(), author: 'someone' } });
 		expect(withName.status).toBe(400);
-		const notJson = await fetchWorker('/ideas', { method: 'POST', headers: { 'X-Device': device }, body: 'nope' });
+		const notJson = await fetchWorker('/ideas', {
+			method: 'POST',
+			headers: { 'X-Device': device, 'Content-Type': 'application/json' },
+			body: 'nope',
+		});
 		expect(notJson.status).toBe(400);
+		const plainText = await fetchWorker('/ideas', { method: 'POST', headers: { 'X-Device': device }, body: JSON.stringify(draftOf()) });
+		expect(plainText.status).toBe(415);
 	});
 
 	it('shows a username only for a signed-in account, taken from the account and never from the request', async () => {
@@ -682,9 +697,9 @@ describe('reading the board', { timeout: 30_000 }, () => {
 			expect((await call('GET', path)).headers.get('Cache-Control')).toBe('public, max-age=20');
 			expect((await call('GET', path, { device: newDevice() })).headers.get('Cache-Control')).toBe('no-store');
 		}
-		const everything = await call('GET', '/ideas?view=all', { admin: true });
+		const everything = await call('GET', '/ideas?view=all', { admin: true, origin: WEB_APP_ORIGIN });
 		expect(everything.headers.get('Cache-Control')).toBe('no-store');
-		expect(everything.headers.get('Access-Control-Allow-Origin')).toBe('*');
+		expect(everything.headers.get('Access-Control-Allow-Origin')).toBe(WEB_APP_ORIGIN);
 	});
 
 	it('answers unknown paths and methods plainly', async () => {

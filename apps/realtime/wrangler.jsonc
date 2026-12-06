@@ -3,6 +3,23 @@
 	"name": "drawing-games-realtime",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-07-10",
+	// Plain settings. TURNSTILE_SECRET, ALERT_WEBHOOK_URL and ADMIN_KEY are secrets
+	// (wrangler secret put) and never belong in this file. See ADR 0016.
+	"vars": {
+		// Exact web app addresses a browser may call from. No patterns.
+		"ALLOWED_ORIGINS": "https://drawing-games.vercel.app",
+		// Passkeys are tied to one host name (ADR 0015). Empty means passkeys are
+		// off: they stay off until the owner moves to a custom domain, so no
+		// passkey is made on drawing-games.vercel.app and stranded by the move.
+		// To turn them on, set both to the domain and NEXT_PUBLIC_PASSKEYS=on in Vercel.
+		"WEBAUTHN_RP_ID": "",
+		"WEBAUTHN_ORIGINS": "",
+		// Empty means Sign in with Google is off.
+		"GOOGLE_CLIENT_ID": "",
+		"CLOUDFLARE_PLAN": "free",
+		"LIST_EDGE_CACHE": "off",
+		"COMMUNITY_WRITES_PAUSED": "off",
+	},
 	"durable_objects": {
 		"bindings": [
 			{
@@ -25,6 +42,10 @@
 				"name": "IDEA_BOARD",
 				"class_name": "IdeaBoard",
 			},
+			{
+				"name": "SIGN_IN",
+				"class_name": "SignInPointer",
+			},
 		],
 	},
 	"migrations": [
@@ -43,6 +64,10 @@
 		{
 			"tag": "v4",
 			"new_sqlite_classes": ["PackLibrary", "IdeaBoard"],
+		},
+		{
+			"tag": "v5",
+			"new_sqlite_classes": ["SignInPointer"],
 		},
 	],
 	"observability": {

@@ -18,6 +18,7 @@ import type {
   RoomError,
   RoomState,
   RoomView,
+  RoundMode,
   TeamRoundState,
 } from './types'
 
@@ -33,6 +34,7 @@ export class RoomDriver {
       nowMs?: number
       roomCode?: string
       sharedWord?: boolean
+      roundModes?: readonly RoundMode[]
     } = {},
   ) {
     this.now = options.nowMs ?? 1_000_000
@@ -46,6 +48,9 @@ export class RoomDriver {
       settings: {
         ...created.settings,
         sharedWord: options.sharedWord ?? false,
+        // Rooms default to Mix; most tests are about one Normal round at a
+        // time, so they start on Normal unless they ask for other modes.
+        roundModes: options.roundModes ?? ['normal'],
       },
     }
     assertRoomInvariants(this.state)

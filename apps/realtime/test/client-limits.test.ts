@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CLIENT_RATE_LIMITS, ipv6SiteAllowance, takeClientToken } from '../src/client-limits';
 import { PASSWORD, uniqueUsername } from './accounts/helpers';
+import { WEB_APP_ORIGIN } from './web-origin';
 
 function request(path: string, address: string | null, init: RequestInit = {}): Promise<Response> {
 	const headers = new Headers(init.headers);
@@ -48,13 +49,13 @@ afterEach(() => {
 describe('per-client HTTP limits', { timeout: 30_000 }, () => {
 	it('limits room creation per address, with Retry-After, and refills over time', async () => {
 		const { capacity } = CLIENT_RATE_LIMITS.roomCreate;
-		const create = (address: string) => request('/rooms', address, { method: 'POST' });
+		const create = (address: string) => request('/rooms', address, { method: 'POST', headers: { Origin: WEB_APP_ORIGIN } });
 
 		expect(new Set(await statuses(capacity, () => create('203.0.113.10')))).toEqual(new Set([201]));
 		const limited = await create('203.0.113.10');
 		expect(limited.status).toBe(429);
 		expect(limited.headers.get('Retry-After')).toBe('2');
-		expect(limited.headers.get('Access-Control-Allow-Origin')).toBe('*');
+		expect(limited.headers.get('Access-Control-Allow-Origin')).toBe(WEB_APP_ORIGIN);
 		expect(limited.headers.get('Access-Control-Expose-Headers')).toContain('Retry-After');
 		expect(await limited.json()).toMatchObject({ code: 'RATE_LIMITED', retryAfterMs: 2_000 });
 
@@ -151,7 +152,7 @@ describe('per-client HTTP limits', { timeout: 30_000 }, () => {
 		const address = '198.51.100.22';
 		const { capacity } = CLIENT_RATE_LIMITS.accountSession;
 		const token = `${uniqueUsername('nobody')}.${'a'.repeat(43)}`;
-		const bearer = (value: string) => ({ Authorization: `Bearer ${value}` });
+		const bearer = (value: string) => ({ Authorization: `Bearer ${value}`, Origin: WEB_APP_ORIGIN });
 		const getMe = (from: string | null) => request('/accounts/me', from, { headers: bearer(token) });
 		const patchMe = (from: string) =>
 			request('/accounts/me', from, {
@@ -169,7 +170,7 @@ describe('per-client HTTP limits', { timeout: 30_000 }, () => {
 			const limited = await send(address);
 			expect(limited.status).toBe(429);
 			expect(limited.headers.get('Retry-After')).toBe('1');
-			expect(limited.headers.get('Access-Control-Allow-Origin')).toBe('*');
+			expect(limited.headers.get('Access-Control-Allow-Origin')).toBe(WEB_APP_ORIGIN);
 			expect((await limited.json()) as AccountErrorBody).toEqual({
 				code: 'RATE_LIMITED',
 				error: 'Too many account requests from this network. Try again in a moment.',
@@ -195,5 +196,24 @@ describe('per-client HTTP limits', { timeout: 30_000 }, () => {
 		const limited = await attempt();
 		expect(limited.status).toBe(429);
 		expect(((await limited.json()) as AccountErrorBody).code).toBe('RATE_LIMITED');
+	});
+
+	it('has limits ready for passkeys, Google sign-in, password changes and developer pages', () => {
+		const expected = {
+			passkeyOptions: { capacity: 30, refillPerSecond: 1 / 2 },
+			passkeyVerify: { capacity: 30, refillPerSecond: 1 / 5 },
+			googleSignIn: { capacity: 30, refillPerSecond: 1 / 5 },
+			passwordChange: { capacity: 10, refillPerSecond: 1 / 30 },
+			adminRead: { capacity: 60, refillPerSecond: 1 },
+			alertTest: { capacity: 5, refillPerSecond: 1 / 60 },
+		} as const;
+		expect(CLIENT_RATE_LIMITS).toMatchObject(expected);
+		const nowMs = Date.now();
+		Object.entries(expected).forEach(([name, { capacity }], index) => {
+			const from = new Request('https://example.com/x', { headers: { 'CF-Connecting-IP': `198.51.100.${150 + index}` } });
+			const limitName = name as keyof typeof expected;
+			for (let taken = 0; taken < capacity; taken += 1) expect(takeClientToken(from, limitName, nowMs)).toBe(0);
+			expect(takeClientToken(from, limitName, nowMs)).toBeGreaterThan(0);
+		});
 	});
 });

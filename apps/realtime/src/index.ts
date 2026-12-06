@@ -2,7 +2,17 @@ import { handleAccountsRequest } from './accounts/routes';
 import { handleCommunityRequest } from './community/routes';
 import type { Env } from './env';
 import { handleIdeasRequest } from './ideas/routes';
-import { jsonResponse, methodNotAllowed, notFound, preflightResponse } from './http';
+import { handleLoadRequest } from './load/routes';
+import {
+	checkOrigin,
+	jsonResponse,
+	methodNotAllowed,
+	notFound,
+	originNotAllowed,
+	preflightResponse,
+	refusedOriginMayProceed,
+	withCors,
+} from './http';
 import { handleRoomsRequest, normalizeRoomCode } from './room/routes';
 import { reportUsage } from './usage/client';
 import { handleUsageRequest } from './usage/routes';
@@ -13,6 +23,7 @@ export { PackLibrary } from './community/pack-library';
 export type { Env } from './env';
 export { IdeaBoard } from './ideas/idea-board';
 export { GameRoom } from './room/game-room';
+export { SignInPointer } from './sign-in/sign-in-pointer';
 export { UsageMeter } from './usage/usage-meter';
 export { normalizeRoomCode };
 
@@ -22,8 +33,6 @@ const frontDoorUsage = new UsageTally(FRONT_DOOR_REPORT_EVERY_MS);
 
 async function route(request: Request, env: Env): Promise<Response> {
 	const url = new URL(request.url);
-
-	if (request.method === 'OPTIONS') return preflightResponse();
 
 	if (url.pathname === '/health') {
 		if (request.method !== 'GET') return methodNotAllowed('GET');
@@ -48,6 +57,8 @@ async function route(request: Request, env: Env): Promise<Response> {
 
 	if (url.pathname === '/usage') return handleUsageRequest(request, env);
 
+	if (url.pathname === '/admin/load' || url.pathname.startsWith('/admin/load/')) return handleLoadRequest(request, env, url);
+
 	return notFound();
 }
 
@@ -57,7 +68,10 @@ const worker = {
 		frontDoorUsage.count('workerRequest', nowMs);
 		const report = frontDoorUsage.takeReport(nowMs);
 		if (report.length > 0) ctx.waitUntil(reportUsage(env, report));
-		return route(request, env);
+		const origin = checkOrigin(request, env);
+		if (origin.kind === 'refused' && !refusedOriginMayProceed(request)) return withCors(originNotAllowed(), origin);
+		if (request.method === 'OPTIONS') return withCors(preflightResponse(), origin);
+		return withCors(await route(request, env), origin);
 	},
 } satisfies ExportedHandler<Env>;
 

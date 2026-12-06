@@ -48,8 +48,13 @@ export function fetchWorker(path: string, init?: RequestInit): Promise<Response>
 	return workerExports.default.fetch(new Request(`https://example.com${path}`, init));
 }
 
+/**
+ * New rooms default to Mix, which opens each round with the mode pick. These
+ * tests are about Normal rounds, so their rooms ask for Normal only, the same
+ * pin the game-core test driver uses.
+ */
 export async function createRoom(): Promise<string> {
-	const response = await fetchWorker('/rooms', { method: 'POST' });
+	const response = await fetchWorker('/rooms?modes=normal', { method: 'POST' });
 	expect(response.status).toBe(201);
 	const body = (await response.json()) as { roomCode: string };
 	return body.roomCode;

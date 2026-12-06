@@ -10,7 +10,7 @@ test('a quick account signs up, sees /me, signs out, and logs back in', async ({
   await expect(
     page.getByRole('heading', { name: 'Quick account' }),
   ).toBeVisible()
-  await expect(page.getByText('No email. Just a username')).toBeVisible()
+  await expect(page.getByText('No email needed.')).toBeVisible()
 
   await page.getByLabel('Username').fill('no')
   await page.getByLabel('Password').fill('123')

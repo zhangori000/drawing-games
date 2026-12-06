@@ -27,6 +27,7 @@ import {
 } from '@/lib/word-packs'
 
 import { useWordPackLibrary } from '@/lib/use-word-packs'
+import { EditableTitle } from '../../_components/editable-title'
 import {
   ClipboardIcon,
   ListBox,
@@ -35,6 +36,7 @@ import {
   WordsShell,
   plural,
 } from '../../_components/words-ui'
+import { NewFolderModal } from '../../my-words-client'
 import { PasteWordsSheet } from './paste-words-sheet'
 
 const TAG_STYLES: Readonly<Record<WordDifficulty, string>> = {
@@ -42,6 +44,9 @@ const TAG_STYLES: Readonly<Record<WordDifficulty, string>> = {
   medium: 'bg-note text-alert-ink',
   hard: 'bg-bad-soft text-bad-ink',
 }
+
+/** The folder menu's last choice, which makes a folder and moves the pack. */
+const NEW_FOLDER = '__new-folder__'
 
 const FIELD_CLASS =
   'w-full rounded-xl border border-ink/15 bg-surface px-3 text-base outline-none focus:ring-4 focus:ring-accent/25'
@@ -121,35 +126,45 @@ export function PackEditor({
       back={back}
       footer={
         adding || editing !== null ? undefined : (
-          <Button
-            block
-            size="lg"
-            disabled={full}
-            onClick={() => {
-              setEditing(null)
-              setAdding(true)
-            }}
-          >
-            <PlusIcon className="size-[18px]" />
-            {full
-              ? `Full at ${WORD_PACK_LIMITS.maxWordsPerPack} words`
-              : 'Add word'}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              size="lg"
+              className="flex-1"
+              disabled={full}
+              onClick={() => {
+                setEditing(null)
+                setAdding(true)
+              }}
+            >
+              <PlusIcon className="size-[18px]" />
+              {full
+                ? `Full at ${WORD_PACK_LIMITS.maxWordsPerPack} words`
+                : 'Add word'}
+            </Button>
+            <Button
+              size="lg"
+              variant="secondary"
+              disabled={full}
+              onClick={() => setPasteOpen(true)}
+            >
+              <ClipboardIcon className="size-[18px]" />
+              Paste words
+            </Button>
+          </div>
         )
       }
     >
-      <PackName key={pack.id} pack={pack} />
+      <EditableTitle
+        key={pack.id}
+        value={pack.name}
+        label="Pack name"
+        maxLength={WORD_PACK_LIMITS.maxNameLength}
+        selectAllWhen="New pack"
+        onSave={(name) => updatePack(pack.id, { name })}
+      />
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <FolderSelect pack={pack} folders={library.folders} />
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => setPasteOpen(true)}
-        >
-          <ClipboardIcon className="size-[18px]" />
-          Paste words
-        </Button>
         <Link
           href={`/words/pack/${pack.id}/share`}
           className={buttonClassName('secondary', 'sm')}
@@ -177,7 +192,7 @@ export function PackEditor({
       <section className="mt-4">
         <SectionLabel>Words</SectionLabel>
         {pack.words.length === 0 && !adding ? (
-          <EmptyPack onPaste={() => setPasteOpen(true)} />
+          <EmptyPack />
         ) : (
           <ListBox>
             <ol className="divide-y divide-ink/[0.07]">
@@ -240,37 +255,6 @@ export function PackEditor({
   )
 }
 
-function PackName({ pack }: { readonly pack: WordPack }) {
-  const nameId = useId()
-  const [name, setName] = useState(pack.name)
-  const save = () => {
-    updatePack(pack.id, { name })
-    setName((current) => (current.trim() === '' ? pack.name : current.trim()))
-  }
-  return (
-    <div className="mt-2">
-      <label htmlFor={nameId} className="sr-only">
-        Pack name
-      </label>
-      <input
-        id={nameId}
-        value={name}
-        maxLength={WORD_PACK_LIMITS.maxNameLength}
-        onChange={(event) => setName(event.target.value)}
-        onFocus={(event) => {
-          if (pack.name === 'New pack') event.currentTarget.select()
-        }}
-        onBlur={save}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') event.currentTarget.blur()
-        }}
-        enterKeyHint="done"
-        className="w-full rounded-lg border-b-2 border-transparent bg-transparent py-1 text-[28px] font-bold leading-tight tracking-[-0.03em] outline-none hover:border-ink/10 focus:border-accent"
-      />
-    </div>
-  )
-}
-
 function FolderSelect({
   pack,
   folders,
@@ -279,6 +263,7 @@ function FolderSelect({
   readonly folders: readonly WordFolder[]
 }) {
   const selectId = useId()
+  const [creating, setCreating] = useState(false)
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <label htmlFor={selectId} className="text-sm font-semibold text-ink/70">
@@ -287,11 +272,15 @@ function FolderSelect({
       <select
         id={selectId}
         value={pack.folderId ?? ''}
-        onChange={(event) =>
+        onChange={(event) => {
+          if (event.target.value === NEW_FOLDER) {
+            setCreating(true)
+            return
+          }
           updatePack(pack.id, {
             folderId: event.target.value === '' ? null : event.target.value,
           })
-        }
+        }}
         className="h-11 min-w-0 flex-1 rounded-lg border border-ink/15 bg-surface px-2 text-[15px] outline-none focus:ring-4 focus:ring-accent/25"
       >
         <option value="">Not in a folder</option>
@@ -300,23 +289,28 @@ function FolderSelect({
             {folder.name}
           </option>
         ))}
+        <option value={NEW_FOLDER}>+ New folder…</option>
       </select>
+      <NewFolderModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreated={(folderId) => {
+          setCreating(false)
+          updatePack(pack.id, { folderId })
+        }}
+      />
     </div>
   )
 }
 
-function EmptyPack({ onPaste }: { readonly onPaste: () => void }) {
+function EmptyPack() {
   return (
     <div className="rounded-[14px] border border-dashed border-ink/15 bg-surface px-4 py-6 text-center">
       <p className="text-[15px] font-semibold">No words yet</p>
       <p className="mx-auto mt-1 max-w-xs text-sm leading-6 text-ink/70">
         Add them one at a time, or paste a whole list from notes, a spreadsheet,
-        or an AI chat.
+        or an AI chat. Both buttons are at the bottom.
       </p>
-      <Button variant="secondary" size="sm" className="mt-3" onClick={onPaste}>
-        <ClipboardIcon className="size-[18px]" />
-        Paste words
-      </Button>
     </div>
   )
 }

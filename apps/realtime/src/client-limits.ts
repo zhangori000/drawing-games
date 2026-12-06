@@ -13,6 +13,21 @@ export const CLIENT_RATE_LIMITS = Object.freeze({
 	ideasRead: { capacity: 120, refillPerSecond: 2 },
 	ideasWrite: { capacity: 12, refillPerSecond: 1 / 20 },
 	ideasLike: { capacity: 60, refillPerSecond: 1 / 2 },
+	passkeyOptions: { capacity: 30, refillPerSecond: 1 / 2 },
+	passkeyVerify: { capacity: 30, refillPerSecond: 1 / 5 },
+	googleSignIn: { capacity: 30, refillPerSecond: 1 / 5 },
+	passwordChange: { capacity: 10, refillPerSecond: 1 / 30 },
+	adminRead: { capacity: 60, refillPerSecond: 1 },
+	alertTest: { capacity: 5, refillPerSecond: 1 / 60 },
+	/**
+	 * Failed password sign-ins from one network across every username, so one
+	 * common password cannot be tried on account after account (password
+	 * spraying). Taken only when a sign-in fails; a successful one costs
+	 * nothing. The burst matches `login`; once it is spent, failures come back
+	 * one per 30 s instead of one per 5 s. Kept in memory like every limit
+	 * here, so it costs no rows.
+	 */
+	loginFailure: { capacity: 30, refillPerSecond: 1 / 30 },
 } satisfies Record<string, TokenBucketPolicy>);
 
 export type ClientLimitName = keyof typeof CLIENT_RATE_LIMITS;
@@ -48,6 +63,13 @@ const limiters: Readonly<Record<ClientLimitName, ClientLimiters>> = {
 	ideasRead: clientLimiters(CLIENT_RATE_LIMITS.ideasRead),
 	ideasWrite: clientLimiters(CLIENT_RATE_LIMITS.ideasWrite),
 	ideasLike: clientLimiters(CLIENT_RATE_LIMITS.ideasLike),
+	passkeyOptions: clientLimiters(CLIENT_RATE_LIMITS.passkeyOptions),
+	passkeyVerify: clientLimiters(CLIENT_RATE_LIMITS.passkeyVerify),
+	googleSignIn: clientLimiters(CLIENT_RATE_LIMITS.googleSignIn),
+	passwordChange: clientLimiters(CLIENT_RATE_LIMITS.passwordChange),
+	adminRead: clientLimiters(CLIENT_RATE_LIMITS.adminRead),
+	alertTest: clientLimiters(CLIENT_RATE_LIMITS.alertTest),
+	loginFailure: clientLimiters(CLIENT_RATE_LIMITS.loginFailure),
 };
 
 export function takeClientToken(request: Request, name: ClientLimitName, nowMs = Date.now()): number {
@@ -62,6 +84,19 @@ export function takeClientToken(request: Request, name: ClientLimitName, nowMs =
 	const addressRetryAfterMs = perAddress.takeOrRetryAfterMs(addressKey, nowMs);
 	if (addressRetryAfterMs > 0) return addressRetryAfterMs;
 	return perIpv6Site.takeOrRetryAfterMs(ipv6SiteKey, nowMs);
+}
+
+/**
+ * How long this network must wait before the named limit lets it through, or
+ * 0, without taking a token: for limits that are taken only after the fact,
+ * such as a failed sign-in.
+ */
+export function clientRetryAfterMs(request: Request, name: ClientLimitName, nowMs = Date.now()): number {
+	const client = clientNetwork(request.headers.get('CF-Connecting-IP'));
+	if (client === null) return 0;
+	const { perAddress, perIpv6Site } = limiters[name];
+	const siteRetryAfterMs = client.ipv6SiteKey === null ? 0 : perIpv6Site.retryAfterMsWithoutTaking(client.ipv6SiteKey, nowMs);
+	return Math.max(siteRetryAfterMs, perAddress.retryAfterMsWithoutTaking(client.addressKey, nowMs));
 }
 
 export interface ClientNetwork {

@@ -11,6 +11,8 @@ import {
 } from '@drawing-games/protocol'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
+import { AdminKeyTooShort } from '@/app/admin/_components/admin-key-too-short'
+import { AdminLinks } from '@/app/admin/_components/admin-links'
 import {
   ClampedText,
   FIELD,
@@ -24,7 +26,13 @@ import {
 import { ListBox, SectionLabel } from '@/app/words/_components/words-ui'
 import { Button } from '@/components/ui/button'
 import { cx } from '@/components/ui/cx'
-import { saveAdminKey } from '@/lib/admin-key'
+import {
+  forgetAdminKey,
+  isAdminKeyTooShort,
+  saveAdminKey,
+  savedAdminKeyProblem,
+  type AdminKeyProblem,
+} from '@/lib/admin-key'
 import {
   IdeasApiError,
   getComments,
@@ -53,7 +61,7 @@ import { randomId } from '@/lib/random-id'
 
 type Gate =
   | { readonly kind: 'checking' }
-  | { readonly kind: 'locked'; readonly wrongKey: boolean }
+  | { readonly kind: 'locked'; readonly problem: AdminKeyProblem | null }
   | { readonly kind: 'failed'; readonly message: string }
   | { readonly kind: 'open'; readonly suggestions: IdeaSuggestionList }
 
@@ -76,7 +84,7 @@ export function IdeasAdminClient() {
         if (!current) return
         setGate(
           error instanceof IdeasApiError && error.status === 404
-            ? { kind: 'locked', wrongKey: attempt > 0 }
+            ? { kind: 'locked', problem: savedAdminKeyProblem() }
             : { kind: 'failed', message: ideasErrorMessage(error) },
         )
       },
@@ -91,21 +99,40 @@ export function IdeasAdminClient() {
     setAttempt(attempt + 1)
   }
 
+  const forget = () => {
+    forgetAdminKey()
+    setGate({ kind: 'locked', problem: null })
+  }
+
+  const keyAccepted = gate.kind === 'open' || gate.kind === 'failed'
+
   return (
     <IdeasShell
       back={BACK}
       action={
-        <span className="text-[13px] font-semibold text-ink/70">
-          Only you see this
+        <span className="flex items-center gap-3 text-[13px] font-semibold text-ink/70">
+          <span className={keyAccepted ? 'hidden sm:inline' : undefined}>
+            Only you see this
+          </span>
+          {keyAccepted ? (
+            <button
+              type="button"
+              onClick={forget}
+              className={cx('min-h-11 rounded-lg px-1', TEXT_LINK)}
+            >
+              Forget key
+            </button>
+          ) : null}
         </span>
       }
     >
+      <AdminLinks current="ideas" />
       {gate.kind === 'checking' ? (
         <div className="pt-3">
           <LoadingRows label="Loading the developer tools" />
         </div>
       ) : gate.kind === 'locked' ? (
-        <KeyForm wrongKey={gate.wrongKey} onSaved={retry} />
+        <KeyForm problem={gate.problem} onSaved={retry} />
       ) : gate.kind === 'failed' ? (
         <div className="grid gap-2 pt-3">
           <Notice>{gate.message}</Notice>
@@ -143,17 +170,22 @@ export function IdeasAdminClient() {
 }
 
 function KeyForm({
-  wrongKey,
+  problem,
   onSaved,
 }: {
-  readonly wrongKey: boolean
+  readonly problem: AdminKeyProblem | null
   readonly onSaved: () => void
 }) {
   const [key, setKey] = useState('')
+  const [tooShort, setTooShort] = useState(false)
 
   function submit(event: FormEvent) {
     event.preventDefault()
     if (key.trim().length === 0) return
+    if (isAdminKeyTooShort(key)) {
+      setTooShort(true)
+      return
+    }
     saveAdminKey(key)
     setKey('')
     onSaved()
@@ -164,9 +196,13 @@ function KeyForm({
       <h1 className="text-2xl font-bold tracking-[-0.03em]">Developer key</h1>
       <p className="text-sm leading-5 text-ink/70">
         This page is for the person who builds Dual Draw. The key is kept in
-        this browser only.
+        this browser only, for 30 days.
       </p>
-      {wrongKey ? <Notice>That key did not work.</Notice> : null}
+      {tooShort || problem === 'too-short' ? (
+        <AdminKeyTooShort />
+      ) : problem === 'wrong' ? (
+        <Notice>That key did not work.</Notice>
+      ) : null}
       <label htmlFor="admin-key" className="text-sm font-semibold">
         Key
       </label>

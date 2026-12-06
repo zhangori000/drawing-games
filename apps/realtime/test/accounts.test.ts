@@ -32,6 +32,7 @@ import {
 	wordEvent,
 	type SessionBody,
 } from './accounts/helpers';
+import { WEB_APP_ORIGIN } from './web-origin';
 
 function tableNames(username: string): Promise<string[]> {
 	return runInDurableObject(actorStub(username), (_instance, state) =>
@@ -56,11 +57,14 @@ describe('quick account HTTP lifecycle', () => {
 
 	it('signs up, reads the profile, logs out, and then rejects the token', async () => {
 		const username = uniqueUsername('life');
-		const response = await call('POST', '/accounts', { body: { username: username.toUpperCase(), password: PASSWORD } });
+		const response = await call('POST', '/accounts', {
+			body: { username: username.toUpperCase(), password: PASSWORD },
+			origin: WEB_APP_ORIGIN,
+		});
 
 		expect(response.status).toBe(201);
 		expect(response.headers.get('Cache-Control')).toBe('no-store');
-		expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+		expect(response.headers.get('Access-Control-Allow-Origin')).toBe(WEB_APP_ORIGIN);
 		const { token, profile } = await readJson<SessionBody>(response);
 		expect(token).toMatch(ACCOUNT_TOKEN_PATTERN);
 		expect(token.startsWith(`${username}.`)).toBe(true);
@@ -78,9 +82,9 @@ describe('quick account HTTP lifecycle', () => {
 
 		expect(await getMe(token)).toEqual(profile);
 
-		const logout = await call('DELETE', '/accounts/session', { token });
+		const logout = await call('DELETE', '/accounts/session', { token, origin: WEB_APP_ORIGIN });
 		expect(logout.status).toBe(204);
-		expect(logout.headers.get('Access-Control-Allow-Origin')).toBe('*');
+		expect(logout.headers.get('Access-Control-Allow-Origin')).toBe(WEB_APP_ORIGIN);
 		await expectError(await call('GET', '/accounts/me', { token }), 401, 'UNAUTHORIZED');
 
 		const again = await login(username);
@@ -147,7 +151,13 @@ describe('quick account HTTP lifecycle', () => {
 			expect(error.error).not.toContain(PASSWORD);
 		}
 		await expectError(await call('POST', '/accounts', { rawBody: '{not json' }), 400, 'INVALID_INPUT');
-		await expectError(await call('POST', '/accounts'), 400, 'INVALID_INPUT');
+		await expectError(await call('POST', '/accounts', { rawBody: '' }), 400, 'INVALID_INPUT');
+		await expectError(await call('POST', '/accounts'), 415, 'INVALID_INPUT');
+		await expectError(
+			await call('POST', '/accounts', { body: { username, password: PASSWORD }, contentType: 'text/plain' }),
+			415,
+			'INVALID_INPUT',
+		);
 		await expectError(await call('POST', '/accounts/session', { body: { username } }), 400, 'INVALID_INPUT');
 		await expectError(await call('POST', '/accounts/session', { body: { username, password: '' } }), 400, 'INVALID_INPUT');
 
@@ -375,9 +385,9 @@ describe('quick account HTTP lifecycle', () => {
 
 	it('answers CORS preflight for account routes', async () => {
 		for (const path of ['/accounts', '/accounts/session', '/accounts/me']) {
-			const response = await call('OPTIONS', path);
+			const response = await call('OPTIONS', path, { origin: WEB_APP_ORIGIN });
 			expect(response.status).toBe(204);
-			expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+			expect(response.headers.get('Access-Control-Allow-Origin')).toBe(WEB_APP_ORIGIN);
 			expect(response.headers.get('Access-Control-Allow-Methods')).toContain('PATCH');
 			expect(response.headers.get('Access-Control-Allow-Methods')).toContain('DELETE');
 			expect(response.headers.get('Access-Control-Allow-Headers')).toContain('Authorization');
@@ -767,8 +777,8 @@ describe('account history recorded by rooms', () => {
 		const reports = await runInDurableObject(actorStub(username), (_instance, state) => {
 			const sql = state.storage.sql;
 			sql.exec('DROP TABLE seen_reports');
-			migrateAccountSchema(sql);
-			migrateAccountSchema(sql);
+			migrateAccountSchema(sql, Date.now());
+			migrateAccountSchema(sql, Date.now());
 			return sql.exec<{ word_id: string; last_reported_at_ms: number }>('SELECT word_id, last_reported_at_ms FROM seen_reports').toArray();
 		});
 		expect(reports).toEqual([{ word_id: 'w-seen', last_reported_at_ms: 3_000 }]);
@@ -791,7 +801,7 @@ describe('account history recorded by rooms', () => {
 });
 
 describe('readJsonBody', () => {
-	const post = (body: BodyInit | null, headers: HeadersInit = {}) =>
+	const post = (body: BodyInit | null, headers: HeadersInit = { 'Content-Type': 'application/json' }) =>
 		new Request('https://example.com/x', { method: 'POST', headers, body });
 
 	it('accepts a JSON object up to the cap and nothing larger', async () => {
@@ -821,6 +831,28 @@ describe('readJsonBody', () => {
 		expect(await readJsonBody(request)).toEqual({ ok: false, reason: 'too-large' });
 		expect(pulled).toBeLessThanOrEqual(MAX_JSON_BODY_BYTES / chunk.byteLength + 2);
 		expect(cancelled).toBe(true);
+	});
+
+	it('reads only application/json, with or without parameters', async () => {
+		for (const type of ['application/json', 'application/json; charset=utf-8', 'Application/JSON;charset=UTF-8', ' application/json ']) {
+			expect(await readJsonBody(post('{"a":1}', { 'Content-Type': type }))).toEqual({ ok: true, value: { a: 1 } });
+		}
+		for (const type of [
+			'text/plain',
+			'text/plain;charset=UTF-8',
+			'application/x-www-form-urlencoded',
+			'multipart/form-data',
+			'application/jsonp',
+			'application/json+x',
+			'',
+		]) {
+			expect(await readJsonBody(post('{"a":1}', { 'Content-Type': type }))).toEqual({ ok: false, reason: 'unsupported-type' });
+		}
+		expect(await readJsonBody(post(new Uint8Array(new TextEncoder().encode('{"a":1}')), {}))).toEqual({
+			ok: false,
+			reason: 'unsupported-type',
+		});
+		expect(await readJsonBody(post('{"a":1}', {}))).toEqual({ ok: false, reason: 'unsupported-type' });
 	});
 
 	it('calls empty, malformed, non-UTF-8, and non-object bodies invalid', async () => {

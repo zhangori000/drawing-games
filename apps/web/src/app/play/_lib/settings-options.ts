@@ -60,8 +60,8 @@ export const HINT_COST_STEPPER: StepperSpec = { ...limits.hintCost, step: 50 }
 export const DIFFICULTY_MIX_CHOICES: readonly Choice<DifficultyMix>[] = [
   {
     value: 'balanced',
-    label: 'Balanced',
-    description: 'The drawer chooses from an easy, a medium and a hard word.',
+    label: 'One of each',
+    description: 'The drawer picks from an easy, a medium and a hard word.',
   },
   {
     value: 'easy',
@@ -70,8 +70,8 @@ export const DIFFICULTY_MIX_CHOICES: readonly Choice<DifficultyMix>[] = [
   },
   {
     value: 'mixed',
-    label: 'Mixed',
-    description: 'Words of any difficulty, picked at random.',
+    label: 'Random',
+    description: 'Any difficulty, picked at random.',
   },
   {
     value: 'hard',

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { FRENZY_POINTS_PER_BOARD, frenzyListLength } from './frenzy'
+import {
+  FRENZY_POINTS_PER_BOARD,
+  frenzyListLength,
+  playableRoundModes,
+} from './frenzy'
+import { lobbyBlockers } from './lobby'
 import {
   drawModePickHoles,
   MODE_PICK_HOLES_PER_MODE,
@@ -8,7 +13,7 @@ import {
 } from './mode-pick'
 import { Rng } from './rng'
 import { DEFAULT_ROOM_SETTINGS } from './settings'
-import { startHumanRoom, type RoomDriver } from './test-driver'
+import { RoomDriver, startHumanRoom } from './test-driver'
 import type { TeamId } from '../types'
 
 function frenzyRoom(seed = 7): RoomDriver {
@@ -146,6 +151,67 @@ describe('Frenzy rounds', () => {
     ).toBe('STALE_CLIENT')
     const canvasId = driver.teamRound('A').frenzy?.boards[0]?.canvasId as string
     driver.ok({ type: 'drawing.ops', actorId: drawerA, canvasId, ops: [op] })
+  })
+})
+
+const OWN_WORDS = [
+  'apple',
+  'banana',
+  'castle',
+  'dragon',
+  'guitar',
+  'island',
+  'jacket',
+  'kitten',
+  'ladder',
+  'mirror',
+  'pencil',
+  'rocket',
+]
+
+function roomWithFourPlayers(
+  settings: Parameters<RoomDriver['settings']>[1],
+): RoomDriver {
+  const driver = new RoomDriver({ seed: 5 })
+  driver.join('ana', 'Ana', { team: 'A' })
+  driver.join('ben', 'Ben', { team: 'A' })
+  driver.join('cy', 'Cy', { team: 'B' })
+  driver.join('di', 'Di', { team: 'B' })
+  driver.settings('ana', settings)
+  driver.readyAll()
+  return driver
+}
+
+describe('Mix as the default', () => {
+  it('starts every new room on Mix', () => {
+    expect(DEFAULT_ROOM_SETTINGS.roundModes).toEqual(['normal', 'frenzy'])
+    expect(playableRoundModes(DEFAULT_ROOM_SETTINGS)).toEqual([
+      'normal',
+      'frenzy',
+    ])
+  })
+
+  it('plays Normal rounds when a Mix room has too few easy words for Frenzy', () => {
+    const driver = roomWithFourPlayers({
+      roundModes: ['normal', 'frenzy'],
+      customWordsMode: 'only',
+      customWords: OWN_WORDS,
+    })
+    expect(lobbyBlockers(driver.state)).toEqual([])
+    driver.ok({ type: 'match.start', actorId: 'ana' })
+    expect(driver.state.phase).toBe('word-draft')
+    expect(driver.state.match?.round?.mode ?? 'normal').toBe('normal')
+  })
+
+  it('still refuses a Frenzy-only room with too few easy words', () => {
+    const driver = roomWithFourPlayers({
+      roundModes: ['frenzy'],
+      customWordsMode: 'only',
+      customWords: OWN_WORDS,
+    })
+    expect(lobbyBlockers(driver.state).join(' ')).toContain(
+      'Frenzy needs at least',
+    )
   })
 })
 

@@ -1,5 +1,4 @@
-import { frenzyPool, frenzyWordsNeeded } from './frenzy'
-import { roundModesOf } from './settings'
+import { frenzyPool, frenzyWordsNeeded, playableRoundModes } from './frenzy'
 import type { TeamId } from '../types'
 import { TEAM_IDS } from '../types'
 import { creditLinkedMember, markMatchCredited } from './account-effects'
@@ -387,7 +386,7 @@ export function lobbyBlockers(state: RoomState): string[] {
       blockers.push(`Waiting for ${member.displayName} to ready up`)
     }
   }
-  if (roundModesOf(state.settings).includes('frenzy')) {
+  if (playableRoundModes(state.settings).includes('frenzy')) {
     const needed = frenzyWordsNeeded(state.settings)
     if (frenzyPool(state.settings).length < needed) {
       blockers.push(

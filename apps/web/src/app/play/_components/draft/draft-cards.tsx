@@ -245,7 +245,10 @@ function OptionCard({
           {option.term}
         </span>
         <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-2 text-sm">
-          <span className="font-semibold text-ink/55">{option.packName}</span>
+          {/* An untagged custom word's chip already says Custom. */}
+          <span className="font-semibold text-ink/55">
+            {option.unrated ? null : option.packName}
+          </span>
           <ScoreMultiplierPill option={option} />
         </span>
       </button>
@@ -377,7 +380,7 @@ function OptionRow({
                 >
                   Drawn before
                 </span>
-              ) : (
+              ) : option.unrated ? null : (
                 <span className="min-w-0 text-[11px] font-semibold text-ink/50 [overflow-wrap:anywhere]">
                   {option.packName}
                 </span>

@@ -15,6 +15,8 @@ import {
 import { DurableObject } from 'cloudflare:workers';
 
 import type { Env } from '../env';
+import type { LoadSnapshot } from '../load/load-gauge';
+import { LoadWatch } from '../load/watch';
 import {
 	LOOKS_ALIKE_SCORE,
 	ideaWords,
@@ -48,6 +50,7 @@ type IdeaRow = {
 	merged_into: string | null;
 	hidden: number;
 	likes: number;
+	like_networks: number;
 	own_likes: number;
 	comments: number;
 };
@@ -65,11 +68,14 @@ type CommentRow = {
 };
 
 const IDEA_COLUMNS =
-	'id, title, details, topic, status, note, author, owner, created_at, root_id, merged_into, hidden, likes, own_likes, comments';
+	'id, title, details, topic, status, note, author, owner, created_at, root_id, merged_into, hidden, likes, like_networks, own_likes, comments';
 const COMMENT_COLUMNS = 'id, idea_id, root_id, body, author, owner, developer, hidden, created_at';
 const LISTED = 'merged_into IS NULL AND hidden = 0';
 
-export type IdeaRefusal = 'not-found' | 'not-yours' | 'taken' | 'too-many' | 'same-idea' | 'not-merged';
+export type IdeaRefusal = 'not-found' | 'not-yours' | 'taken' | 'too-many' | 'network-too-many' | 'same-idea' | 'not-merged';
+
+/** Stands for the network of likes made before networks were recorded: each browser counts as its own. */
+const LEGACY_NETWORK_PREFIX = 'legacy:';
 export type IdeaResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: IdeaRefusal };
 
 function done<T>(value: T): IdeaResult<T> {
@@ -96,6 +102,8 @@ export interface NewIdea {
 	readonly topic: IdeaTopic;
 	readonly author: string | null;
 	readonly owner: string;
+	/** The hashed internet connection it came from, for the per-network daily cap. */
+	readonly network: string;
 }
 
 export interface NewComment {
@@ -104,10 +112,11 @@ export interface NewComment {
 	readonly text: string;
 	readonly author: string | null;
 	readonly owner: string | null;
+	readonly network: string;
 	readonly developer: boolean;
 }
 
-export function createIdeaSchema(sql: SqlStorage): void {
+function createIdeaTables(sql: SqlStorage): void {
 	sql.exec(`CREATE TABLE IF NOT EXISTS ideas (
 		id TEXT PRIMARY KEY,
 		title TEXT NOT NULL,
@@ -117,26 +126,24 @@ export function createIdeaSchema(sql: SqlStorage): void {
 		note TEXT NOT NULL DEFAULT '',
 		author TEXT,
 		owner TEXT NOT NULL,
+		network TEXT NOT NULL DEFAULT '',
 		created_at INTEGER NOT NULL,
 		root_id TEXT NOT NULL,
 		merged_into TEXT,
 		hidden INTEGER NOT NULL DEFAULT 0,
 		likes INTEGER NOT NULL DEFAULT 0,
+		like_networks INTEGER NOT NULL DEFAULT 0,
 		own_likes INTEGER NOT NULL DEFAULT 0,
 		comments INTEGER NOT NULL DEFAULT 0
 	) WITHOUT ROWID`);
-	sql.exec(`CREATE INDEX IF NOT EXISTS ideas_most_liked ON ideas (likes DESC, created_at DESC) WHERE ${LISTED}`);
-	sql.exec(`CREATE INDEX IF NOT EXISTS ideas_newest ON ideas (created_at DESC) WHERE ${LISTED}`);
-	sql.exec(`CREATE INDEX IF NOT EXISTS ideas_by_root ON ideas (root_id)`);
-	sql.exec(`CREATE INDEX IF NOT EXISTS ideas_by_owner ON ideas (owner, created_at)`);
 	sql.exec(`CREATE TABLE IF NOT EXISTS idea_likes (
 		idea_id TEXT NOT NULL,
 		device TEXT NOT NULL,
+		network TEXT NOT NULL DEFAULT '',
 		root_id TEXT NOT NULL,
 		created_at INTEGER NOT NULL,
 		PRIMARY KEY (idea_id, device)
 	) WITHOUT ROWID`);
-	sql.exec(`CREATE INDEX IF NOT EXISTS idea_likes_by_root ON idea_likes (root_id, device)`);
 	sql.exec(`CREATE TABLE IF NOT EXISTS idea_comments (
 		id TEXT PRIMARY KEY,
 		idea_id TEXT NOT NULL,
@@ -144,12 +151,11 @@ export function createIdeaSchema(sql: SqlStorage): void {
 		body TEXT NOT NULL,
 		author TEXT,
 		owner TEXT NOT NULL,
+		network TEXT NOT NULL DEFAULT '',
 		developer INTEGER NOT NULL DEFAULT 0,
 		hidden INTEGER NOT NULL DEFAULT 0,
 		created_at INTEGER NOT NULL
 	) WITHOUT ROWID`);
-	sql.exec(`CREATE INDEX IF NOT EXISTS idea_comments_by_root ON idea_comments (root_id, developer DESC, created_at DESC)`);
-	sql.exec(`CREATE INDEX IF NOT EXISTS idea_comments_by_owner ON idea_comments (owner, created_at)`);
 	sql.exec(`CREATE TABLE IF NOT EXISTS idea_history (
 		seq INTEGER PRIMARY KEY AUTOINCREMENT,
 		idea_id TEXT NOT NULL,
@@ -157,12 +163,68 @@ export function createIdeaSchema(sql: SqlStorage): void {
 		status TEXT NOT NULL,
 		note TEXT NOT NULL DEFAULT ''
 	)`);
-	sql.exec(`CREATE INDEX IF NOT EXISTS idea_history_by_idea ON idea_history (idea_id, seq)`);
 	sql.exec(`CREATE TABLE IF NOT EXISTS idea_apart (
 		a TEXT NOT NULL,
 		b TEXT NOT NULL,
 		PRIMARY KEY (a, b)
 	) WITHOUT ROWID`);
+}
+
+function createIdeaIndexes(sql: SqlStorage): void {
+	// "Most liked" counts internet connections; the old index sorted by browsers.
+	sql.exec(`DROP INDEX IF EXISTS ideas_most_liked`);
+	sql.exec(
+		`CREATE INDEX IF NOT EXISTS ideas_most_liked_networks ON ideas (like_networks DESC, likes DESC, created_at DESC) WHERE ${LISTED}`,
+	);
+	sql.exec(`CREATE INDEX IF NOT EXISTS ideas_newest ON ideas (created_at DESC) WHERE ${LISTED}`);
+	sql.exec(`CREATE INDEX IF NOT EXISTS ideas_by_root ON ideas (root_id)`);
+	sql.exec(`CREATE INDEX IF NOT EXISTS ideas_by_owner ON ideas (owner, created_at)`);
+	sql.exec(`CREATE INDEX IF NOT EXISTS ideas_by_network ON ideas (network, created_at)`);
+	sql.exec(`CREATE INDEX IF NOT EXISTS idea_likes_by_root ON idea_likes (root_id, device)`);
+	sql.exec(`CREATE INDEX IF NOT EXISTS idea_likes_by_root_network ON idea_likes (root_id, network)`);
+	sql.exec(`CREATE INDEX IF NOT EXISTS idea_comments_by_root ON idea_comments (root_id, developer DESC, created_at DESC)`);
+	sql.exec(`CREATE INDEX IF NOT EXISTS idea_comments_by_owner ON idea_comments (owner, created_at)`);
+	sql.exec(`CREATE INDEX IF NOT EXISTS idea_comments_by_network ON idea_comments (network, created_at)`);
+	sql.exec(`CREATE INDEX IF NOT EXISTS idea_history_by_idea ON idea_history (idea_id, seq)`);
+}
+
+function columnsOf(sql: SqlStorage, table: string): Set<string> {
+	return new Set(
+		sql
+			.exec<{ name: string }>(`SELECT name FROM pragma_table_info(?)`, table)
+			.toArray()
+			.map((row) => row.name),
+	);
+}
+
+/** Adds a column the table is missing; true when it was added just now. */
+function addMissingColumn(sql: SqlStorage, table: string, name: string, definition: string): boolean {
+	if (columnsOf(sql, table).has(name)) return false;
+	sql.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
+	return true;
+}
+
+/**
+ * Creates the board's tables, or brings a board made by an older version up
+ * to date (the network columns added on 2026-12-05). Runs in the constructor
+ * against live data on the first deploy, so every step checks what is already
+ * there and can run any number of times, in one transaction.
+ */
+export function createIdeaSchema(storage: DurableObjectStorage, sql: SqlStorage): void {
+	storage.transactionSync(() => {
+		createIdeaTables(sql);
+		addMissingColumn(sql, 'ideas', 'network', `TEXT NOT NULL DEFAULT ''`);
+		addMissingColumn(sql, 'idea_comments', 'network', `TEXT NOT NULL DEFAULT ''`);
+		// Likes made before networks were recorded keep counting: each earlier
+		// browser stands for its own network, so the order does not jump.
+		if (addMissingColumn(sql, 'idea_likes', 'network', `TEXT NOT NULL DEFAULT ''`)) {
+			sql.exec(`UPDATE idea_likes SET network = ? || device`, LEGACY_NETWORK_PREFIX);
+		}
+		if (addMissingColumn(sql, 'ideas', 'like_networks', 'INTEGER NOT NULL DEFAULT 0')) {
+			sql.exec(`UPDATE ideas SET like_networks = (SELECT COUNT(DISTINCT l.network) FROM idea_likes l WHERE l.root_id = ideas.id)`);
+		}
+		createIdeaIndexes(sql);
+	});
 }
 
 function marks(count: number): string {
@@ -183,13 +245,27 @@ function nextOffsetAfter(offset: number, pageSize: number, fetched: number): num
  */
 export class IdeaBoard extends DurableObject<Env> {
 	private readonly sql = this.ctx.storage.sql;
-	private schemaReady = false;
+	/**
+	 * The load gauge and its alerts (ADR 0017). Players' calls count toward it;
+	 * the developer's tools and loadSnapshot() do not.
+	 */
+	private readonly load = new LoadWatch({
+		object: 'idea-board',
+		sql: this.sql,
+		env: this.env,
+		waitUntil: (promise) => this.ctx.waitUntil(promise),
+	});
 	private words: Map<string, IdeaWords> | null = null;
 	private apart: Set<string> | null = null;
 	private pairs: ScoredPair[] | null = null;
 
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		createIdeaSchema(this.ctx.storage, this.sql);
+	}
+
 	async list(query: IdeaListQuery): Promise<IdeaList> {
-		this.prepareSchema();
+		this.load.count(Date.now());
 		const where = [query.includeHidden ? 'merged_into IS NULL' : LISTED];
 		const bindings: string[] = [];
 		if (query.statuses.length > 0) {
@@ -200,7 +276,8 @@ export class IdeaBoard extends DurableObject<Env> {
 			where.push(`topic IN (${marks(query.topics.length)})`);
 			bindings.push(...query.topics);
 		}
-		const order = query.sort === 'new' ? 'created_at DESC, id' : 'likes DESC, created_at DESC, id';
+		// "Most liked" counts internet connections, so invented browser ids cannot push an idea up.
+		const order = query.sort === 'new' ? 'created_at DESC, id' : 'like_networks DESC, likes DESC, created_at DESC, id';
 		const pageSize = IDEA_LIMITS.pageSize;
 		const rows = this.sql
 			.exec<IdeaRow>(
@@ -218,7 +295,7 @@ export class IdeaBoard extends DurableObject<Env> {
 	}
 
 	async lookup(id: string, device: string | null, includeHidden: boolean): Promise<IdeaLookup | null> {
-		this.prepareSchema();
+		this.load.count(Date.now());
 		const row = this.ideaRow(id);
 		if (row === null) return null;
 		if (row.merged_into !== null) {
@@ -253,14 +330,14 @@ export class IdeaBoard extends DurableObject<Env> {
 	}
 
 	async comments(id: string, offset: number, device: string | null, includeHidden: boolean): Promise<IdeaCommentList | null> {
-		this.prepareSchema();
+		this.load.count(Date.now());
 		const root = this.shownIdea(id, includeHidden);
 		return root === null ? null : this.commentPage(root, offset, device, includeHidden);
 	}
 
 	/** Ideas that read like this draft, best match first. */
 	async similar(title: string, details: string, device: string | null): Promise<Idea[]> {
-		this.prepareSchema();
+		this.load.count(Date.now());
 		const draft = ideaWords(title, details);
 		if (draft.all.size === 0) return [];
 		const matches: { id: string; score: number }[] = [];
@@ -275,7 +352,7 @@ export class IdeaBoard extends DurableObject<Env> {
 
 	/** Posting the same id again from the same browser returns the idea already made. */
 	async post(input: NewIdea): Promise<IdeaResult<Idea>> {
-		this.prepareSchema();
+		this.load.count(Date.now());
 		const nowMs = Date.now();
 		const existing = this.ideaRow(input.id);
 		if (existing !== null)
@@ -284,15 +361,20 @@ export class IdeaBoard extends DurableObject<Env> {
 			.exec<{ total: number }>(`SELECT COUNT(*) AS total FROM ideas WHERE owner = ? AND created_at > ?`, input.owner, nowMs - DAY_MS)
 			.one().total;
 		if (today >= IDEA_LIMITS.maxIdeasPerBrowserPerDay) return refused('too-many');
+		const fromNetwork = this.sql
+			.exec<{ total: number }>(`SELECT COUNT(*) AS total FROM ideas WHERE network = ? AND created_at > ?`, input.network, nowMs - DAY_MS)
+			.one().total;
+		if (fromNetwork >= IDEA_LIMITS.maxIdeasPerNetworkPerDay) return refused('network-too-many');
 		this.ctx.storage.transactionSync(() => {
 			this.sql.exec(
-				`INSERT INTO ideas (id, title, details, topic, author, owner, created_at, root_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+				`INSERT INTO ideas (id, title, details, topic, author, owner, network, created_at, root_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				input.id,
 				input.title,
 				input.details,
 				input.topic,
 				input.author,
 				input.owner,
+				input.network,
 				nowMs,
 				input.id,
 			);
@@ -305,7 +387,7 @@ export class IdeaBoard extends DurableObject<Env> {
 
 	/** The poster takes their idea down. Ideas merged into it become their own ideas again. */
 	async remove(id: string, device: string): Promise<IdeaResult<null>> {
-		this.prepareSchema();
+		this.load.count(Date.now());
 		const row = this.ideaRow(id);
 		if (row === null) return refused('not-found');
 		if (row.owner !== device) return refused('not-yours');
@@ -324,25 +406,39 @@ export class IdeaBoard extends DurableObject<Env> {
 		return done(null);
 	}
 
-	/** One like per browser for an idea and everything merged into it. Setting it twice changes nothing. */
-	async setLike(id: string, device: string, liked: boolean): Promise<IdeaResult<IdeaLike>> {
-		this.prepareSchema();
+	/**
+	 * One like per browser for an idea and everything merged into it. Setting it
+	 * twice changes nothing. The network it came from is kept, so "Most liked"
+	 * counts each internet connection once.
+	 */
+	async setLike(id: string, device: string, network: string, liked: boolean): Promise<IdeaResult<IdeaLike>> {
+		this.load.count(Date.now());
 		const root = this.shownIdea(id, false);
 		if (root === null) return refused('not-found');
 		const given = this.sql
-			.exec<{ idea_id: string }>(`SELECT idea_id FROM idea_likes WHERE root_id = ? AND device = ?`, root.id, device)
+			.exec<{ idea_id: string; network: string }>(
+				`SELECT idea_id, network FROM idea_likes WHERE root_id = ? AND device = ?`,
+				root.id,
+				device,
+			)
 			.toArray();
 		let likes = root.likes;
 		if (liked && given.length === 0) {
 			this.ctx.storage.transactionSync(() => {
+				const newNetwork = this.networkLiked(root.id, network) ? 0 : 1;
 				this.sql.exec(
-					`INSERT INTO idea_likes (idea_id, device, root_id, created_at) VALUES (?, ?, ?, ?)`,
+					`INSERT INTO idea_likes (idea_id, device, network, root_id, created_at) VALUES (?, ?, ?, ?, ?)`,
 					root.id,
 					device,
+					network,
 					root.id,
 					Date.now(),
 				);
-				this.sql.exec(`UPDATE ideas SET likes = likes + 1, own_likes = own_likes + 1 WHERE id = ?`, root.id);
+				this.sql.exec(
+					`UPDATE ideas SET likes = likes + 1, own_likes = own_likes + 1, like_networks = like_networks + ? WHERE id = ?`,
+					newNetwork,
+					root.id,
+				);
 			});
 			likes += 1;
 		}
@@ -350,7 +446,12 @@ export class IdeaBoard extends DurableObject<Env> {
 			this.ctx.storage.transactionSync(() => {
 				this.sql.exec(`DELETE FROM idea_likes WHERE root_id = ? AND device = ?`, root.id, device);
 				for (const like of given) this.sql.exec(`UPDATE ideas SET own_likes = MAX(own_likes - 1, 0) WHERE id = ?`, like.idea_id);
-				this.sql.exec(`UPDATE ideas SET likes = MAX(likes - 1, 0) WHERE id = ?`, root.id);
+				const networksGone = new Set(given.map((like) => like.network).filter((gone) => !this.networkLiked(root.id, gone))).size;
+				this.sql.exec(
+					`UPDATE ideas SET likes = MAX(likes - 1, 0), like_networks = MAX(like_networks - ?, 0) WHERE id = ?`,
+					networksGone,
+					root.id,
+				);
 			});
 			likes = Math.max(likes - 1, 0);
 		}
@@ -358,7 +459,7 @@ export class IdeaBoard extends DurableObject<Env> {
 	}
 
 	async addComment(input: NewComment): Promise<IdeaResult<IdeaComment>> {
-		this.prepareSchema();
+		this.load.count(Date.now());
 		const nowMs = Date.now();
 		const root = this.shownIdea(input.ideaId, input.developer);
 		if (root === null) return refused('not-found');
@@ -373,16 +474,25 @@ export class IdeaBoard extends DurableObject<Env> {
 				.exec<{ total: number }>(`SELECT COUNT(*) AS total FROM idea_comments WHERE owner = ? AND created_at > ?`, owner, nowMs - DAY_MS)
 				.one().total;
 			if (today >= IDEA_LIMITS.maxCommentsPerBrowserPerDay) return refused('too-many');
+			const fromNetwork = this.sql
+				.exec<{ total: number }>(
+					`SELECT COUNT(*) AS total FROM idea_comments WHERE network = ? AND developer = 0 AND created_at > ?`,
+					input.network,
+					nowMs - DAY_MS,
+				)
+				.one().total;
+			if (fromNetwork >= IDEA_LIMITS.maxCommentsPerNetworkPerDay) return refused('network-too-many');
 		}
 		this.ctx.storage.transactionSync(() => {
 			this.sql.exec(
-				`INSERT INTO idea_comments (id, idea_id, root_id, body, author, owner, developer, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+				`INSERT INTO idea_comments (id, idea_id, root_id, body, author, owner, network, developer, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				input.id,
 				root.id,
 				root.id,
 				input.text,
 				input.author,
 				owner,
+				input.network,
 				input.developer ? 1 : 0,
 				nowMs,
 			);
@@ -392,7 +502,7 @@ export class IdeaBoard extends DurableObject<Env> {
 	}
 
 	async removeComment(ideaId: string, commentId: string, device: string): Promise<IdeaResult<null>> {
-		this.prepareSchema();
+		this.load.count(Date.now());
 		const comment = this.commentUnder(ideaId, commentId);
 		if (comment === null) return refused('not-found');
 		if (comment.owner !== device) return refused('not-yours');
@@ -404,7 +514,6 @@ export class IdeaBoard extends DurableObject<Env> {
 	}
 
 	async setCommentHidden(ideaId: string, commentId: string, hidden: boolean): Promise<IdeaResult<null>> {
-		this.prepareSchema();
 		const comment = this.commentUnder(ideaId, commentId);
 		if (comment === null) return refused('not-found');
 		if ((comment.hidden !== 0) === hidden) return done(null);
@@ -417,7 +526,6 @@ export class IdeaBoard extends DurableObject<Env> {
 
 	/** A new status adds a step to the idea's timeline; the same status again only changes its note. */
 	async setStatus(id: string, status: IdeaStatus, note: string): Promise<IdeaResult<null>> {
-		this.prepareSchema();
 		const row = this.ideaRow(id);
 		if (row === null) return refused('not-found');
 		const nowMs = Date.now();
@@ -433,16 +541,19 @@ export class IdeaBoard extends DurableObject<Env> {
 	}
 
 	async setHidden(id: string, hidden: boolean): Promise<IdeaResult<null>> {
-		this.prepareSchema();
 		if (this.ideaRow(id) === null) return refused('not-found');
 		this.sql.exec(`UPDATE ideas SET hidden = ? WHERE id = ?`, hidden ? 1 : 0, id);
 		this.forgetLookalikes();
 		return done(null);
 	}
 
+	/** For /admin/load: the developer's own checks never count toward the gauge. */
+	async loadSnapshot(): Promise<LoadSnapshot> {
+		return this.load.snapshot(Date.now());
+	}
+
 	/** Pairs of listed ideas that read alike and have not been merged or marked "not the same". */
 	async suggestions(offset: number): Promise<IdeaSuggestionList> {
-		this.prepareSchema();
 		this.pairs ??= suggestPairs(this.comparedWords(), this.pairsKeptApart());
 		const pageSize = IDEA_LIMITS.suggestionPageSize;
 		const page = this.pairs.slice(offset, offset + pageSize);
@@ -461,7 +572,6 @@ export class IdeaBoard extends DurableObject<Env> {
 
 	/** Keeps the idea with more likes and shows the other one's likes and comments under it. */
 	async merge(a: string, b: string): Promise<IdeaResult<IdeaMergeResult>> {
-		this.prepareSchema();
 		if (a === b) return refused('same-idea');
 		const first = this.ideaRow(a);
 		const second = this.ideaRow(b);
@@ -482,7 +592,6 @@ export class IdeaBoard extends DurableObject<Env> {
 
 	/** Undoes a merge: the idea is listed on its own again, with the likes and comments it brought. */
 	async unmerge(id: string): Promise<IdeaResult<IdeaMergeResult>> {
-		this.prepareSchema();
 		const row = this.ideaRow(id);
 		if (row === null) return refused('not-found');
 		if (row.merged_into === null) return refused('not-merged');
@@ -494,7 +603,6 @@ export class IdeaBoard extends DurableObject<Env> {
 
 	/** "Not the same": stop suggesting this pair. Setting it back is the undo. */
 	async setApart(a: string, b: string, apart: boolean): Promise<IdeaResult<null>> {
-		this.prepareSchema();
 		if (a === b) return refused('same-idea');
 		if (this.ideaRow(a) === null || this.ideaRow(b) === null) return refused('not-found');
 		const [low, high] = a < b ? [a, b] : [b, a];
@@ -506,10 +614,8 @@ export class IdeaBoard extends DurableObject<Env> {
 		return done(null);
 	}
 
-	private prepareSchema(): void {
-		if (this.schemaReady) return;
-		createIdeaSchema(this.sql);
-		this.schemaReady = true;
+	private networkLiked(rootId: string, network: string): boolean {
+		return this.sql.exec(`SELECT 1 FROM idea_likes WHERE root_id = ? AND network = ? LIMIT 1`, rootId, network).toArray().length > 0;
 	}
 
 	private ideaRow(id: string): IdeaRow | null {
@@ -622,13 +728,18 @@ export class IdeaBoard extends DurableObject<Env> {
 		this.recount(formerRoot);
 	}
 
-	/** Counts again what is shown under an idea: one like per browser, and the comments that are not hidden. */
+	/**
+	 * Counts again what is shown under an idea: one like per browser, one per
+	 * network for the ranking, and the comments that are not hidden.
+	 */
 	private recount(id: string): void {
 		this.sql.exec(
 			`UPDATE ideas SET
 				likes = (SELECT COUNT(DISTINCT device) FROM idea_likes WHERE root_id = ?),
+				like_networks = (SELECT COUNT(DISTINCT network) FROM idea_likes WHERE root_id = ?),
 				comments = (SELECT COUNT(*) FROM idea_comments WHERE root_id = ? AND hidden = 0)
 			 WHERE id = ?`,
+			id,
 			id,
 			id,
 			id,

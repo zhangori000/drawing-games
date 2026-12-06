@@ -15,10 +15,8 @@ import {
   mergeCustomWords,
   parseCustomWords,
 } from '../../_lib/custom-words'
-import { minimumCustomWordsForOnly } from '../../_lib/settings-options'
 import type { SettingsDraft } from '../../_lib/use-settings-draft'
 import { useRoomSession } from '../room-session'
-import { Toggle } from '../shared/controls'
 
 type Level = 'easy' | 'medium' | 'hard'
 
@@ -66,7 +64,6 @@ export function RoomWords({
   const saved = settings.customWords
   const [text, setText] = useState('')
   const [note, setNote] = useState<string | null>(null)
-  const needed = minimumCustomWordsForOnly(settings.wordChoiceCount)
   const onlyCustom = settings.customWordsMode === 'only'
   const roomCustomWordCount = view.settings.customWordCount
 
@@ -214,19 +211,6 @@ export function RoomWords({
         Paste a list to add many at once: each line or comma becomes a word, set
         to Med. Tap a word’s level to change its bonus.
       </p>
-      <Toggle
-        label="Use only these words"
-        description={
-          saved.length >= needed || onlyCustom
-            ? 'Skip the packs and draft only from this list.'
-            : `Add at least ${needed} words (two drafts’ worth) to use only these.`
-        }
-        checked={onlyCustom}
-        readOnly={!onlyCustom && saved.length < needed}
-        onChange={(value) =>
-          draft.update({ customWordsMode: value ? 'only' : 'mix' })
-        }
-      />
     </div>
   )
 }

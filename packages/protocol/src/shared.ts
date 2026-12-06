@@ -49,6 +49,14 @@ export const sequenceSchema = z
   .nonnegative()
   .max(Number.MAX_SAFE_INTEGER)
 
+/**
+ * The shortest developer key (ADMIN_KEY) the server accepts: a key a person
+ * might pick is too short to survive guessing, and `openssl rand -base64 32`
+ * gives 44 characters (review finding F9). The admin pages refuse a shorter
+ * key before sending it, and say how to make a new one.
+ */
+export const MIN_ADMIN_KEY_LENGTH = 32
+
 export const MAX_DISPLAY_NAME_CODE_POINTS = 24
 
 export const MAX_UTF16_UNITS_PER_CODE_POINT = 2

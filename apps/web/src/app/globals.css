@@ -237,6 +237,25 @@
   }
 }
 
+/*
+ * A phone's browser zooms the page into any text field whose letters are
+ * smaller than 16px when it gets focus, and leaves the page zoomed. The
+ * base-layer rule above covers text-xs and text-sm, but a fixed pixel size
+ * such as text-[13px] is a utility, and utilities beat the base layer. This
+ * rule sits outside every layer, so it wins over those sizes on touch screens.
+ */
+@media (pointer: coarse) {
+  :is(input, select, textarea):is(
+    [class*='text-[11px]'],
+    [class*='text-[12px]'],
+    [class*='text-[13px]'],
+    [class*='text-[14px]'],
+    [class*='text-[15px]']
+  ) {
+    font-size: 1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

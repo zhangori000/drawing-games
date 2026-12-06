@@ -120,7 +120,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = Object.freeze({
   categoryHint: true,
   showdown: true,
   showdownSeconds: 120,
-  roundModes: Object.freeze(['normal']) as readonly RoundMode[],
+  roundModes: Object.freeze(['normal', 'frenzy']) as readonly RoundMode[],
   frenzySeconds: DEFAULT_FRENZY_SECONDS,
 })
 

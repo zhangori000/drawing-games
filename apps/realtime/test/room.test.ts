@@ -4,12 +4,13 @@ import { describe, expect, it } from 'vitest';
 
 import { devToolsEnabled } from '../src/env';
 import { closeAll, createRoom, fetchWorker, joinRoom, randomCommandId, resumeRoom, RoomSocket, run } from './room/harness';
+import { WEB_APP_ORIGIN } from './web-origin';
 
 describe('room routes', () => {
 	it('creates a room with a 5-character code and reports its info', async () => {
-		const response = await fetchWorker('/rooms', { method: 'POST' });
+		const response = await fetchWorker('/rooms', { method: 'POST', headers: { Origin: WEB_APP_ORIGIN } });
 		expect(response.status).toBe(201);
-		expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+		expect(response.headers.get('Access-Control-Allow-Origin')).toBe(WEB_APP_ORIGIN);
 		const { roomCode } = (await response.json()) as { roomCode: string };
 		expect(roomCode).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/);
 
@@ -39,12 +40,12 @@ describe('room routes', () => {
 		}
 	});
 
-	it('ignores a modes list that names an unknown mode', async () => {
-		const response = await fetchWorker('/rooms?modes=frenzy,sprint', { method: 'POST' });
+	it('ignores a modes list that names an unknown mode and keeps the Mix default', async () => {
+		const response = await fetchWorker('/rooms?modes=normal,sprint', { method: 'POST' });
 		const { roomCode } = (await response.json()) as { roomCode: string };
 		const host = await joinRoom(roomCode, 'Ana');
 		try {
-			expect((await host.view()).settings.roundModes).toEqual(['normal']);
+			expect((await host.view()).settings.roundModes).toEqual(['normal', 'frenzy']);
 		} finally {
 			host.close();
 		}

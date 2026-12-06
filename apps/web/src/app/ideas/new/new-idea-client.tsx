@@ -10,8 +10,10 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { ListBox } from '@/app/words/_components/words-ui'
+import { useTurnstile } from '@/components/turnstile/use-turnstile'
 import { Button } from '@/components/ui/button'
 import { useAccount } from '@/lib/account/account-provider'
+import { holdForHumanCheck, humanCheckToken } from '@/lib/account/human-check'
 import { ideasErrorMessage, postIdea, similarIdeas } from '@/lib/ideas/api'
 import { TOPIC_LABELS, canAskForSimilar, draftProblem } from '@/lib/ideas/board'
 import { useLikes } from '@/lib/ideas/use-likes'
@@ -49,6 +51,7 @@ export function NewIdeaClient({
   const [posting, setPosting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const ideaId = useRef<string | null>(null)
+  const check = useTurnstile('idea')
 
   const name =
     account.status === 'signed-in'
@@ -80,6 +83,12 @@ export function NewIdeaClient({
   function submit(event: FormEvent) {
     event.preventDefault()
     if (problem !== null || posting) return
+    const held = holdForHumanCheck(check, true)
+    if (held !== undefined) {
+      setError(held)
+      return
+    }
+    const sent = humanCheckToken(check, true)
     ideaId.current ??= randomId(16)
     setPosting(true)
     setError(null)
@@ -90,15 +99,21 @@ export function NewIdeaClient({
         details,
         topic,
         showName: showName && name !== null,
+        ...sent,
       },
       account.token,
-    ).then(
-      (idea) => router.replace(`/ideas/${idea.id}`),
-      (failure: unknown) => {
-        setError(ideasErrorMessage(failure))
-        setPosting(false)
-      },
     )
+      .then(
+        (idea) => router.replace(`/ideas/${idea.id}`),
+        (failure: unknown) => {
+          setError(ideasErrorMessage(failure))
+          setPosting(false)
+        },
+      )
+      .finally(() => {
+        // A check works once, so a sent one is thrown away either way.
+        if (sent.turnstileToken) check.reset()
+      })
   }
 
   return (
@@ -229,6 +244,7 @@ export function NewIdeaClient({
           onChange={setShowName}
         />
 
+        {check.widget}
         {error ? <Notice>{error}</Notice> : null}
       </form>
     </IdeasShell>

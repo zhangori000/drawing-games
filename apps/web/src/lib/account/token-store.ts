@@ -56,6 +56,21 @@ export function clearAccountTokenIfStillCurrent(token: string): boolean {
   return true
 }
 
+/**
+ * Puts the token the server gave in place of this one, after a change that
+ * ended every session and handed the caller a new one (a password change,
+ * removing every passkey). False, writing nothing, when this browser has
+ * left that session since (signed out, or into another account).
+ */
+export function replaceAccountTokenIfStillCurrent(
+  previous: string,
+  replacement: string,
+): boolean {
+  if (!isCurrentAccountToken(previous)) return false
+  writeAccountToken(replacement)
+  return true
+}
+
 export function subscribeAccountToken(listener: () => void): () => void {
   if (typeof window === 'undefined') return () => {}
   const onStorage = (event: StorageEvent) => {

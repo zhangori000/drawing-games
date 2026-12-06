@@ -8,9 +8,11 @@ import {
 import Link from 'next/link'
 import { useEffect, useId, useState } from 'react'
 
+import { useTurnstile } from '@/components/turnstile/use-turnstile'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { useAccount } from '@/lib/account/account-provider'
+import { holdForHumanCheck, humanCheckToken } from '@/lib/account/human-check'
 import {
   CommunityError,
   changeCommunityPack,
@@ -180,16 +182,24 @@ function NewShare({
   const [form, setForm] = useState(() => startingShareForm(pack))
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const check = useTurnstile('share')
   const blocked = shareProblem(form, pack)
 
   const publish = async () => {
     if (sending || blocked !== null) return
+    const held = holdForHumanCheck(check, true)
+    if (held !== undefined) {
+      setProblem(held)
+      return
+    }
+    const { turnstileToken = null } = humanCheckToken(check, true)
     setSending(true)
     setProblem(null)
     try {
       const published = await shareCommunityPack(
         shareDraft(form, pack),
         form.showName ? account.token : null,
+        turnstileToken,
       )
       setPackShared(pack.id, {
         id: published.pack.id,
@@ -199,6 +209,9 @@ function NewShare({
     } catch (caught) {
       setProblem(messageOf(caught, 'Could not share this pack.'))
       setSending(false)
+    } finally {
+      // A check works once, so a sent one is thrown away either way.
+      if (turnstileToken) check.reset()
     }
   }
 
@@ -231,6 +244,7 @@ function NewShare({
         Shared word packs are checked for unkind words before they go up, and
         anyone can report one. Difficulty tags are not shared.
       </p>
+      {check.widget ? <div className="mt-3">{check.widget}</div> : null}
       <p
         role={problem ? 'alert' : undefined}
         className="mt-2 text-sm font-semibold text-bad-ink"

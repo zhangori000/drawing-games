@@ -66,7 +66,9 @@ describe('password checks', () => {
       '1',
       '12345',
       '123456',
-      ' '.repeat(6),
+      '1234567',
+      '12345678',
+      ' '.repeat(8),
       'x'.repeat(128),
       'x'.repeat(129),
     ]) {
@@ -76,16 +78,18 @@ describe('password checks', () => {
     }
     expect(newPasswordIssue('')).toBe('Choose a password.')
     expect(newPasswordIssue('123')).toBe(
-      'Add 3 more characters: passwords need at least 6.',
+      'Add 5 more characters: passwords need at least 8.',
     )
-    expect(newPasswordIssue('12345')).toBe(
-      'Add 1 more character: passwords need at least 6.',
+    expect(newPasswordIssue('1234567')).toBe(
+      'Add 1 more character: passwords need at least 8.',
     )
+    expect(newPasswordIssue('12345678')).toBeUndefined()
   })
 
-  test('logging in only needs a password', () => {
+  test('logging in only needs a password, so older 6-character ones still work', () => {
     expect(currentPasswordIssue('')).toBe('Enter your password.')
     expect(currentPasswordIssue('1')).toBeUndefined()
+    expect(currentPasswordIssue('sixsix')).toBeUndefined()
   })
 })
 

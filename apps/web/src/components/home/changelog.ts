@@ -19,6 +19,18 @@ export interface NextChange {
 
 export const SHIPPED_CHANGES: readonly ShippedChange[] = [
   {
+    id: 'community-word-packs',
+    date: '2026-11-29',
+    title: 'Community word packs',
+    detail: 'Share a word pack, and play the ones other people shared.',
+  },
+  {
+    id: 'idea-board',
+    date: '2026-11-29',
+    title: 'Idea board',
+    detail: 'Send an idea, like the ones you want, and see what gets built.',
+  },
+  {
     id: 'dark-theme',
     date: '2026-11-27',
     title: 'Dark theme',
@@ -100,14 +112,9 @@ export const SHIPPED_CHANGES: readonly ShippedChange[] = [
 
 export const NEXT_CHANGES: readonly NextChange[] = [
   {
-    id: 'community-word-packs',
-    title: 'Community word packs',
-    detail: 'Share a word pack, and play the ones other people shared.',
-  },
-  {
-    id: 'idea-board',
-    title: 'Idea board',
-    detail: 'Send an idea, like the ones you want, and see what gets built.',
+    id: 'my-words-sync',
+    title: 'My words on every device',
+    detail: 'Sign in, and your word packs come with you.',
   },
 ]
 

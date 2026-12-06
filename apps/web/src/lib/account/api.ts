@@ -1,15 +1,46 @@
 import type { AccountProfileView } from '@drawing-games/game-core'
 import {
   ACCOUNT_TOKEN_PATTERN,
+  accountSecuritySchema,
+  changePasswordRequestSchema,
+  changePasswordResponseSchema,
+  googleLinkResponseSchema,
+  googleNeedsUsernameResponseSchema,
+  googleSignInRequestSchema,
+  isAccountErrorCode,
   loginRequestSchema,
+  passkeyChangeResponseSchema,
+  passkeyListResponseSchema,
+  passkeyLoginOptionsResponseSchema,
+  passkeyLoginRequestSchema,
+  passkeyRegistrationOptionsResponseSchema,
+  passkeyRegistrationRequestSchema,
+  passwordWarningSchema,
+  removeEveryPasskeyResponseSchema,
+  removePasswordRequestSchema,
+  removePasswordResponseSchema,
+  renamePasskeyRequestSchema,
+  signOutOthersResponseSchema,
   signupRequestSchema,
+  unlinkGoogleResponseSchema,
   updateProfileRequestSchema,
   type AccountErrorBody,
+  type AccountSecurityView,
+  type ChangePasswordRequest,
   type LoginRequest,
+  type PasskeyChangeResponse,
+  type PasskeyLoginOptionsResponse,
+  type PasskeyLoginRequest,
+  type PasskeyRegistrationOptionsResponse,
+  type PasskeyRegistrationRequest,
+  type PasskeyView,
+  type PasswordWarning,
+  type RemoveEveryPasskeyResponse,
   type SignupRequest,
 } from '@drawing-games/protocol'
 
 import { isRecord } from '../browser-storage'
+import { DEVICE_HEADER, deviceId } from '../device-id'
 import { realtimeHttpUrl } from '../realtime/config'
 import { parseProfile } from './profile'
 
@@ -30,6 +61,11 @@ export class AccountApiError extends Error {
 export interface AccountSession {
   readonly token: string
   readonly profile: AccountProfileView
+  /**
+   * Set when a password sign-in used a password the rules for new ones would
+   * refuse (too short, or found in a leak), so the page can ask for a change.
+   */
+  readonly passwordWarning?: PasswordWarning
 }
 
 export async function signup(input: SignupRequest): Promise<AccountSession> {
@@ -68,6 +104,239 @@ export async function updateDisplayName(
   return profile ?? getMe(token)
 }
 
+/** How the account signs in, how many devices are signed in, and whether this sign-in is fresh. */
+export async function getSecurity(token: string): Promise<AccountSecurityView> {
+  return readSecurity(
+    accountSecuritySchema,
+    await request('/accounts/me/security', { method: 'GET', token }),
+  )
+}
+
+/** What a password change answers: the security view, and this browser's new token. */
+export interface PasswordChangeAnswer {
+  readonly security: AccountSecurityView
+  /**
+   * Replaces this browser's token: a change signs out every session, this
+   * one too, and gives the caller a new one (ADR 0015, decision t). Absent
+   * when a password was added, and from a server older than that.
+   */
+  readonly token?: string
+}
+
+/**
+ * Changes the password and signs out every other device; this one carries
+ * on with the new token in the answer. With `removeOtherWaysIn` every
+ * passkey and the Google link go too. Without `currentPassword` it adds a
+ * password to an account that has none instead: that needs a recent sign-in
+ * (with Google, when Google is the master key) and signs nobody out.
+ */
+export async function changePassword(
+  token: string,
+  input: ChangePasswordRequest,
+): Promise<PasswordChangeAnswer> {
+  const body = changePasswordRequestSchema.parse(input)
+  const { token: newToken, ...security } = readAnswer(
+    changePasswordResponseSchema,
+    await request('/accounts/me/password', { method: 'POST', body, token }),
+  )
+  return newToken === undefined ? { security } : { security, token: newToken }
+}
+
+/**
+ * Sends no body. The server answers MASTER_KEY_REQUIRED unless this session
+ * signed in with the master key in the last 10 minutes.
+ */
+export async function signOutOthers(
+  token: string,
+): Promise<AccountSecurityView> {
+  return readAnswer(
+    signOutOthersResponseSchema,
+    await request('/accounts/me/sign-out-others', { method: 'POST', token }),
+  )
+}
+
+/**
+ * Starts a passkey sign-in with no username. Sends no body. The challenge id
+ * goes back with the browser's answer.
+ */
+export async function passkeyLoginOptions(): Promise<PasskeyLoginOptionsResponse> {
+  return readAnswer(
+    passkeyLoginOptionsResponseSchema,
+    await request('/accounts/passkeys/login/options', { method: 'POST' }),
+  )
+}
+
+export async function passkeyLogin(
+  input: PasskeyLoginRequest,
+): Promise<AccountSession> {
+  const body = passkeyLoginRequestSchema.parse(input)
+  return readSession(
+    await request('/accounts/passkeys/login/verify', { method: 'POST', body }),
+  )
+}
+
+/**
+ * Starts adding a passkey. Sends no body. The server answers
+ * REAUTH_REQUIRED when this sign-in is more than 10 minutes old.
+ */
+export async function passkeyRegistrationOptions(
+  token: string,
+): Promise<PasskeyRegistrationOptionsResponse> {
+  return readAnswer(
+    passkeyRegistrationOptionsResponseSchema,
+    await request('/accounts/passkeys/register/options', {
+      method: 'POST',
+      token,
+    }),
+  )
+}
+
+export async function registerPasskey(
+  token: string,
+  input: PasskeyRegistrationRequest,
+): Promise<PasskeyChangeResponse> {
+  const body = passkeyRegistrationRequestSchema.parse(input)
+  return readAnswer(
+    passkeyChangeResponseSchema,
+    await request('/accounts/passkeys/register/verify', {
+      method: 'POST',
+      body,
+      token,
+    }),
+  )
+}
+
+export async function listPasskeys(token: string): Promise<PasskeyView[]> {
+  const answer = readAnswer(
+    passkeyListResponseSchema,
+    await request('/accounts/passkeys', { method: 'GET', token }),
+  )
+  return answer.passkeys
+}
+
+export async function renamePasskey(
+  token: string,
+  passkeyId: string,
+  nickname: string,
+): Promise<PasskeyChangeResponse> {
+  const body = renamePasskeyRequestSchema.parse({ nickname })
+  return readAnswer(
+    passkeyChangeResponseSchema,
+    await request(passkeyPath(passkeyId), { method: 'PATCH', body, token }),
+  )
+}
+
+/**
+ * Sends no body. Needs a sign-in with the master key in the last 10 minutes
+ * (any recent sign-in on an account with only passkeys), and never removes
+ * the last way in.
+ */
+export async function removePasskey(
+  token: string,
+  passkeyId: string,
+): Promise<PasskeyChangeResponse> {
+  return readAnswer(
+    passkeyChangeResponseSchema,
+    await request(passkeyPath(passkeyId), { method: 'DELETE', token }),
+  )
+}
+
+/**
+ * Removes every passkey at once, for an account whose master key is Google.
+ * Sends no body; needs a Google sign-in in the last 10 minutes. Signs out
+ * every other device and answers this browser's new token.
+ */
+export async function removeEveryPasskey(
+  token: string,
+): Promise<RemoveEveryPasskeyResponse> {
+  return readAnswer(
+    removeEveryPasskeyResponseSchema,
+    await request('/accounts/passkeys', { method: 'DELETE', token }),
+  )
+}
+
+/**
+ * Only the password can remove the password, so it goes along, typed again
+ * (ADR 0015, decision t). Needs another way to sign in.
+ */
+export async function removePassword(
+  token: string,
+  currentPassword: string,
+): Promise<AccountSecurityView> {
+  const body = removePasswordRequestSchema.parse({ currentPassword })
+  return readSecurity(
+    removePasswordResponseSchema,
+    await request('/accounts/me/password', { method: 'DELETE', body, token }),
+  )
+}
+
+/** What Google's button handed the page, and the nonce this browser made for it. */
+export interface GoogleCredential {
+  readonly credential: string
+  readonly nonce: string
+}
+
+export type GoogleSignInResult =
+  | { readonly kind: 'signed-in'; readonly session: AccountSession }
+  | { readonly kind: 'needs-username' }
+
+/** A new account's username, and the quick human check's token sign-up needs. */
+export interface GoogleSignupFields {
+  readonly username?: string
+  readonly turnstileToken?: string
+}
+
+/**
+ * Signs in with Google. A Google account no account knows answers
+ * needs-username and makes nothing; send it again with a username (and the
+ * quick human check's token, like any sign-up) to make an account whose only
+ * way in is Google.
+ */
+export async function signInWithGoogle(
+  input: GoogleCredential & GoogleSignupFields,
+): Promise<GoogleSignInResult> {
+  const body = googleSignInRequestSchema.parse(input)
+  const answer = await request('/accounts/google', { method: 'POST', body })
+  if (googleNeedsUsernameResponseSchema.safeParse(answer).success) {
+    return { kind: 'needs-username' }
+  }
+  return { kind: 'signed-in', session: await readSession(answer) }
+}
+
+/**
+ * Adds Google to the signed-in account. The server answers REAUTH_REQUIRED
+ * when this sign-in is more than 10 minutes old, and GOOGLE_IN_USE when the
+ * Google account belongs to another account.
+ */
+export async function linkGoogle(
+  token: string,
+  input: GoogleCredential,
+): Promise<AccountSecurityView> {
+  const body = googleSignInRequestSchema.parse({ ...input, link: true })
+  const answer = readAnswer(
+    googleLinkResponseSchema,
+    await request('/accounts/google', { method: 'POST', body, token }),
+  )
+  return answer.security
+}
+
+/**
+ * Sends no body. Needs a sign-in with the master key in the last 10 minutes,
+ * and another way to sign in.
+ */
+export async function unlinkGoogle(
+  token: string,
+): Promise<AccountSecurityView> {
+  return readSecurity(
+    unlinkGoogleResponseSchema,
+    await request('/accounts/me/google', { method: 'DELETE', token }),
+  )
+}
+
+function passkeyPath(passkeyId: string): string {
+  return `/accounts/passkeys/${encodeURIComponent(passkeyId)}`
+}
+
 interface RequestOptions {
   readonly method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   readonly body?: unknown
@@ -78,7 +347,12 @@ async function request(
   path: string,
   options: RequestOptions,
 ): Promise<unknown> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  // The browser id lets a browser that signed in before skip the lock a
+  // stranger's guesses can put on the account.
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    [DEVICE_HEADER]: deviceId(),
+  }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (options.token) headers.Authorization = `Bearer ${options.token}`
 
@@ -115,7 +389,7 @@ function toApiError(status: number, body: unknown): AccountApiError {
   }
   const code = isRecord(body) ? body.code : undefined
   const message = isRecord(body) ? body.error : undefined
-  const knownCode = isErrorCode(code) ? code : fallbackCode(status)
+  const knownCode = isAccountErrorCode(code) ? code : fallbackCode(status)
   return new AccountApiError(
     knownCode,
     typeof message === 'string' && message.length > 0
@@ -123,20 +397,6 @@ function toApiError(status: number, body: unknown): AccountApiError {
       : fallbackMessage(knownCode),
     status,
   )
-}
-
-const ERROR_CODES: readonly AccountErrorBody['code'][] = [
-  'INVALID_INPUT',
-  'USERNAME_TAKEN',
-  'INVALID_CREDENTIALS',
-  'RATE_LIMITED',
-  'UNAUTHORIZED',
-  'NOT_FOUND',
-  'INTERNAL',
-]
-
-function isErrorCode(value: unknown): value is AccountErrorBody['code'] {
-  return ERROR_CODES.some((code) => code === value)
 }
 
 function fallbackCode(status: number): AccountErrorBody['code'] {
@@ -164,6 +424,26 @@ function fallbackMessage(code: AccountErrorBody['code']): string {
       return 'That account doesn’t exist.'
     case 'INTERNAL':
       return 'The account server had a problem. Try again in a moment.'
+    case 'TURNSTILE_REQUIRED':
+      return 'Finish the quick human check, then try again.'
+    case 'REAUTH_REQUIRED':
+      return 'For your safety, sign in again to do this.'
+    case 'MASTER_KEY_REQUIRED':
+      return 'To do this, sign in again with your password or Google.'
+    case 'PASSWORD_LEAKED':
+      return 'That password has shown up in a data leak. Pick a different one.'
+    case 'WRONG_PASSWORD':
+      return 'That current password isn’t right.'
+    case 'PASSKEY_FAILED':
+      return 'That passkey didn’t work. Try again.'
+    case 'PASSKEY_IN_USE':
+      return 'That passkey belongs to a different account.'
+    case 'LAST_SIGN_IN_METHOD':
+      return 'Add another way to sign in before removing this one.'
+    case 'GOOGLE_FAILED':
+      return 'Google couldn’t confirm it’s you. Try again.'
+    case 'GOOGLE_IN_USE':
+      return 'That Google account is linked to a different account.'
   }
 }
 
@@ -177,7 +457,14 @@ async function readSession(body: unknown): Promise<AccountSession> {
     )
   }
   const profile = isRecord(body) ? parseProfile(body.profile) : null
-  return { token, profile: profile ?? (await getMe(token)) }
+  const warning = passwordWarningSchema.safeParse(
+    isRecord(body) ? body.passwordWarning : undefined,
+  )
+  return {
+    token,
+    profile: profile ?? (await getMe(token)),
+    ...(warning.success ? { passwordWarning: warning.data } : {}),
+  }
 }
 
 function readProfile(body: unknown): AccountProfileView {
@@ -190,4 +477,29 @@ function readProfile(body: unknown): AccountProfileView {
     )
   }
   return profile
+}
+
+interface Parser<T> {
+  safeParse(
+    value: unknown,
+  ): { readonly success: true; readonly data: T } | { readonly success: false }
+}
+
+function readSecurity<T extends AccountSecurityView>(
+  schema: Parser<T>,
+  body: unknown,
+): AccountSecurityView {
+  return readAnswer(schema, body)
+}
+
+function readAnswer<T>(schema: Parser<T>, body: unknown): T {
+  const parsed = schema.safeParse(body)
+  if (!parsed.success) {
+    throw new AccountApiError(
+      'INTERNAL',
+      'The account server sent an unexpected response.',
+      null,
+    )
+  }
+  return parsed.data
 }

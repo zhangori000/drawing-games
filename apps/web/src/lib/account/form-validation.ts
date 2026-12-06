@@ -46,6 +46,17 @@ export function newPasswordIssue(value: string): string | undefined {
   return undefined
 }
 
+/**
+ * The account form's password field: sign-up makes a new password, which gets
+ * a Show button because that first password is the master key and has no
+ * reset (R3-PHONE-1); log in types the current one, with no Show.
+ */
+export function accountFormPasswordAutoComplete(
+  mode: 'signup' | 'login',
+): 'new-password' | 'current-password' {
+  return mode === 'signup' ? 'new-password' : 'current-password'
+}
+
 export function currentPasswordIssue(value: string): string | undefined {
   return value.length === 0 ? 'Enter your password.' : undefined
 }

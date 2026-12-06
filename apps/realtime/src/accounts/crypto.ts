@@ -15,12 +15,43 @@ export async function hashPassword(password: string): Promise<StoredPassword> {
 	return { hash: encodeBase64Url(derived), salt: encodeBase64Url(salt), iterations };
 }
 
+/** What an account stores once its owner removed the password (ADR 0015): nothing can match it. */
+export const NO_PASSWORD: StoredPassword = Object.freeze({ hash: '', salt: '', iterations: 0 });
+
+export function hasPassword(stored: StoredPassword): boolean {
+	return stored.hash.length > 0;
+}
+
 export async function verifyPassword(password: string, stored: StoredPassword): Promise<boolean> {
+	if (!hasPassword(stored)) {
+		// Answers as slowly as a wrong password, so a sign-in does not reveal
+		// that this account has no password.
+		await spendPasswordCheckTime(password);
+		return false;
+	}
 	const salt = decodeBase64Url(stored.salt);
 	const expected = decodeBase64Url(stored.hash);
 	if (salt === null || expected === null) return false;
 	const actual = await derivePasswordKey(password, salt, stored.iterations);
 	return constantTimeEqual(actual, expected);
+}
+
+/** True when both are the same stored password (same salt, hash and work), not merely the same secret. */
+export function isSameStoredPassword(a: StoredPassword, b: StoredPassword): boolean {
+	return a.hash === b.hash && a.salt === b.salt && a.iterations === b.iterations;
+}
+
+/** Any fixed salt works: the result is thrown away. */
+const SALT_FOR_WORK_THAT_IS_THROWN_AWAY = new Uint8Array(ACCOUNT_LIMITS.saltBytes);
+
+/**
+ * Spends the time a real password check takes, so a sign-in for a name that
+ * does not exist answers as slowly as a wrong password and does not reveal
+ * which usernames exist (review finding 3). Every stored password uses
+ * ACCOUNT_LIMITS.pbkdf2Iterations today.
+ */
+export async function spendPasswordCheckTime(password: string, iterations = ACCOUNT_LIMITS.pbkdf2Iterations): Promise<void> {
+	await derivePasswordKey(password, SALT_FOR_WORK_THAT_IS_THROWN_AWAY, iterations);
 }
 
 export function createSessionToken(username: string): string {
@@ -49,6 +80,11 @@ async function derivePasswordKey(password: string, salt: Uint8Array, iterations:
 
 function randomBytes(length: number): Uint8Array {
 	return crypto.getRandomValues(new Uint8Array(length));
+}
+
+/** `byteLength` random bytes as base64url, for ids and challenges. */
+export function randomBase64Url(byteLength: number): string {
+	return encodeBase64Url(randomBytes(byteLength));
 }
 
 export function encodeBase64Url(bytes: Uint8Array): string {

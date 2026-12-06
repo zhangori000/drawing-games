@@ -23,9 +23,10 @@ import {
 import { verifyAccountToken } from '../accounts/client';
 import { isAdminRequest } from '../admin';
 import { takeClientToken, type ClientLimitName } from '../client-limits';
-import { deviceKey } from '../device';
+import { humanCheckFailed, passesHumanCheck, writesPaused } from '../community/human-check';
+import { deviceKey, networkKey } from '../device';
 import type { Env } from '../env';
-import { bearerToken, jsonResponse, methodNotAllowed, notFound, readJsonBody, tooManyRequests } from '../http';
+import { bearerToken, bodyRefusalStatus, jsonResponse, methodNotAllowed, notFound, readJsonBody, tooManyRequests } from '../http';
 import { findUnkindWord } from '../moderation';
 import { describeError } from '../room/log';
 import { IDEA_BOARD_NAME, type IdeaBoard, type IdeaRefusal, type IdeaResult } from './idea-board';
@@ -47,8 +48,11 @@ const MESSAGES = Object.freeze({
 	taken: 'That was already posted. Reload the page and try again.',
 	tooManyIdeas: 'You have posted a lot of ideas today. Try again tomorrow.',
 	tooManyComments: 'You have posted a lot of comments today. Try again tomorrow.',
+	networkTooManyIdeas: 'Lots of ideas were posted from this internet connection today. Try again tomorrow.',
+	networkTooManyComments: 'Lots of comments were posted from this internet connection today. Try again tomorrow.',
 	signIn: 'Sign in to show your username, or post as an anonymous player.',
 	unkind: 'Please keep it kind. Change the wording and try again.',
+	unkindName: 'Your username can’t be shown here. Change it in your account, or post as an anonymous player.',
 	titleShort: `Give your idea a title of at least ${IDEA_LIMITS.minTitleLength} letters.`,
 	titleLong: `Keep the title under ${IDEA_LIMITS.maxTitleLength} letters.`,
 	detailsLong: `Keep the details under ${IDEA_LIMITS.maxDetailsLength} letters.`,
@@ -83,6 +87,8 @@ function refusal(reason: IdeaRefusal, what: 'idea' | 'comment'): Response {
 			return refuse(409, 'CONFLICT', MESSAGES.taken);
 		case 'too-many':
 			return refuse(429, 'TOO_MANY', what === 'idea' ? MESSAGES.tooManyIdeas : MESSAGES.tooManyComments);
+		case 'network-too-many':
+			return refuse(429, 'TOO_MANY', what === 'idea' ? MESSAGES.networkTooManyIdeas : MESSAGES.networkTooManyComments);
 		case 'same-idea':
 			return refuse(422, 'INVALID_INPUT', MESSAGES.sameIdea);
 		case 'not-merged':
@@ -101,7 +107,7 @@ interface BodySchema<T> {
 
 async function readBody<T>(request: Request, schema: BodySchema<T>): Promise<T | Response> {
 	const body = await readJsonBody(request);
-	if (!body.ok) return refuse(body.reason === 'too-large' ? 413 : 400, 'INVALID_INPUT', MESSAGES.invalid);
+	if (!body.ok) return refuse(bodyRefusalStatus(body.reason), 'INVALID_INPUT', MESSAGES.invalid);
 	const parsed = schema.safeParse(body.value);
 	return parsed.success ? parsed.data : refuse(400, 'INVALID_INPUT', MESSAGES.invalid);
 }
@@ -111,7 +117,9 @@ async function shownName(request: Request, env: Env, showName: boolean): Promise
 	if (!showName) return null;
 	const token = bearerToken(request);
 	const account = token === null ? null : await verifyAccountToken(env, token);
-	return account === null ? refuse(401, 'SIGN_IN_NEEDED', MESSAGES.signIn) : account.displayName;
+	if (account === null) return refuse(401, 'SIGN_IN_NEEDED', MESSAGES.signIn);
+	// A name saved before display names went through the word filter is checked again before it goes public.
+	return findUnkindWord([account.displayName]) === null ? account.displayName : refuse(422, 'UNKIND', MESSAGES.unkindName);
 }
 
 function pickedFrom<T extends string>(allowed: readonly T[], asked: string | null): T[] {
@@ -163,7 +171,9 @@ async function postIdea(request: Request, env: Env): Promise<Response> {
 	if (findUnkindWord([title, details]) !== null) return refuse(422, 'UNKIND', MESSAGES.unkind);
 	const author = await shownName(request, env, draft.showName);
 	if (author instanceof Response) return author;
-	return answer(await board(env).post({ id: draft.id, title, details, topic: draft.topic, author, owner }), 'idea', 201);
+	if (!(await passesHumanCheck(request, env, draft.turnstileToken, 'idea'))) return humanCheckFailed();
+	const network = await networkKey(request);
+	return answer(await board(env).post({ id: draft.id, title, details, topic: draft.topic, author, owner, network }), 'idea', 201);
 }
 
 async function similarIdeas(request: Request, env: Env): Promise<Response> {
@@ -194,7 +204,7 @@ async function likeIdea(request: Request, env: Env, id: string): Promise<Respons
 	if (device === null) return refuse(400, 'DEVICE_NEEDED', MESSAGES.device);
 	const body = await readBody(request, ideaLikeRequestSchema);
 	if (body instanceof Response) return body;
-	return answer(await board(env).setLike(id, device, body.liked), 'idea');
+	return answer(await board(env).setLike(id, device, await networkKey(request), body.liked), 'idea');
 }
 
 async function listComments(request: Request, env: Env, url: URL, id: string): Promise<Response> {
@@ -218,7 +228,8 @@ async function postComment(request: Request, env: Env, ideaId: string): Promise<
 	if (findUnkindWord([text]) !== null) return refuse(422, 'UNKIND', MESSAGES.unkind);
 	const author = developer ? null : await shownName(request, env, draft.showName);
 	if (author instanceof Response) return author;
-	return answer(await board(env).addComment({ id: draft.id, ideaId, text, author, owner, developer }), 'comment', 201);
+	const network = await networkKey(request);
+	return answer(await board(env).addComment({ id: draft.id, ideaId, text, author, owner, network, developer }), 'comment', 201);
 }
 
 async function deleteComment(request: Request, env: Env, ideaId: string, commentId: string): Promise<Response> {
@@ -265,7 +276,7 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
 
 	if (first === undefined) {
 		if (method === 'GET') return limited(request, 'ideasRead') ?? listIdeas(request, env, url);
-		if (method === 'POST') return limited(request, 'ideasWrite') ?? postIdea(request, env);
+		if (method === 'POST') return writesPaused(env) ?? limited(request, 'ideasWrite') ?? postIdea(request, env);
 		return methodNotAllowed('GET, POST');
 	}
 
@@ -291,7 +302,7 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
 
 	if (second === 'like' && third === undefined) {
 		if (method !== 'PUT') return methodNotAllowed('PUT');
-		return limited(request, 'ideasLike') ?? likeIdea(request, env, first);
+		return writesPaused(env) ?? limited(request, 'ideasLike') ?? likeIdea(request, env, first);
 	}
 
 	if ((second === 'status' || second === 'hidden') && third === undefined) {
@@ -308,7 +319,7 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
 
 	if (third === undefined) {
 		if (method === 'GET') return limited(request, 'ideasRead') ?? listComments(request, env, url, first);
-		if (method === 'POST') return limited(request, 'ideasWrite') ?? postComment(request, env, first);
+		if (method === 'POST') return writesPaused(env) ?? limited(request, 'ideasWrite') ?? postComment(request, env, first);
 		return methodNotAllowed('GET, POST');
 	}
 

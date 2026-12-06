@@ -9,6 +9,7 @@ import {
 	type WordHistoryEvent,
 } from '@drawing-games/game-core';
 
+import { findUnkindWord } from '../moderation';
 import { ACCOUNT_LIMITS } from './limits';
 
 type UnknownRecord = Readonly<Record<string, unknown>>;
@@ -100,4 +101,19 @@ export function sanitizeMatchSummary(value: unknown): MatchSummaryRecord | null 
 
 export function sanitizeDisplayName(value: string): string | null {
 	return cleanDisplayName(value.replace(/\p{Cc}/gu, ' '), ACCOUNT_LIMITS.maxDisplayNameLength);
+}
+
+export type PublicDisplayNameResult =
+	{ readonly ok: true; readonly displayName: string } | { readonly ok: false; readonly problem: 'invisible' | 'unkind' };
+
+/**
+ * Display names show publicly, as pack makers and idea authors, so they go
+ * through the same word filter as public packs and ideas (review finding 5).
+ * The cleaned name is checked, because that is what other players see.
+ */
+export function cleanPublicDisplayName(value: string): PublicDisplayNameResult {
+	const cleaned = sanitizeDisplayName(value);
+	if (cleaned === null) return { ok: false, problem: 'invisible' };
+	if (findUnkindWord([cleaned]) !== null) return { ok: false, problem: 'unkind' };
+	return { ok: true, displayName: cleaned };
 }

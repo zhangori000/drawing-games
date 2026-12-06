@@ -57,13 +57,27 @@ or service without a measured need.
 
 - Text is checked against a small blunt word list (`moderation.ts`, with
   look-alike letters folded) before it is stored. A refusal names no word.
-- Any player can report a pack. Three reports from different browsers hide
+- Any player can report a pack. Reports from three different networks hide
   it until the developer restores, hides or removes it at
   `/admin/community`. A pack the developer cleared is not hidden again by
-  the same reports.
-- The developer pages and endpoints need `ADMIN_KEY` (a worker secret of 16
-  or more characters, compared in constant time) or local `DEV_TOOLS`.
-  Without it they answer 404, so their existence is not advertised.
+  the same reports. Since the 2026-12-06 review (F5) each network's reports
+  count towards hiding only for 5 different packs a day, and more than 10
+  packs hidden by reports in a day sends the developer an alert with a
+  link to `/admin/community` (a day, not an hour, so hiding a few packs
+  every hour cannot stay under it; third review,
+  R2-report-hide-alert-paced-under). One network with a few addresses can no longer
+  empty the library. Popular packs need the same 3 networks as any other:
+  the extra networks once asked of them let a crowd of made-up plays and
+  likes shield a pack from reports (second 2026-12-06 review, F6;
+  `PACK_LIBRARY_LIMITS` in `community/pack-library.ts`).
+- Sharing has a site-wide cap of 300 new packs a day and 10 per network.
+  Once 150 are used in a day each network may share only 3 (review F10),
+  and the developer gets an alert at half and at full.
+- The developer pages and endpoints need `ADMIN_KEY` (a worker secret of 32
+  or more characters, compared in constant time; 16 until the 2026-12-06
+  review, finding F9) or local `DEV_TOOLS`. Without it they answer 404, so
+  their existence is not advertised. Each developer route takes a
+  per-address rate limit before it checks the key, so guesses are slow.
 - Idea look-alikes use plain word overlap (`ideas/similarity.ts`): 0.15 to
   show "Looks like these" while a player types, 0.33 to suggest a merge.
   Synonyms are not caught; that is accepted. A merge only re-points likes

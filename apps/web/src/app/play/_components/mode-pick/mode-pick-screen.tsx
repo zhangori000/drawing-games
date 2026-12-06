@@ -460,7 +460,7 @@ export function MousePick({
 
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-4 py-4"
+      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-x-clip px-4 py-4"
       data-testid="mode-pick"
     >
       <style>{KEYFRAMES}</style>
